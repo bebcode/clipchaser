@@ -1,5 +1,7 @@
 ﻿; ClipChaser-Setup.exe. Build it with: iscc /DVersion=x.y.z /DSource=<the unzipped release folder> /DUv=<uv.exe> clipchaser.iss
-; It carries the program and uv. Python and the libraries are downloaded at the first start (ClipChaser.bat).
+; It carries the program and uv. Python and the libraries are downloaded at the end of the setup (ClipChaser.bat --setup).
+
+#define Start "{app}\engine\.venv\Scripts\pythonw.exe"
 
 [Setup]
 AppId={{6B0E4C1B-6E0D-4D0C-9A57-0C5E3E6E9B41}
@@ -28,6 +30,12 @@ OutputBaseFilename=ClipChaser-Setup
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
 
+[CustomMessages]
+en.Downloading=Downloading the rest. This takes a few minutes, longer with an NVIDIA card.
+tr.Downloading=Kalan parçalar iniyor. Birkaç dakika sürer, NVIDIA kartı varsa daha uzun.
+en.NotReady=The rest could not be downloaded. Check your internet connection and run this setup again.
+tr.NotReady=Kalan parçalar inmedi. İnternet bağlantını kontrol edip bu kurulumu yeniden çalıştır.
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 
@@ -40,14 +48,38 @@ Source: "{#Uv}"; DestDir: "{app}\.uv"; Flags: ignoreversion
 Source: "clipchaser.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\ClipChaser"; Filename: "{app}\ClipChaser.bat"; IconFilename: "{app}\clipchaser.ico"
-Name: "{autodesktop}\ClipChaser"; Filename: "{app}\ClipChaser.bat"; IconFilename: "{app}\clipchaser.ico"; Tasks: desktopicon
+; pythonw: no console window
+Name: "{autoprograms}\ClipChaser"; Filename: "{#Start}"; Parameters: "-m clipchaser --app"; WorkingDir: "{app}"; IconFilename: "{app}\clipchaser.ico"
+Name: "{autodesktop}\ClipChaser"; Filename: "{#Start}"; Parameters: "-m clipchaser --app"; WorkingDir: "{app}"; IconFilename: "{app}\clipchaser.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\ClipChaser.bat"; Description: "{cm:LaunchProgram,ClipChaser}"; Flags: postinstall shellexec nowait skipifsilent
+Filename: "{#Start}"; Parameters: "-m clipchaser --app"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,ClipChaser}"; Flags: postinstall nowait skipifsilent; Check: Ready
 
 [UninstallDelete]
-; downloaded at the first start. The clips and settings live elsewhere and stay
+; downloaded by the setup. The clips and settings live elsewhere and stay
 Type: filesandordirs; Name: "{app}\.uv"
 Type: filesandordirs; Name: "{app}\engine"
 Type: dirifempty; Name: "{app}"
+
+[Code]
+var
+  Done: Boolean;
+
+function Ready: Boolean;
+begin
+  Result := Done;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
+begin
+  if CurStep <> ssPostInstall then exit;
+  WizardForm.StatusLabel.Caption := CustomMessage('Downloading');
+  WizardForm.FilenameLabel.Caption := '';
+  WizardForm.ProgressGauge.Style := npbstMarquee;
+  Done := Exec(ExpandConstant('{app}\ClipChaser.bat'), '--setup', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+  WizardForm.ProgressGauge.Style := npbstNormal;
+  if not Done then
+    SuppressibleMsgBox(CustomMessage('NotReady'), mbError, MB_OK, IDOK);
+end;

@@ -159,7 +159,11 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 - ffmpeg `imageio-ffmpeg` paketinden gelir (sistemdeki sürüme bakılmaz); ffprobe yerine PyAV kullanılır.
 - NVIDIA kütüphaneleri (~2 GB) `gpu` ekidir, yalnızca `nvidia-smi` bulunursa kurulur.
 - Derlenmiş panel repoya girmez; `pack.py` onu zip'e koyar.
-- "Güncelle" düğmesi kilit dosyasındaki yt-dlp'yi yükseltir, sonraki açılış kurar.
+- "Güncelle" düğmesi yt-dlp'yi hemen kurar ve kilit dosyasına yazar, sonraki açılışta etkili olur.
+- Windows'ta siyah pencere yok (kullanıcı kararı, 24 Aralık 2026: "cmd güven vermiyor"). Kısayol `pythonw -m clipchaser --app` çalıştırır,
+  panel Edge ya da Chrome'un `--app` penceresinde açılır. Electron/Tauri eklenmedi: aynı görünüm için 100 MB ve ikinci bir derleme ister.
+- Pencere kapanınca, süren iş yoksa 20 sn sonra kapanır (`end_alone`). Açılmazsa ileti kutusu çıkar, ayrıntı veri klasöründeki `clipchaser.log`'da.
+- Açılışta `uv` çalışmaz, bu yüzden internet gerekmez. Parçaları kurulum programı ya da `ClipChaser.bat` indirir.
 
 ## Arayüz kalıbı
 

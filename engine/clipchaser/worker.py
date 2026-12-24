@@ -59,6 +59,9 @@ class Worker:
         for ctx in list(self.running.values()):
             ctx.stop.set()
 
+    def busy(self) -> bool:
+        return any(t["state"] in ("queued", "running") for t in self.store.list("tasks"))
+
     def enqueue(self, kind: str, stream_id: str, clip_id: str | None = None) -> dict:
         with self.lock:
             for t in self.store.list("tasks", stream_id):

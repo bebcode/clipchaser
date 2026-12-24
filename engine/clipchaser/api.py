@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from . import __version__, captions, config, fonts, models, sources, speech
 from .follow import Follower
-from .media import MediaError, duration_of
+from .media import NO_WINDOW, MediaError, duration_of
 from .render import save_sound, sound_file
 from .spelling import correct
 from .store import Store
@@ -153,6 +153,8 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
     app = FastAPI(title="ClipChaser", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store, app.state.worker = store, worker
+    # a panel is open, or something is still being made
+    app.state.in_use = lambda: bool(events.clients or worker.busy() or any(m["progress"] is not None for m in models.every()))
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -203,10 +205,13 @@ def create_app(start_worker: bool = True) -> FastAPI:
         if not updating.acquire(blocking=False):
             raise HTTPException(409, "busy")
         command = [sys.executable, "-m", "pip", "install", "-U", "yt-dlp"]
-        if uv := os.environ.get("UV"):  # set by `uv run`, which installs what the lock file says at the next start
-            command = [uv, "lock", "--project", str(Path(__file__).parents[1]), "--upgrade-package", "yt-dlp"]
+        home = Path(__file__).parents[2]
+        uv = os.environ.get("UV") or shutil.which("uv", path=str(home / ".uv"))  # `uv run` sets UV
+        if uv:  # in the lock file too, or the next setup would bring the old one back
+            command = [uv, "sync", "--project", str(home / "engine"), "--cache-dir", str(home / ".uv" / "cache"),
+                       "--no-dev", "--inexact", "--upgrade-package", "yt-dlp"]
         try:
-            done = subprocess.run(command, capture_output=True, text=True, timeout=300)
+            done = subprocess.run(command, capture_output=True, text=True, timeout=300, creationflags=NO_WINDOW)
         except subprocess.TimeoutExpired:
             raise HTTPException(504, "update_failed") from None
         finally:

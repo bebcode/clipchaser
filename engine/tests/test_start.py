@@ -1,0 +1,34 @@
+from types import SimpleNamespace
+
+from clipchaser import __main__ as start
+from clipchaser import api, config
+
+
+def test_it_ends_only_after_a_while_without_a_window_and_without_work(monkeypatch):
+    monkeypatch.setattr(start.time, "sleep", lambda s: None)
+    server = SimpleNamespace(should_exit=False)
+    seen = iter([False] * (start.ALONE - 1) + [True] + [False] * start.ALONE)  # the window comes back just in time
+    start.end_alone(server, lambda: next(seen))
+    assert server.should_exit and next(seen, None) is None
+
+
+def test_a_scan_keeps_it_open(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(api.models, "every", lambda: [{"progress": None}])
+    app = api.create_app(start_worker=False)
+    assert not app.state.in_use()
+    task = app.state.worker.enqueue("scan", "s")
+    assert app.state.in_use()
+    app.state.store.update("tasks", task["id"], state="done")
+    assert not app.state.in_use()
+    monkeypatch.setattr(api.models, "every", lambda: [{"progress": 0.4}])  # a speech model is coming
+    assert app.state.in_use()
+    app.state.store.close()
+
+
+def test_without_edge_and_chrome_the_usual_browser_opens(monkeypatch):
+    opened = []
+    monkeypatch.setattr(start, "browser", lambda: None)
+    monkeypatch.setattr(start.webbrowser, "open", opened.append)
+    start.show("http://localhost:4747", window=True)
+    assert opened == ["http://localhost:4747"]

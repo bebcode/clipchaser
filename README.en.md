@@ -79,13 +79,13 @@ Paste the link of a Kick channel to see an estimate next to every stream; the ti
 
 ## Install
 
-**Windows:** download and run [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) (32 MB). No administrator rights needed.
+**Windows:** download and run [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) (32 MB). No administrator rights needed. ClipChaser opens in its own window. Close it and ClipChaser finishes what it is doing, then ends by itself.
 
 > The setup file is not signed yet, so Windows may show a "protected your PC" warning. If you downloaded it from this page, continue with **More info** and **Run anyway**.
 
 **macOS and Linux:** unzip `ClipChaser-x.y.z.zip` from [Releases](../../releases/latest) and run `./start.sh`. Automated tests pass on both; it has not been tried by real users there yet.
 
-The first start downloads the required components: about 700 MB, plus 2 GB with an NVIDIA card. The speech model (1.6 GB) comes with the first stream. To try it out, press **Try the sample** on the home page.
+The setup downloads the required components (on macOS and Linux the first start does): about 700 MB, plus 2 GB with an NVIDIA card. The speech model (1.6 GB) comes with the first stream. To try it out, press **Try the sample** on the home page.
 
 ## FAQ
 

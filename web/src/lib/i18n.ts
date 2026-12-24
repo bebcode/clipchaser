@@ -350,7 +350,7 @@ const tr = {
   deletesHint:
     "Bir yayını silince buradaki videosu, sohbeti ve klipleri de silinir. İndirdiğin klipler İndirilenler klasöründe kalır.",
   offlineBar:
-    "ClipChaser motoruna ulaşılamıyor. Açtığın terminal penceresi kapanmış olabilir.",
+    "ClipChaser kapanmış. Yeniden aç, bu sayfa kendiliğinden bağlanır.",
   loadFailed: "Yüklenemedi.",
   notFoundPage: "Böyle bir sayfa yok.",
   err_offline: "ClipChaser motoruna ulaşılamıyor.",
@@ -742,7 +742,7 @@ const en: Record<Key, string> = {
   deletesHint:
     "Deleting a stream also deletes its video, chat and clips kept here. Clips you downloaded stay in your Downloads folder.",
   offlineBar:
-    "Cannot reach the ClipChaser engine. The terminal window you opened may be closed.",
+    "ClipChaser is closed. Open it again and this page connects by itself.",
   loadFailed: "Could not load.",
   notFoundPage: "This page does not exist.",
   err_offline: "Cannot reach the ClipChaser engine.",

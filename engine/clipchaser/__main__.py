@@ -1,11 +1,16 @@
 import argparse
 import logging
+import socket
+import subprocess
 import sys
 import threading
+import time
 import urllib.request
 import webbrowser
 
 from . import config
+
+ALONE = 20  # seconds without a window before ClipChaser ends; the first window needs some of them to open
 
 
 def running(url: str) -> bool:
@@ -16,34 +21,124 @@ def running(url: str) -> bool:
         return False
 
 
+def free(port: int) -> bool:
+    """Answers at once. Windows needs two seconds to say that nobody listens on a port."""
+    with socket.socket() as s:
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
+def claim(port: int) -> bool:
+    """False when another ClipChaser has this port, or is about to. Windows drops the claim when we end."""
+    if sys.platform != "win32":
+        return True
+    import ctypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW(None, False, "ClipChaser")  # tells the installer that ClipChaser is open
+    kernel.CreateMutexW(None, False, f"ClipChaser {port}")
+    return ctypes.get_last_error() != 183  # ERROR_ALREADY_EXISTS
+
+
+def browser() -> str | None:
+    """Edge or Chrome: both can show a page in a window of its own, without tabs and address bar."""
+    if sys.platform != "win32":
+        return None
+    import winreg
+
+    for name in ("msedge.exe", "chrome.exe"):  # every Windows has Edge
+        for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+            try:
+                return winreg.QueryValue(root, rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{name}")
+            except OSError:
+                continue
+    return None
+
+
+def show(url: str, window: bool) -> None:
+    if window and (exe := browser()):
+        try:
+            subprocess.Popen([exe, f"--app={url}", "--window-size=1320,900", "--no-first-run"])
+            return
+        except OSError:  # registered but gone
+            pass
+    webbrowser.open(url)
+
+
+def when_up(server, url: str, window: bool) -> None:
+    while not server.started:
+        time.sleep(0.05)
+    show(url, window)
+
+
+def end_alone(server, in_use) -> None:
+    """There is no console to close: end when the window is closed and the work is done."""
+    alone = 0
+    while alone < ALONE:  # counted, not timed: a computer that wakes up finds its window again first
+        time.sleep(1)
+        alone = 0 if in_use() else alone + 1
+    server.should_exit = True
+
+
 def main() -> None:
+    if sys.stdout is None:  # pythonw: nobody sees what is printed
+        config.DATA.mkdir(parents=True, exist_ok=True)
+        log = config.DATA / "clipchaser.log"
+        try:
+            mode = "w" if log.exists() and log.stat().st_size > 1_000_000 else "a"
+            sys.stdout = sys.stderr = log.open(mode, encoding="utf-8", buffering=1)
+            start()
+        except (Exception, SystemExit) as e:
+            if isinstance(e, SystemExit) and not e.code:
+                raise
+            logging.exception("ClipChaser could not start")
+            import ctypes
+
+            text = f"ClipChaser açılamadı. / ClipChaser could not start.\n\n{e}\n\n{log}"
+            ctypes.windll.user32.MessageBoxW(None, text, "ClipChaser", 0x10)
+            sys.exit(1)
+    else:
+        start()
+
+
+def start() -> None:
     ap = argparse.ArgumentParser(prog="clipchaser", description="Turn Kick and Twitch streams into vertical clips.")
     ap.add_argument("--port", type=int, default=4747)
     ap.add_argument("--no-browser", action="store_true", help="do not open the panel")
+    ap.add_argument("--app", action="store_true", help="show the panel in its own window and end when that is closed")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     url = f"http://localhost:{args.port}"
-    if running(url):  # started twice: show the one that is already open
-        print(f"ClipChaser is already open: {url}")
-        if not args.no_browser:
-            webbrowser.open(url)
-        return
     if not config.WEB.exists():
         sys.exit("The panel is not built. Download a release, or run `pnpm install && pnpm build` in web/.")
-    if sys.platform == "win32":  # tells the installer that ClipChaser is open; Windows drops it when we end
-        import ctypes
-
-        ctypes.windll.kernel32.CreateMutexW(None, False, "ClipChaser")
+    if not claim(args.port) and free(args.port):  # clicked twice: the other one is still starting
+        for _ in range(100):
+            time.sleep(0.1)
+            if not free(args.port):
+                return  # and shows its window itself
+    if not free(args.port) and running(url):  # show the one that is already open
+        print(f"ClipChaser is already open: {url}")
+        if not args.no_browser:
+            show(url, args.app)
+        return
     import uvicorn
 
     from .api import create_app
 
     print(f"ClipChaser: {url}")
+    app = create_app()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, log_level="warning",
+                                           timeout_graceful_shutdown=3))
     if not args.no_browser:
-        threading.Timer(1.5, webbrowser.open, (url,)).start()
-    uvicorn.run(create_app(), host="127.0.0.1", port=args.port, log_level="warning", timeout_graceful_shutdown=3)
+        threading.Thread(target=when_up, args=(server, url, args.app), daemon=True).start()
+    if args.app and not args.no_browser:
+        threading.Thread(target=end_alone, args=(server, app.state.in_use), daemon=True).start()
+    server.run()
 
 
 if __name__ == "__main__":

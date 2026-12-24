@@ -3,21 +3,26 @@ $ErrorActionPreference = 'Stop'
 $app = "$env:TEMP\Kanal Şık & Co\ClipChaser"  # names of people have spaces and Turkish letters
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"  # no Python, no uv
 
+$from = Get-Date
 $setup = Start-Process dist/ClipChaser-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$app`"" -Wait -PassThru
 if ($setup.ExitCode) { throw "setup ended with $($setup.ExitCode)" }
+"setup: $([int]((Get-Date) - $from).TotalSeconds) s"
 foreach ($link in "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ClipChaser.lnk", "$env:USERPROFILE\Desktop\ClipChaser.lnk") {
   if (-not (Test-Path $link)) { throw "no shortcut: $link" }
 }
 
 $from = Get-Date
 $env:CLIPCHASER_DATA = "$env:TEMP\Kanal Şık & Co's data"
-Start-Process "$app\ClipChaser.bat" '--no-browser' -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+$link = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:USERPROFILE\Desktop\ClipChaser.lnk")
+if ($link.TargetPath -notlike '*pythonw.exe') { throw "the shortcut starts $($link.TargetPath)" }
+Start-Process $link.TargetPath "$($link.Arguments) --no-browser" -WorkingDirectory $link.WorkingDirectory
+$log = "$env:CLIPCHASER_DATA\clipchaser.log"
 $url = 'http://localhost:4747/api'
 while ($true) {
   try { Invoke-RestMethod "$url/health" | Out-Null; break } catch { Start-Sleep 2 }
-  if (((Get-Date) - $from).TotalMinutes -gt 8) { Get-Content out.txt, err.txt; throw 'did not start' }
+  if (((Get-Date) - $from).TotalMinutes -gt 3) { Get-Content $log; throw 'did not start' }
 }
-"first start: $([int]((Get-Date) - $from).TotalSeconds) s"
+"start: $([int]((Get-Date) - $from).TotalSeconds) s"
 
 Invoke-RestMethod "$url/sample" -Method Post | Out-Null
 $id = (Invoke-RestMethod "$url/streams")[0].id
@@ -27,7 +32,7 @@ for ($i = 0; $i -lt 60; $i++) {
   Start-Sleep 2
 }
 "clips in the sample: $($clips.Count)"
-if (-not $clips.Count -or ($clips | Where-Object { -not $_.ready })) { Get-Content err.txt; throw 'the sample gave no clips' }
+if (-not $clips.Count -or ($clips | Where-Object { -not $_.ready })) { Get-Content $log; throw 'the sample gave no clips' }
 $clip = $clips[0].id
 Invoke-RestMethod "$url/clips/$clip/render" -Method Post | Out-Null
 for ($i = 0; $i -lt 90; $i++) {
@@ -35,7 +40,7 @@ for ($i = 0; $i -lt 90; $i++) {
   if ($made) { break }
   Start-Sleep 2
 }
-if (-not $made) { Get-Content err.txt; throw 'the clip was not rendered' }
+if (-not $made) { Get-Content $log; throw 'the clip was not rendered' }
 "finished video: $([int]($made.size / 1MB)) MB"
 "installed: $([int]((Get-ChildItem $app -Recurse -Force -File | Measure-Object Length -Sum).Sum / 1MB)) MB"
 
