@@ -1,0 +1,455 @@
+// The 3D things on the page. Everything is built here from simple shapes; no models are downloaded.
+import * as THREE from "three"
+
+const YELLOW = 0xffd33d
+const INK = 0x17150a
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+
+/* ---------- shapes ---------- */
+const clay = (color, more) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.25, ...more })
+const mesh = (geometry, material, x = 0, y = 0, z = 0) => {
+  const m = new THREE.Mesh(geometry, material)
+  m.position.set(x, y, z)
+  return m
+}
+const group = (...parts) => new THREE.Group().add(...parts)
+
+function rounded(w, h, r) {
+  const s = new THREE.Shape()
+  const [x, y] = [w / 2, h / 2]
+  s.moveTo(-x + r, -y)
+    .lineTo(x - r, -y)
+    .quadraticCurveTo(x, -y, x, -y + r)
+  s.lineTo(x, y - r).quadraticCurveTo(x, y, x - r, y)
+  s.lineTo(-x + r, y).quadraticCurveTo(-x, y, -x, y - r)
+  s.lineTo(-x, -y + r).quadraticCurveTo(-x, -y, -x + r, -y)
+  return s
+}
+function thick(shape, depth, bevel = 0.08) {
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 6, curveSegments: 20 })
+  return g.translate(0, 0, -depth / 2)
+}
+
+function badge() {
+  const play = new THREE.Shape()
+  play.moveTo(-0.06, 0.42).lineTo(0.56, 0).lineTo(-0.06, -0.42).closePath()
+  const line = (w, x, y) => mesh(new THREE.CapsuleGeometry(0.085, w, 6, 14).rotateZ(Math.PI / 2), clay(INK), x, y, 0.36)
+  const lines = [line(0.12, -0.45, 0.32), line(0.3, -0.53, 0), line(0.12, -0.45, -0.32)]
+  const all = group(
+    mesh(thick(rounded(1.8, 1.8, 0.5), 0.36, 0.14), clay(YELLOW)),
+    mesh(thick(play, 0.1, 0.09), clay(INK), 0, 0, 0.32),
+    ...lines,
+  )
+  all.userData.live = (t) => lines.forEach((l, i) => (l.scale.x = 1 + 0.35 * Math.sin(t * 7 + i * 1.7)))
+  return all
+}
+
+function bubble(color = 0xf4f3ee, ink = INK) {
+  const s = rounded(1.7, 1.15, 0.45)
+  const tail = new THREE.Shape()
+  tail.moveTo(-0.5, -0.4).lineTo(-0.62, -0.9).lineTo(0, -0.5).closePath()
+  const dots = [-0.42, 0, 0.42].map((x) => mesh(new THREE.SphereGeometry(0.12, 24, 16), clay(ink), x, 0, 0.26))
+  const all = group(mesh(thick(s, 0.2, 0.12), clay(color)), mesh(thick(tail, 0.12, 0.08), clay(color)), ...dots)
+  all.userData.live = (t) => dots.forEach((d, i) => (d.position.y = 0.1 * Math.max(0, Math.sin(t * 5 - i * 0.7))))
+  return all
+}
+
+function laugh() {
+  const dark = clay(INK)
+  const eye = (x) => {
+    const e = mesh(new THREE.TorusGeometry(0.2, 0.055, 12, 24, Math.PI), dark, x, 0.2, 0.86)
+    e.rotation.set(-0.2, x * 0.9, 0)
+    return e
+  }
+  const half = new THREE.Shape()
+  half.absarc(0, 0, 0.5, Math.PI, 0, false).closePath()
+  const mouth = group(
+    mesh(thick(half, 0.06, 0.05), dark),
+    mesh(new THREE.SphereGeometry(0.2, 24, 16).scale(1.25, 0.75, 0.5), clay(0xff6b5e), 0, -0.32, 0.06),
+  )
+  mouth.position.set(0, -0.08, 0.9)
+  const tear = (x) => {
+    const d = mesh(new THREE.SphereGeometry(0.17, 24, 16).scale(0.85, 1.25, 0.8), clay(0x6cc4ff, { roughness: 0.1 }), x, 0.02, 0.72)
+    d.rotation.z = x * 0.7
+    return d
+  }
+  const tears = [tear(-0.76), tear(0.76)]
+  const all = group(mesh(new THREE.SphereGeometry(1, 48, 32), clay(YELLOW)), eye(-0.36), eye(0.36), mouth, ...tears)
+  all.userData.live = (t) => {
+    mouth.scale.y = 1 + 0.16 * Math.sin(t * 11)
+    all.children[0].scale.y = 1 + 0.02 * Math.sin(t * 11)
+    tears.forEach((d, i) => d.scale.setScalar(1 + 0.18 * Math.sin(t * 5 + i * 2)))
+  }
+  return all
+}
+
+function heart() {
+  const s = new THREE.Shape()
+  s.moveTo(0, -0.75).bezierCurveTo(-1.35, 0.1, -0.75, 1.05, 0, 0.42).bezierCurveTo(0.75, 1.05, 1.35, 0.1, 0, -0.75)
+  const all = group(mesh(thick(s, 0.2, 0.2), clay(0xff5d52)))
+  all.userData.live = (t) => all.children[0].scale.setScalar(1 + 0.09 * Math.max(0, Math.sin(t * 6)) ** 4)
+  return all
+}
+
+function bolt() {
+  const s = new THREE.Shape()
+  s.moveTo(0.18, 0.95).lineTo(-0.5, -0.12).lineTo(-0.04, -0.12).lineTo(-0.18, -0.95).lineTo(0.5, 0.16).lineTo(0.04, 0.16).closePath()
+  return group(mesh(thick(s, 0.16, 0.09), clay(YELLOW)))
+}
+
+function cup() {
+  const side = [
+    [0, -0.85],
+    [0.6, -0.85],
+    [0.7, -0.75],
+    [0.88, 0.8],
+    [0.84, 0.86],
+    [0.78, 0.8],
+    [0.7, 0.4],
+    [0, 0.4],
+  ].map(([x, y]) => new THREE.Vector2(x, y))
+  const white = clay(0xf4f3ee, { side: THREE.DoubleSide })
+  const handle = mesh(new THREE.TorusGeometry(0.42, 0.11, 16, 40), white, 0.95, 0, 0)
+  const steam = [0, 1, 2].map((i) =>
+    mesh(new THREE.SphereGeometry(0.16, 24, 16), clay(0xffffff, { transparent: true }), (i - 1) * 0.36, 1, 0),
+  )
+  const all = group(
+    mesh(new THREE.LatheGeometry(side, 56), white),
+    handle,
+    mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.04, 48), clay(0x4a2c1a, { roughness: 0.15 }), 0, 0.6, 0),
+    ...steam,
+  )
+  all.userData.live = (t) =>
+    steam.forEach((s, i) => {
+      const k = (t * 0.35 + i / 3) % 1
+      s.position.y = 0.85 + k * 1.3
+      s.position.x = (i - 1) * 0.36 + 0.12 * Math.sin(k * 7 + i)
+      s.scale.setScalar(0.4 + k)
+      s.material.opacity = 0.75 * Math.sin(k * Math.PI)
+    })
+  return all
+}
+
+function lock() {
+  const steel = clay(0xe9e8e2, { metalness: 0.35, roughness: 0.25 })
+  const bow = group(
+    mesh(new THREE.TorusGeometry(0.48, 0.13, 18, 40, Math.PI), steel, 0, 0.45),
+    mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.6, 24), steel, -0.48, 0.16),
+    mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.6, 24), steel, 0.48, 0.16),
+  )
+  bow.position.y = 0.35
+  const key = group(
+    mesh(new THREE.SphereGeometry(0.17, 24, 16).scale(1, 1, 0.5), clay(INK), 0, 0.06),
+    mesh(new THREE.CapsuleGeometry(0.075, 0.28, 6, 14), clay(INK), 0, -0.16),
+  )
+  key.position.set(0, -0.35, 0.42)
+  const all = group(mesh(thick(rounded(1.6, 1.25, 0.34), 0.5, 0.14), clay(YELLOW), 0, -0.38), bow, key)
+  // opens a little, then clicks shut again
+  all.userData.live = (t) => (bow.position.y = 0.35 + 0.22 * Math.max(0, Math.sin(t * 1.6)) ** 6)
+  return all
+}
+
+/* ---------- the phone: a clip with captions, drawn on a canvas ---------- */
+const LINES = {
+  en: [
+    ["WAIT", "FOR", "IT"],
+    ["NO", "WAY"],
+    ["CLIP", "THAT!"],
+  ],
+  tr: [
+    ["DUR", "DUR"],
+    ["YOK", "ARTIK"],
+    ["BUNU", "KES!"],
+  ],
+}
+const WORD = 0.42 // seconds
+export const phoneState = { look: "pop", language: "en" }
+
+function phone() {
+  const W = 540
+  const H = 1110
+  const canvas = Object.assign(document.createElement("canvas"), { width: W, height: H })
+  const c = canvas.getContext("2d")
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 8
+
+  function captions(t) {
+    const lines = LINES[phoneState.language]
+    const beat = 2.1
+    const line = lines[Math.floor(t / beat) % lines.length]
+    const at = t % beat
+    const now = Math.min(line.length - 1, Math.floor(at / WORD))
+    const { look } = phoneState
+    c.textAlign = "center"
+    c.textBaseline = "middle"
+    c.lineJoin = "round"
+    line.forEach((word, i) => {
+      if (at < i * WORD && look === "pop") return
+      const age = at - i * WORD
+      const y = 560 + (i - (line.length - 1) / 2) * 138
+      const on = look === "fill" ? i <= now : i === now
+      c.save()
+      c.translate(W / 2, y)
+      if (look === "pop" && age >= 0) c.scale(1 + 0.5 * Math.max(0, 1 - age / 0.16) ** 2, 1 + 0.5 * Math.max(0, 1 - age / 0.16) ** 2)
+      c.font = "900 128px Caption, sans-serif"
+      const width = c.measureText(word).width
+      if (width > W - 120) c.scale((W - 120) / width, (W - 120) / width)
+      if (look === "box" && on) {
+        c.fillStyle = "#ffd33d"
+        c.beginPath()
+        c.roundRect(-width / 2 - 22, -66, width + 44, 128, 24)
+        c.fill()
+        c.fillStyle = "#17150a"
+      } else {
+        if (look === "neon") {
+          c.shadowColor = on ? "#ffd33d" : "#000"
+          c.shadowBlur = on ? 46 : 12
+        } else {
+          c.strokeStyle = "#000"
+          c.lineWidth = 24
+          c.strokeText(word, 0, 0)
+        }
+        c.fillStyle = on && look !== "plain" ? "#ffd33d" : "#fff"
+      }
+      c.fillText(word, 0, 0)
+      c.restore()
+    })
+  }
+
+  function draw(t) {
+    c.clearRect(0, 0, W, H)
+    c.save()
+    c.beginPath()
+    c.roundRect(0, 0, W, H, 74)
+    c.clip()
+    c.fillStyle = "#2b2b2b"
+    c.fillRect(0, 0, W, H)
+    // the chat runs through the bottom as a graph, and jumps with every new line of words
+    const jump = 1 + 0.5 * Math.max(0, 1 - (t % 2.1) / 0.5)
+    for (let i = 0; i < 12; i++) {
+      const h = (90 + 150 * Math.abs(Math.sin(i * 1.3 + t * 1.7) * Math.cos(i * 0.6 - t))) * jump
+      c.fillStyle = i % 5 === 2 ? "#ffd33d" : "#4a4a4a"
+      c.beginPath()
+      c.roundRect(24 + i * 42, H - h - 40, 28, h, 14)
+      c.fill()
+    }
+    // like a video in a feed: who, and how far
+    c.fillStyle = "#4a4a4a"
+    c.beginPath()
+    c.arc(76, 96, 32, 0, 7)
+    c.fill()
+    c.beginPath()
+    c.roundRect(126, 82, 190, 28, 14)
+    c.fill()
+    captions(t)
+    c.fillStyle = "#ffd33d"
+    c.fillRect(0, H - 10, (W * (t % 6.3)) / 6.3, 10)
+    c.restore()
+    texture.needsUpdate = true
+  }
+
+  const body = mesh(thick(rounded(2.6, 5.2, 0.42), 0.16, 0.11), clay(0x101010, { roughness: 0.25 }))
+  const screen = mesh(
+    new THREE.PlaneGeometry(2.56, 5.2),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false }),
+    0,
+    0,
+    0.196,
+  )
+  const all = group(body, screen)
+  all.userData.live = draw
+  return all
+}
+
+/* ---------- scenes: what is where ---------- */
+// place, size, turn, and how far it floats
+const SCENES = {
+  hero: {
+    height: 7.1,
+    width: 6.7,
+    things: () => [
+      [phone(), [0, 0, 0], 1, [0, -0.28, 0.02], 0.08],
+      [badge(), [-1.95, 1.95, 0.9], 0.78, [0.1, 0.45, 0.16], 0.16],
+      [laugh(), [1.85, 1.1, 1], 0.86, [0, -0.3, -0.12], 0.2],
+      [bubble(), [1.75, 2.75, -0.3], 0.62, [0, -0.3, 0.1], 0.14],
+      [heart(), [-1.9, -0.65, 0.7], 0.6, [0, 0.4, 0.2], 0.18],
+      [bubble(YELLOW), [-1.75, -2.35, 0.8], 0.66, [0, 0.35, -0.08], 0.14],
+      [bolt(), [1.85, -1.6, 0.8], 0.8, [0, -0.45, -0.2], 0.16],
+    ],
+  },
+  cup: { height: 3.4, things: () => [[cup(), [-0.15, -0.35, 0], 1, [0.32, -0.45, 0], 0.05]] },
+  lock: { height: 2.9, things: () => [[lock(), [0, -0.1, 0], 1, [0.1, -0.5, 0.08], 0.08]] },
+  end: {
+    height: 3.4,
+    things: () => [
+      [badge(), [0, 0, 0], 1.05, [0.1, -0.4, 0.08], 0.1],
+      [laugh(), [1.45, 0.75, -0.7], 0.45, [0, -0.3, -0.2], 0.16],
+      [bubble(), [-1.45, 0.8, -0.6], 0.5, [0, 0.35, 0.12], 0.14],
+      [heart(), [-1.35, -0.85, 0.2], 0.36, [0, 0.4, 0.2], 0.14],
+    ],
+  },
+}
+
+let renderer
+let light // the reflections, shared by all scenes
+function begin() {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  renderer.toneMapping = THREE.NeutralToneMapping
+  renderer.toneMappingExposure = 1.1
+  const room = new THREE.Scene()
+  const lamp = (power, size, ...at) => {
+    const m = mesh(
+      new THREE.PlaneGeometry(size, size),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(power, power, power), side: THREE.DoubleSide }),
+      ...at,
+    )
+    m.lookAt(0, 0, 0)
+    room.add(m)
+  }
+  room.background = new THREE.Color(0.2, 0.2, 0.21)
+  lamp(7, 4, 0, 7, 4)
+  lamp(3, 3, -7, 1, 4)
+  lamp(2.5, 3, 7, 0, 2)
+  light = new THREE.PMREMGenerator(renderer).fromScene(room, 0.04).texture
+}
+
+const shown = new Set()
+let paused = still
+let clock = 0
+let last = 0
+
+function scene(canvas) {
+  const { height, width = height, things } = SCENES[canvas.dataset.scene]
+  const world = new THREE.Scene()
+  world.environment = light
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2)
+  sun.position.set(-3, 6, 7)
+  world.add(sun)
+  const camera = new THREE.PerspectiveCamera(26, 1, 1, 60)
+  const far = height / 2 / Math.tan((13 * Math.PI) / 180)
+  const stage = new THREE.Group()
+  world.add(stage)
+  const parts = things().map(([thing, at, size, turn, float], i) => {
+    thing.position.set(...at)
+    thing.scale.setScalar(size)
+    thing.rotation.set(...turn)
+    stage.add(thing)
+    return { thing, at, size, turn, float, i, hit: -9 }
+  })
+  const s = {
+    canvas,
+    c: canvas.getContext("2d"),
+    world,
+    camera,
+    stage,
+    parts,
+    far,
+    wide: width / height,
+    look: [0, 0],
+    aim: [0, 0],
+    born: null,
+  }
+
+  const pointer = new THREE.Vector2()
+  const ray = new THREE.Raycaster()
+  const under = (e) => {
+    const b = canvas.getBoundingClientRect()
+    pointer.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2)
+    ray.setFromCamera(pointer, camera)
+    const [found] = ray.intersectObjects(parts.map((p) => p.thing))
+    return found && parts.find((p) => p.thing.getObjectById(found.object.id))
+  }
+  const poke = (e) => {
+    const p = under(e)
+    if (p && clock - p.hit > 0.7) p.hit = clock
+  }
+  canvas.addEventListener("pointerdown", poke)
+  canvas.addEventListener("pointermove", (e) => e.pointerType === "mouse" && poke(e))
+  return s
+}
+
+function paint(s) {
+  const width = Math.round(s.canvas.clientWidth * Math.min(devicePixelRatio, 2))
+  const height = Math.round(s.canvas.clientHeight * Math.min(devicePixelRatio, 2))
+  if (!width || !height) return
+  if (s.canvas.width !== width || s.canvas.height !== height) Object.assign(s.canvas, { width, height })
+  s.born ??= clock
+  const age = still ? 9 : clock - s.born
+  s.look = s.look.map((v, i) => v + (s.aim[i] - v) * 0.07)
+  // a narrow canvas first pulls things together, then steps back
+  const fit = Math.min(1, width / height / s.wide)
+  const spread = Math.max(0.78, fit)
+  s.camera.position.z = (s.far * spread) / fit
+  s.stage.rotation.set(s.look[1] * 0.16, s.look[0] * 0.3, 0)
+  for (const { thing, at, size, turn, float, i, hit } of s.parts) {
+    // arrives with a small overshoot, one after the other
+    const k = Math.min(1, Math.max(0, (age - i * 0.09) / 0.8))
+    const come = 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2
+    // a touch squashes it, throws it round once and lets it settle
+    const h = clock - hit
+    const spin = h < 1 ? 1 - (1 - h) ** 3 : 1
+    const spring = h < 1.2 ? Math.exp(-h * 4) * Math.sin(h * 16) * 0.22 : 0
+    thing.scale.set(size * come * (1 - spring), size * come * (1 + spring), size * come)
+    thing.position.set(at[0] * spread, at[1] + float * Math.sin(clock * 1.3 + i * 1.9), at[2])
+    thing.rotation.set(
+      turn[0],
+      turn[1] + 0.12 * Math.sin(clock * 0.9 + i) + (i || s.parts.length === 1 ? spin * Math.PI * 2 : 0),
+      turn[2] + 0.06 * Math.sin(clock * 1.1 + i * 2),
+    )
+    thing.userData.live?.(clock)
+  }
+  s.camera.aspect = width / height
+  s.camera.updateProjectionMatrix()
+  renderer.setSize(width, height, false)
+  renderer.render(s.world, s.camera)
+  s.c.clearRect(0, 0, width, height)
+  s.c.drawImage(renderer.domElement, 0, 0)
+  s.canvas.classList.add("ready")
+}
+
+function tick(now) {
+  clock += Math.min(0.05, Math.max(0, now - last) / 1000) // the first frame can be older than "last"
+  last = now
+  for (const s of shown) paint(s)
+  if (!paused && shown.size) requestAnimationFrame(tick)
+  else last = 0
+}
+const run = () => {
+  if (last || paused || !shown.size) return
+  last = performance.now()
+  requestAnimationFrame(tick)
+}
+/** Something changed while nothing moves: draw it once. */
+export const repaint = () => paused && shown.forEach(paint)
+export const isPaused = () => paused
+export function pause(stop) {
+  paused = stop
+  run()
+}
+
+/** Draws every canvas that asks for a scene. Throws when the browser has no WebGL. */
+export async function show(canvases) {
+  begin()
+  await document.fonts.load("900 40px Caption", "AĞ")
+  if (still) clock = 3.4 // a moment with words on the phone
+  const scenes = new Map([...canvases].map((c) => [c, scene(c)]))
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      const s = scenes.get(e.target)
+      if (e.isIntersecting) shown.add(s)
+      else shown.delete(s)
+    }
+    repaint()
+    run()
+  })
+  scenes.forEach((_, c) => seen.observe(c))
+  addEventListener("resize", repaint)
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return
+    for (const s of shown) {
+      const b = s.canvas.getBoundingClientRect()
+      s.aim = [((e.clientX - b.left - b.width / 2) / innerWidth) * 2, ((e.clientY - b.top - b.height / 2) / innerHeight) * 2]
+    }
+  })
+}
