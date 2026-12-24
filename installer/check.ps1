@@ -1,4 +1,4 @@
-# What a new user does, on a clean Windows: install, start, open the sample, remove. For CI: it ends every python.exe.
+# What a new user does, on a clean Windows: install, start, open the sample, remove. For CI: it ends every pythonw.exe.
 $ErrorActionPreference = 'Stop'
 $app = "$env:TEMP\Kanal Şık & Co\ClipChaser"  # names of people have spaces and Turkish letters
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"  # no Python, no uv
@@ -47,10 +47,13 @@ if (-not $made) { Get-Content $log; throw 'the clip was not rendered' }
 
 $remove = Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait -PassThru
 if (-not $remove.ExitCode) { throw 'was removed while it was open' }
-Get-Process python, uv -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process pythonw, uv -ErrorAction SilentlyContinue | Stop-Process -Force
+$keys = 'HKCU:\Software\Classes\clipchaser', 'HKCU:\Software\Classes\AppUserModelId\BEBCODE.ClipChaser'
+$keys | ForEach-Object { New-Item $_ -Force | Out-Null }  # as notify.py leaves them
 Start-Sleep 3
 Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
 Start-Sleep 3
 if (Test-Path $app) { Get-ChildItem $app -Recurse -Force | Select-Object -First 20 FullName; throw 'something stayed behind' }
+if ($keys | Where-Object { Test-Path $_ }) { throw 'the notification keys stayed behind' }
 if (-not (Test-Path $env:CLIPCHASER_DATA)) { throw 'the data of the user is gone' }
 'removed, the data stayed'
