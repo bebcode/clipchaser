@@ -13,9 +13,10 @@ foreach ($link in "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ClipChaser
 
 $from = Get-Date
 $env:CLIPCHASER_DATA = "$env:TEMP\Kanal Şık & Co's data"
-$link = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:USERPROFILE\Desktop\ClipChaser.lnk")
-if ($link.TargetPath -notlike '*pythonw.exe') { throw "the shortcut starts $($link.TargetPath)" }
-Start-Process $link.TargetPath "$($link.Arguments) --no-browser" -WorkingDirectory $link.WorkingDirectory
+# not WScript.Shell: it loses the Turkish letters in the path
+$link = (New-Object -ComObject Shell.Application).Namespace("$env:USERPROFILE\Desktop").ParseName('ClipChaser.lnk').GetLink
+if ($link.Path -notlike '*pythonw.exe') { throw "the shortcut starts $($link.Path)" }
+Start-Process $link.Path "$($link.Arguments) --no-browser" -WorkingDirectory $link.WorkingDirectory
 $log = "$env:CLIPCHASER_DATA\clipchaser.log"
 $url = 'http://localhost:4747/api'
 while ($true) {
