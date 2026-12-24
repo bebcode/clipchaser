@@ -1,4 +1,7 @@
+import sys
 from types import SimpleNamespace
+
+import pytest
 
 from clipchaser import __main__ as start
 from clipchaser import api, config
@@ -30,5 +33,16 @@ def test_without_edge_and_chrome_the_usual_browser_opens(monkeypatch):
     opened = []
     monkeypatch.setattr(start, "browser", lambda: None)
     monkeypatch.setattr(start.webbrowser, "open", opened.append)
-    start.show("http://localhost:4747", window=True)
+    start.show_in_browser("http://localhost:4747")
     assert opened == ["http://localhost:4747"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="our own window is for Windows")
+def test_the_parts_of_pywebview_that_our_window_changes_are_there():
+    from webview.platforms import winforms
+
+    if not winforms.is_chromium:
+        pytest.skip("no WebView2 on this computer")
+    page = winforms.Chromium.EdgeChrome
+    assert callable(page.on_webview_ready) and callable(page.on_script_notify)
+    assert callable(winforms.BrowserView.BrowserForm.toggle_fullscreen)

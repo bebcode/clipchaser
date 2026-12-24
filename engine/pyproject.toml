@@ -16,6 +16,7 @@ dependencies = [
   "opencv-python-headless>=4.10,<5",
   "platformdirs>=4",
   "imageio-ffmpeg>=0.6",
+  "pywebview>=6.2; platform_system == 'Windows'",
 ]
 
 [project.optional-dependencies]

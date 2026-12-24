@@ -4,6 +4,8 @@
 @import "@fontsource-variable/onest";
 
 @custom-variant dark (&:is(.dark *));
+/* in our own window on Windows, where the page is the title bar too */
+@custom-variant own-window (&:is([data-window="own"] *));
 
 @theme inline {
   --font-heading: var(--font-sans);
@@ -99,6 +101,33 @@
   [role="tab"],
   [role="switch"] {
     cursor: pointer;
+  }
+}
+
+/* moves the window; the bar stays while the page under it scrolls */
+@utility drag {
+  app-region: drag;
+}
+@utility no-drag {
+  app-region: no-drag;
+}
+[data-window="own"] {
+  scrollbar-gutter: auto;
+  overflow: hidden;
+  & .drag :is(a, button, input) {
+    app-region: no-drag;
+  }
+  & #root {
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+  }
+  & main {
+    position: relative; /* what is hidden for screen readers stays in here */
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
   }
 }
 

@@ -3,7 +3,7 @@
 Tarih: 2026-12-23. Durum: v1 çalışıyor.
 
 Ad: 24 Aralık 2026'da Hypecut'tan ClipChaser'a geçti, eski adı aynı işi yapan başka ürünler kullanıyordu. Logo: klibi kovalayan oynat tuşu
-(`web/public/icon.svg`; `installer/clipchaser.ico` ondan çizildi). Slogan: "Yayının linkini ver, klipleri biz kovalayalım."
+(`web/public/icon.svg`; `engine/clipchaser/assets/clipchaser.ico` ondan çizildi). Slogan: "Yayının linkini ver, klipleri biz kovalayalım."
 
 ## Amaç
 
@@ -161,7 +161,10 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 - Derlenmiş panel repoya girmez; `pack.py` onu zip'e koyar.
 - "Güncelle" düğmesi yt-dlp'yi hemen kurar ve kilit dosyasına yazar, sonraki açılışta etkili olur.
 - Windows'ta siyah pencere yok (kullanıcı kararı, 24 Aralık 2026: "cmd güven vermiyor"). Kısayol `pythonw -m clipchaser --app` çalıştırır,
-  panel Edge ya da Chrome'un `--app` penceresinde açılır. Electron/Tauri eklenmedi: aynı görünüm için 100 MB ve ikinci bir derleme ister.
+  panel kendi penceremizde açılır (`window.py`, pywebview + WebView2, 4 MB). Üst çubuk ve küçült/kapla/kapat düğmeleri sayfanın parçasıdır
+  (`window-bar.tsx`; kullanıcı kararı, 24 Aralık 2026: "kapatma tuşu bizim penceremiz içinde olsun"). Windows çerçevesi durur: kenardan
+  boyutlandırma, yapıştırma ve gölge ondan gelir. Pencere ayrı programdır, kapanınca tarama sürer. WebView2 yoksa Edge ya da Chrome'un
+  `--app` penceresi açılır. Electron/Tauri eklenmedi: 100 MB ve ikinci bir derleme ister.
 - Pencere kapanınca, süren iş yoksa 20 sn sonra kapanır (`end_alone`). Açılmazsa ileti kutusu çıkar, ayrıntı veri klasöründeki `clipchaser.log`'da.
 - Açılışta `uv` çalışmaz, bu yüzden internet gerekmez. Parçaları kurulum programı ya da `ClipChaser.bat` indirir.
 
@@ -190,7 +193,8 @@ ffmpeg yalnızca `https` ağ protokolleriyle uzak liste açar; listeden yerel do
 ## Kullanım sınırı
 
 Araç yalnızca kullanıcının kendi ya da izinli olduğu yayınlar içindir. İlk açılışta bu onaylanmadan panel kullanılamaz (`welcome.tsx`,
-profilde `agreed`). Aynı pencere gizliliği anlatır ve bildirim izni sorar. Bildirim kapalı gelir, kullanıcı adına hiçbir şey açılmaz.
+profilde `agreed`). Panel İngilizce başlar; aynı pencere dili sorar,
+gizliliği anlatır ve bildirim izni ister. Bildirim kapalı gelir, kullanıcı adına hiçbir şey açılmaz.
 Metinler hukukçuya gösterilmedi.
 
 Bildirim (`notify.py`) yalnızca Windows'ta. Yayın başlığı PowerShell'e komut olarak değil, ortam değişkeniyle XML olarak gider.

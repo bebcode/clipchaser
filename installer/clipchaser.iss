@@ -15,7 +15,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 LicenseFile={#Source}\LICENSE
-SetupIconFile=clipchaser.ico
+SetupIconFile=..\engine\clipchaser\assets\clipchaser.ico
 UninstallDisplayIcon={app}\clipchaser.ico
 UninstallDisplayName=ClipChaser
 ; __main__.py holds this while ClipChaser is open: updating or removing it then would leave half of it behind
@@ -45,7 +45,7 @@ Type: filesandordirs; Name: "{app}\engine\clipchaser"
 [Files]
 Source: "{#Source}\*"; DestDir: "{app}"; Excludes: "start.sh"; Flags: ignoreversion recursesubdirs
 Source: "{#Uv}"; DestDir: "{app}\.uv"; Flags: ignoreversion
-Source: "clipchaser.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\engine\clipchaser\assets\clipchaser.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; pythonw: no console window

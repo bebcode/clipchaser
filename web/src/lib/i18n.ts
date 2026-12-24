@@ -350,6 +350,12 @@ const tr = {
   agreeHint:
     "Klipteki müzik, video ve kişiler için de izin gerekebilir. Paylaştığın kliplerden sen sorumlusun.",
   begin: "Başla",
+  allSet: "Her şey hazır",
+  allSetHint: "İlk yayınının linkini yapıştır, gerisi bizde.",
+  minimize: "Küçült",
+  maximize: "Ekranı kapla",
+  restore: "Önceki boyut",
+  closeWindow: "Kapat",
   privacy: "Gizlilik",
   stays: "Her şey bu bilgisayarda",
   staysHint: "Hesap, reklam ya da kullanım takibi yok. Videoların bize gelmez.",
@@ -751,6 +757,12 @@ const en: Record<Key, string> = {
   agreeHint:
     "Music, video and people in a clip may need permission too. You are responsible for the clips you share.",
   begin: "Start",
+  allSet: "You're all set",
+  allSetHint: "Paste the link of your first stream, we do the rest.",
+  minimize: "Minimize",
+  maximize: "Maximize",
+  restore: "Restore",
+  closeWindow: "Close",
   privacy: "Privacy",
   stays: "Everything stays on this computer",
   staysHint: "No account, ads or usage tracking. Your videos never reach us.",
@@ -800,10 +812,11 @@ const en: Record<Key, string> = {
 export type Locale = "tr" | "en"
 const KEY = "clipchaser-language"
 const listeners = new Set<() => void>()
-let locale: Locale =
-  (localStorage.getItem(KEY) as Locale | null) ??
-  (navigator.language.startsWith("tr") ? "tr" : "en")
+let locale: Locale = (localStorage.getItem(KEY) as Locale | null) ?? "en"
 document.documentElement.lang = locale
+
+/** Nobody has picked a language here yet: the welcome window asks. */
+export const localeKnown = () => localStorage.getItem(KEY) !== null
 
 export function setLocale(next: Locale) {
   locale = next

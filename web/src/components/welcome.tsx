@@ -14,26 +14,74 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Switch } from "@/components/ui/switch"
 import { get, saveProfile, type Health, type Profile } from "@/lib/api"
-import { errorText, t, useLocale } from "@/lib/i18n"
+import {
+  errorText,
+  localeKnown,
+  setLocale,
+  t,
+  useLocale,
+  type Locale,
+} from "@/lib/i18n"
+import { cn } from "@/lib/utils"
+
+const LANGUAGES: { value: Locale; label: string }[] = [
+  { value: "en", label: "English" },
+  { value: "tr", label: "Türkçe" },
+]
 
 /** Asked once, before anything is scanned. Nothing is switched on for the streamer. */
 export function Welcome() {
   const locale = useLocale()
   const { data: profile } = useQuery(get<Profile>("/profile"))
   const { data: health, isPending } = useQuery(get<Health>("/health"))
-  const [agreed, setAgreed] = useState(false)
-  const [notify, setNotify] = useState(false)
+  const [asked, setAsked] = useState(() => !localeKnown())
+  const [agree, setAgreed] = useState<boolean>()
+  const [tell, setNotify] = useState<boolean>()
+  // agreed in another browser before: only the language is open
+  const agreed = agree ?? !!profile?.agreed
+  const notify = tell ?? !!profile?.notify
   const start = useMutation({
     mutationFn: () =>
       saveProfile(() => ({ agreed: true, notify: notify ? locale : "" })),
+    onSuccess: () => {
+      setLocale(locale)
+      setAsked(false)
+      toast.success(t("allSet"), { description: t("allSetHint") })
+    },
     onError: (e) => toast.error(errorText(e)),
   })
   return (
     // no way around it: Escape asks to close, and nobody listens
-    <AlertDialog open={!!profile && !profile.agreed && !isPending}>
+    <AlertDialog open={!!profile && (asked || !profile.agreed) && !isPending}>
       <AlertDialogContent className="max-h-[calc(100svh-2rem)] max-w-[calc(100%-2rem)]! gap-5 overflow-y-auto p-6 sm:max-w-md!">
         <div>
-          <img src="/icon.svg" alt="" className="size-11" />
+          <div className="flex items-center justify-between">
+            <img src="/icon.svg" alt="" className="size-11" />
+            <div
+              role="radiogroup"
+              aria-label="Language / Dil"
+              className="flex rounded-lg bg-card p-1"
+            >
+              {LANGUAGES.map((l) => (
+                <label
+                  key={l.value}
+                  className={cn(
+                    "flex h-8 cursor-pointer items-center rounded-md px-3 text-sm text-muted-foreground transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                    locale === l.value && "bg-secondary text-foreground"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="welcome-language"
+                    className="sr-only"
+                    checked={locale === l.value}
+                    onChange={() => setLocale(l.value)}
+                  />
+                  {l.label}
+                </label>
+              ))}
+            </div>
+          </div>
           <AlertDialogTitle className="mt-4 text-2xl font-semibold tracking-tight">
             {t("welcome")}
           </AlertDialogTitle>

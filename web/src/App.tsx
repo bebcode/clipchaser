@@ -12,6 +12,7 @@ import {
 } from "wouter"
 
 import { Welcome } from "@/components/welcome"
+import { WindowBar } from "@/components/window-bar"
 import { Appear } from "@/components/ui/appear"
 import { Toaster } from "@/components/ui/sonner"
 import { active, get, queryClient, type Stream } from "@/lib/api"
@@ -30,7 +31,9 @@ const flow: AroundNavHandler = (navigate, to, options) => {
   if (!document.startViewTransition) return navigate(to, options)
   document.startViewTransition(() => {
     flushSync(() => navigate(to, options))
-    window.scrollTo({ top: 0, behavior: "instant" })
+    // in our own window the page scrolls, not the document
+    for (const e of [document.documentElement, document.querySelector("main")])
+      e?.scrollTo({ top: 0, behavior: "instant" })
   })
 }
 
@@ -71,8 +74,8 @@ function Shell() {
   return (
     <>
       {/* the editor has a bar of its own */}
-      <header className={path.startsWith("/klip/") ? "hidden" : undefined}>
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
+      <header className={path.startsWith("/klip/") ? "hidden" : "drag"}>
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 own-window:max-w-none own-window:pr-36">
           <Link
             href="/"
             className="flex items-center gap-2 rounded-md font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -122,6 +125,7 @@ function Shell() {
         </Switch>
       </main>
       <Welcome />
+      <WindowBar />
       <Toaster position="bottom-center" />
     </>
   )

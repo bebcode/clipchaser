@@ -299,8 +299,8 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
   }
 
   return (
-    <div className="flex flex-col max-lg:gap-3 lg:h-svh">
-      <header className="flex min-h-14 flex-wrap items-center gap-x-1 gap-y-2 px-3 py-2">
+    <div className="flex flex-col max-lg:gap-3 lg:h-svh own-window:lg:h-full">
+      <header className="flex min-h-14 flex-wrap items-center gap-x-1 gap-y-2 px-3 py-2 drag own-window:sticky own-window:top-0 own-window:z-30 own-window:bg-background own-window:pr-36">
         <Link
           href={`/yayin/${clip.stream_id}`}
           className={buttonVariants({ variant: "ghost", size: "icon" })}

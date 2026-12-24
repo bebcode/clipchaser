@@ -59,7 +59,15 @@ def browser() -> str | None:
 
 
 def show(url: str, window: bool) -> None:
-    if window and (exe := browser()):
+    if window and sys.platform == "win32":
+        subprocess.Popen([sys.executable, "-m", "clipchaser.window", url], stderr=sys.stderr)
+    else:
+        webbrowser.open(url)
+
+
+def show_in_browser(url: str) -> None:
+    """For a Windows that cannot show our own window."""
+    if exe := browser():
         try:
             subprocess.Popen([exe, f"--app={url}", "--window-size=1320,900", "--no-first-run"])
             return
