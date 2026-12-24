@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Bell, EyeOff, Globe, LoaderCircle } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { Row } from "@/components/row"
@@ -22,6 +22,7 @@ import {
   useLocale,
   type Locale,
 } from "@/lib/i18n"
+import { shake } from "@/lib/nudge"
 import { cn } from "@/lib/utils"
 
 const LANGUAGES: { value: Locale; label: string }[] = [
@@ -40,6 +41,8 @@ export function Welcome() {
   // agreed in another browser before: only the language is open
   const agreed = agree ?? !!profile?.agreed
   const notify = tell ?? !!profile?.notify
+  const [missed, setMissed] = useState(false) // pressed Start without agreeing
+  const consent = useRef<HTMLLabelElement>(null)
   const start = useMutation({
     mutationFn: () =>
       saveProfile(() => ({ agreed: true, notify: notify ? locale : "" })),
@@ -107,10 +110,22 @@ export function Welcome() {
             </Row>
           )}
         </div>
-        <label className="flex cursor-pointer items-start gap-3 text-sm">
-          <Checkbox checked={agreed} onCheckedChange={setAgreed} />
+        <label
+          ref={consent}
+          className="flex cursor-pointer items-start gap-3 text-sm"
+        >
+          <Checkbox
+            checked={agreed}
+            onCheckedChange={setAgreed}
+            aria-invalid={(missed && !agreed) || undefined}
+          />
           <span>
             {t("agree")}
+            {missed && !agreed && (
+              <span role="alert" className="mt-1 block rise text-destructive">
+                {t("agreeMissing")}
+              </span>
+            )}
             <span className="mt-1 block text-muted-foreground">
               {t("agreeHint")}
             </span>
@@ -118,8 +133,12 @@ export function Welcome() {
         </label>
         <Button
           className="h-11"
-          disabled={!agreed || start.isPending}
-          onClick={() => start.mutate()}
+          disabled={start.isPending}
+          onClick={() => {
+            if (agreed) return start.mutate()
+            setMissed(true)
+            shake(consent.current)
+          }}
         >
           {start.isPending && <LoaderCircle className="animate-spin" />}
           {t("begin")}

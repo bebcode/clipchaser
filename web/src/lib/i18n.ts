@@ -349,6 +349,8 @@ const tr = {
     "Yalnızca kendi yayınlarımı ya da izin aldığım yayınları kullanacağım.",
   agreeHint:
     "Klipteki müzik, video ve kişiler için de izin gerekebilir. Paylaştığın kliplerden sen sorumlusun.",
+  agreeMissing: "Devam etmek için bunu işaretle.",
+  linkMissing: "Önce bir link yapıştır.",
   begin: "Başla",
   allSet: "Her şey hazır",
   allSetHint: "İlk yayınının linkini yapıştır, gerisi bizde.",
@@ -756,6 +758,8 @@ const en: Record<Key, string> = {
   agree: "I will only use my own streams, or streams I have permission to use.",
   agreeHint:
     "Music, video and people in a clip may need permission too. You are responsible for the clips you share.",
+  agreeMissing: "Tick this to continue.",
+  linkMissing: "Paste a link first.",
   begin: "Start",
   allSet: "You're all set",
   allSetHint: "Paste the link of your first stream, we do the rest.",

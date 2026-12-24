@@ -13,6 +13,7 @@ import {
 } from "@/lib/api"
 import { fontOf } from "@/lib/fonts"
 import { errorText, t } from "@/lib/i18n"
+import { nudge } from "@/lib/nudge"
 import { inkOn } from "@/lib/stage"
 import { cn } from "@/lib/utils"
 
@@ -122,7 +123,8 @@ export function Presets({
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            add()
+            if (name.trim()) add()
+            else nudge(e.currentTarget.querySelector("input"))
           }}
         >
           <Input
@@ -134,7 +136,7 @@ export function Presets({
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && setName(null)}
           />
-          <Button type="submit" disabled={!name.trim() || save.isPending}>
+          <Button type="submit" disabled={save.isPending}>
             <Check /> {t("save")}
           </Button>
           <Button

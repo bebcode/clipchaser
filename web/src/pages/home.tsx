@@ -28,6 +28,7 @@ import {
 } from "@/lib/api"
 import { clock, day, kickMinutes } from "@/lib/format"
 import { errorText, t, useLocale, type Key } from "@/lib/i18n"
+import { shake } from "@/lib/nudge"
 import { cn } from "@/lib/utils"
 
 const CHANNEL =
@@ -37,10 +38,12 @@ export function Home() {
   const locale = useLocale()
   const [, go] = useLocation()
   const [link, setLink] = useState("")
+  const [missing, setMissing] = useState(false) // pressed without a link
   const [copied, setCopied] = useState<number | null>(null)
   const abort = useRef<AbortController | null>(null)
   const picker = useRef<HTMLInputElement>(null)
   const field = useRef<HTMLInputElement>(null)
+  const bar = useRef<HTMLFormElement>(null)
   const streams = useQuery(get<Stream[]>("/streams"))
 
   const open = (stream: Stream) => {
@@ -117,12 +120,15 @@ export function Home() {
     if (CHANNEL.test(url)) channel.mutate(url)
     else add.mutate(url)
   }
-  const busy = add.isPending || channel.isPending
   const failed =
     add.error ??
     channel.error ??
     sample.error ??
     (file.error?.message === "cancelled" ? null : file.error)
+  useEffect(() => {
+    if (failed) shake(bar.current)
+  }, [failed])
+  const busy = add.isPending || channel.isPending
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pt-[clamp(2.5rem,12svh,8rem)] pb-16">
@@ -130,11 +136,17 @@ export function Home() {
         {t("newTitle")}
       </h1>
       <form
+        ref={bar}
         className="mt-7 flex items-center gap-1 rounded-2xl border bg-card p-1.5 transition-colors focus-within:border-foreground/35 has-aria-invalid:border-destructive"
         onSubmit={(e) => {
           e.preventDefault()
           if (link.trim()) submit(link.trim())
-          else field.current?.focus()
+          else {
+            for (const old of [add, channel, sample, file]) old.reset()
+            setMissing(true)
+            shake(bar.current)
+            field.current?.focus()
+          }
         }}
       >
         <Button
@@ -151,7 +163,7 @@ export function Home() {
         <input
           ref={field}
           aria-label={t("linkLabel")}
-          aria-invalid={!!failed || undefined}
+          aria-invalid={missing || !!failed || undefined}
           aria-describedby="link-help"
           className="h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-muted-foreground"
           placeholder="https://kick.com/…"
@@ -159,7 +171,10 @@ export function Home() {
           spellCheck={false}
           autoFocus
           value={link}
-          onChange={(e) => setLink(e.target.value)}
+          onChange={(e) => {
+            setLink(e.target.value)
+            setMissing(false)
+          }}
         />
         <Button
           type="submit"
@@ -175,9 +190,9 @@ export function Home() {
         id="link-help"
         className="mx-auto mt-4 max-w-xl text-center text-sm text-balance"
       >
-        {failed ? (
+        {missing || failed ? (
           <span role="alert" className="block rise text-destructive">
-            {errorText(failed)}
+            {failed ? errorText(failed) : t("linkMissing")}
           </span>
         ) : (
           <span className="text-muted-foreground">

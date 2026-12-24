@@ -247,7 +247,7 @@ export function StreamPage({ id }: { id: string }) {
                 value={filter}
                 onValueChange={(v) => setFilter(v as Filter)}
               >
-                <TabsList className="w-full tabular-nums">
+                <TabsList className="w-full tabular-nums max-sm:*:px-1.5">
                   <TabsTrigger value="all">
                     {t("allMoments")} {stream.items.length}
                   </TabsTrigger>

@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { ArrowRight, Plus, WandSparkles, X } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import {
   type Profile,
 } from "@/lib/api"
 import { errorText, t } from "@/lib/i18n"
+import { nudge } from "@/lib/nudge"
 
 const key = (f: Fix) => `${f.heard}>${f.write}`
 
@@ -20,6 +21,7 @@ const key = (f: Fix) => `${f.heard}>${f.write}`
 export function Dictionary({ fixes }: { fixes: Fix[] }) {
   const [write, setWrite] = useState("")
   const [heard, setHeard] = useState("")
+  const field = useRef<HTMLInputElement>(null)
   const add = useMutation({
     mutationFn: (fix: Fix) =>
       api<Profile>("/profile/dictionary", { method: "POST", json: fix }),
@@ -50,6 +52,7 @@ export function Dictionary({ fixes }: { fixes: Fix[] }) {
   })
   const submit = () => {
     if (write.trim()) add.mutate({ write: write.trim(), heard: heard.trim() })
+    else nudge(field.current)
   }
   return (
     <div className="w-full space-y-3">
@@ -76,6 +79,7 @@ export function Dictionary({ fixes }: { fixes: Fix[] }) {
         />
         <Input
           className="min-w-36 flex-1"
+          ref={field}
           aria-label={t("writeAs")}
           placeholder={t("writeAs")}
           maxLength={60}
@@ -85,7 +89,7 @@ export function Dictionary({ fixes }: { fixes: Fix[] }) {
         <Button
           type="button"
           variant="secondary"
-          disabled={!write.trim() || add.isPending}
+          disabled={add.isPending}
           onClick={submit}
         >
           <Plus /> {t("add")}
