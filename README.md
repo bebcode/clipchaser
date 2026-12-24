@@ -86,7 +86,7 @@ Kick kanalının linki yapıştırıldığında her yayının yanında tahmini s
 
 **macOS ve Linux:** [Releases](../../releases/latest) sayfasındaki `ClipChaser-x.y.z.zip` dosyasını çıkarıp `./start.sh` komutunu çalıştır. Otomatik testler iki sistemde de geçiyor, gerçek kullanıcı denemesi henüz yapılmadı.
 
-Gerekli bileşenler kurulum sırasında, macOS ve Linux'ta ilk açılışta indirilir: yaklaşık 700 MB, NVIDIA ekran kartında ek 2 GB. Konuşma modeli (1,6 GB) ilk yayınla birlikte iner. Denemek için ana sayfadaki **Örnekle dene** düğmesi yeterli.
+Gerekli bileşenler kurulum sırasında, macOS ve Linux'ta ilk açılışta indirilir: diskte yaklaşık 800 MB, NVIDIA ekran kartında ek 2 GB. Konuşma modeli (1,6 GB) ilk yayınla birlikte iner. Denemek için ana sayfadaki **Örnekle dene** düğmesi yeterli.
 
 ## Sık sorulanlar
 

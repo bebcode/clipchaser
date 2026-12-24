@@ -86,7 +86,7 @@ Paste the link of a Kick channel to see an estimate next to every stream; the ti
 
 **macOS and Linux:** unzip `ClipChaser-x.y.z.zip` from [Releases](../../releases/latest) and run `./start.sh`. Automated tests pass on both; it has not been tried by real users there yet.
 
-The setup downloads the required components (on macOS and Linux the first start does): about 700 MB, plus 2 GB with an NVIDIA card. The speech model (1.6 GB) comes with the first stream. To try it out, press **Try the sample** on the home page.
+The setup downloads the required components (on macOS and Linux the first start does): about 800 MB on disk, plus 2 GB with an NVIDIA card. The speech model (1.6 GB) comes with the first stream. To try it out, press **Try the sample** on the home page.
 
 ## FAQ
 

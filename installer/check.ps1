@@ -43,7 +43,8 @@ for ($i = 0; $i -lt 90; $i++) {
 }
 if (-not $made) { Get-Content $log; throw 'the clip was not rendered' }
 "finished video: $([int]($made.size / 1MB)) MB"
-"installed: $([int]((Get-ChildItem $app -Recurse -Force -File | Measure-Object Length -Sum).Sum / 1MB)) MB"
+# the cache of uv holds the same files once more, as links that take no room
+"installed: $([int]((Get-ChildItem $app -Recurse -Force -File | Where-Object FullName -notlike '*\.uv\cache\*' | Measure-Object Length -Sum).Sum / 1MB)) MB"
 
 $remove = Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait -PassThru
 if (-not $remove.ExitCode) { throw 'was removed while it was open' }
