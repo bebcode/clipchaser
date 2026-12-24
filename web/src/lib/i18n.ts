@@ -14,6 +14,8 @@ const tr = {
   cancel: "Vazgeç",
   ownContent: "Yalnızca kendi yayınlarını ya da izin aldığın yayınları kullan.",
   chooseStream: "Hangi yayın?",
+  aboutMinutes: "yaklaşık {n} dk",
+  speedHint: "1 saatlik Kick yayını yaklaşık {n} dakikada taranır.",
   noVideos: "Bu kanalda herkese açık yayın yok.",
   emptyStreams:
     "Henüz yayın yok. İlk linki yukarıya yapıştır ya da önce hazır örneği dene.",
@@ -402,6 +404,8 @@ const en: Record<Key, string> = {
   ownContent:
     "Only use your own streams, or streams you have permission to use.",
   chooseStream: "Which stream?",
+  aboutMinutes: "about {n} min",
+  speedHint: "A 1 hour Kick stream is scanned in about {n} minutes.",
   noVideos: "This channel has no public streams.",
   emptyStreams:
     "No streams yet. Paste your first link above, or try the sample first.",

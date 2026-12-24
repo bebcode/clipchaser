@@ -7,6 +7,11 @@ export function clock(seconds: number) {
     : `${mm}:${ss}`
 }
 
+/** Minutes until all clips of a Kick stream are there. Measured, see docs/design.md; Kick's chat sets the pace. */
+export function kickMinutes(seconds: number) {
+  return Math.round(0.5 + (seconds / 3600) * 4.1)
+}
+
 export function precise(seconds: number) {
   return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`
 }

@@ -26,7 +26,7 @@ import {
   type Stream,
   type StreamDetail,
 } from "@/lib/api"
-import { clock, day } from "@/lib/format"
+import { clock, day, kickMinutes } from "@/lib/format"
 import { errorText, t, useLocale, type Key } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
@@ -189,6 +189,8 @@ export function Home() {
       </p>
 
       <p className="mt-2 text-center text-xs text-balance text-muted-foreground">
+        {t("speedHint", { n: kickMinutes(3600) })}
+        <br />
         {t("ownContent")}
       </p>
       <input
@@ -262,6 +264,12 @@ export function Home() {
                   <span className="min-w-0 flex-1 truncate">{v.title}</span>
                   <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
                     {day(v.started, locale)} · {clock(v.duration)}
+                    {v.url.includes("kick.com") && (
+                      <span className="max-sm:hidden">
+                        {" · "}
+                        {t("aboutMinutes", { n: kickMinutes(v.duration) })}
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>

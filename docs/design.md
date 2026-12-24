@@ -39,7 +39,8 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 - Kick `history?cursor=` her istekte son ~25 mesajı verir (~13 sn). `start_time` yalnızca 5 sn veriyordu.
 - Örnekleme 15 sn. Dört tam sohbet kaydında, tam sayımın seçtiği 32 anın 29'u ilk 12 adayda çıktı. 20 sn'de 20, 30 sn'de 23.
   Boşluklar iyimser tahmin edilir; adayların çevresi tamamen okunur ve sıralama durulana kadar yinelenir.
-- 7 saatlik Kick yayını ~1.900 istek, hesapla yaklaşık 26 dakika. 45 dakikalık yayın kesitleriyle 4,5 dakikada bitti (ölçüldü). Kesilirse kaldığı yerden sürer.
+- Kick yayını, klipleri inene kadar (24 Aralık 2026, model önceden inmiş): 45 dakikalık 216 sn, 4 sa 32 dk'lık 1144 sn; ilk klip 153 ve 211 sn. Paneldeki
+  tahmin (`kickMinutes`) bu iki ölçümden geçen doğrudur: 0,5 dk + saat başına 4,1 dk. 7 saat hesapla 29 dakika. Kesilirse kaldığı yerden sürer.
 - `h264_nvenc` render'ı hızlandırmadı (6,1 / 6,3 sn; darboğaz filtreler) ve dosyayı 4 kat büyüttü. `libx264` kullanılıyor.
 - Kick segmentlerinin uzantısı yok; ffmpeg'e `-extension_picky 0` ve izin listeleri verilir.
 
