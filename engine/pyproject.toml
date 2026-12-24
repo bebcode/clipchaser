@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clipchaser"
+version = "0.1.0"
+description = "Turn Kick and Twitch streams into vertical clips, on your own computer"
+license = "AGPL-3.0-only"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "yt-dlp>=2026.12.6",
+  "faster-whisper>=1.2",
+  "opencv-python-headless>=4.10,<5",
+  "platformdirs>=4",
+  "imageio-ffmpeg>=0.6",
+]
+
+[project.optional-dependencies]
+# 2 GB, only useful with an NVIDIA card; the start scripts add it when they see one
+gpu = [
+  "nvidia-cublas-cu12; platform_system != 'Darwin'",
+  "nvidia-cudnn-cu12>=9,<10; platform_system != 'Darwin'",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "ruff"]
+
+[project.scripts]
+clipchaser = "clipchaser.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["clipchaser*"]
+
+[tool.setuptools.package-data]
+clipchaser = ["assets/*", "assets/sounds/*", "assets/sample/*", "web/**/*"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv]
+# only lock versions that can be installed on all of these
+required-environments = [
+  "sys_platform == 'win32' and platform_machine == 'AMD64'",
+  "sys_platform == 'linux' and platform_machine == 'x86_64'",
+  "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]

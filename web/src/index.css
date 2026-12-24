@@ -1,0 +1,457 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/onest";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: "Onest Variable", sans-serif;
+  --color-curve: var(--curve);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* one dark theme: footage is judged against it. Yellow is the marker pen, only for picked moments and the main action */
+  color-scheme: dark;
+  --background: oklch(0.155 0 0);
+  --foreground: oklch(0.955 0.004 100);
+  --card: oklch(0.196 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.24 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.882 0.166 93);
+  --primary-foreground: oklch(0.2 0.02 95);
+  --secondary: oklch(0.272 0 0);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.25 0 0);
+  --muted-foreground: oklch(0.71 0 0);
+  --accent: oklch(0.272 0 0);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.72 0.17 25);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.86 0.004 90);
+  --curve: oklch(0.46 0.004 90);
+  --radius: 0.75rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@font-face {
+  font-family: "Montserrat Black";
+  src: url("/api/fonts/black");
+  font-display: block;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+  }
+  html {
+    @apply font-sans;
+    scrollbar-gutter: stable;
+    scrollbar-color: oklch(1 0 0 / 22%) transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-height: 100svh;
+  }
+  /* rounder than a circle's arc; circles and pills stay round */
+  @supports (corner-shape: squircle) {
+    *:not(.rounded-full),
+    ::before,
+    ::after {
+      corner-shape: squircle;
+    }
+  }
+  button:not(:disabled),
+  [role="tab"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+}
+
+@utility rise {
+  animation: rise 220ms var(--ease) both;
+}
+
+/* one page flows into the next; the player keeps its place and grows into the editor's stage */
+@utility stage-morph {
+  view-transition-name: stage;
+}
+::view-transition-group(*) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+main {
+  view-transition-name: page;
+}
+::view-transition-group(page) {
+  animation: none;
+}
+::view-transition-old(page) {
+  animation: page-out 120ms ease-in both;
+}
+::view-transition-new(page) {
+  animation: page-in 260ms 60ms var(--ease) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* components/ui/appear.tsx */
+[data-slot="appear"] {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 240ms var(--ease),
+    opacity 180ms ease-out;
+  > div {
+    min-width: 0;
+    min-height: 0;
+    overflow: clip;
+    overflow-clip-margin: 4px;
+  }
+  &[data-closed] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  @starting-style {
+    &:not([data-still]) {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+}
+::view-transition-old(stage),
+::view-transition-new(stage) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* a scrubber: --part is how much of it has played */
+@utility scrub {
+  appearance: none;
+  height: 1.5rem;
+  background: linear-gradient(
+      to right,
+      white var(--part, 0%),
+      oklch(1 0 0 / 28%) var(--part, 0%)
+    )
+    center / 100% 4px no-repeat;
+  cursor: pointer;
+  outline: none;
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    corner-shape: round;
+    background: white;
+  }
+  &::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    background: white;
+  }
+  &:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px oklch(1 0 0 / 35%);
+  }
+  &:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 4px oklch(1 0 0 / 35%);
+  }
+}
+
+/* the caption looks on their tiles: a slow loop of what stage.ts and captions.py draw */
+.caption-sample {
+  color: var(--text);
+  & > span {
+    position: relative;
+    display: inline-block;
+    -webkit-text-stroke: 3px #000;
+    paint-order: stroke fill;
+    animation: 2.4s linear infinite paused;
+  }
+  & > span:last-child {
+    animation-delay: 0.5s;
+  }
+  &:not(.caption-plain, .caption-type, .caption-neon) > span:first-child {
+    color: var(--spot);
+  }
+  &.caption-box > span:first-child {
+    padding-inline: 2px;
+    color: var(--ink);
+    background: var(--spot);
+    -webkit-text-stroke: 0;
+  }
+  &.caption-panel {
+    background: #111;
+    & > span {
+      -webkit-text-stroke: 0;
+    }
+  }
+  &.caption-neon > span {
+    text-shadow: 0 0 6px var(--spot);
+    -webkit-text-stroke-width: 1px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  label:is(:hover, :has(:checked)) > .caption-sample > span {
+    animation-play-state: running;
+  }
+  label:is(:hover, :has(:checked)) > .caption-sample {
+    &.caption-pop > span {
+      animation-name: look-pop;
+    }
+    &.caption-slam > span {
+      animation-name: look-slam;
+      animation-delay: 0s;
+    }
+    &.caption-line > span {
+      animation-name: look-line;
+    }
+    &.caption-soft > span {
+      animation-name: look-soft;
+      animation-delay: 0s;
+    }
+    &.caption-fill > span {
+      color: transparent;
+      background: linear-gradient(var(--spot) 0 0) 0 / 0% 100% no-repeat text
+        var(--text);
+      -webkit-text-stroke: 0;
+      animation-name: look-fill;
+    }
+    &.caption-type > span {
+      animation-name: look-type;
+      animation-timing-function: steps(3, end);
+    }
+    &.caption-neon > span {
+      animation-name: look-neon;
+    }
+    &.caption-box > span {
+      -webkit-text-stroke: 0;
+      padding-inline: 2px;
+      color: var(--text);
+      background: none;
+      animation-name: look-box;
+    }
+    &.caption-panel > span {
+      color: var(--text);
+      animation-name: look-colour;
+    }
+  }
+}
+@keyframes look-pop {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+    color: var(--spot);
+  }
+  1% {
+    opacity: 1;
+  }
+  4% {
+    scale: 1.2;
+  }
+  8%,
+  20% {
+    scale: 1;
+    color: var(--spot);
+  }
+  21%,
+  70% {
+    opacity: 1;
+    color: var(--text);
+  }
+  71%,
+  100% {
+    opacity: 0;
+    color: var(--text);
+  }
+}
+@keyframes look-slam {
+  0% {
+    opacity: 0;
+    scale: 1.8;
+  }
+  6% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  10%,
+  80% {
+    opacity: 1;
+    scale: 1;
+  }
+  81%,
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+@keyframes look-line {
+  0%,
+  26%,
+  100% {
+    scale: 1;
+    color: var(--text);
+  }
+  4%,
+  20% {
+    scale: 1.18;
+    color: var(--spot);
+  }
+}
+@keyframes look-soft {
+  0% {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  12%,
+  75% {
+    opacity: 1;
+    translate: 0;
+  }
+  88%,
+  100% {
+    opacity: 0;
+    translate: 0;
+  }
+}
+@keyframes look-fill {
+  0% {
+    background-size: 0% 100%;
+  }
+  20%,
+  70% {
+    background-size: 100% 100%;
+  }
+  71%,
+  100% {
+    background-size: 0% 100%;
+  }
+}
+@keyframes look-type {
+  0% {
+    clip-path: inset(-4px 100% -4px -4px);
+  }
+  18%,
+  70% {
+    clip-path: inset(-4px -4px -4px -4px);
+  }
+  71%,
+  100% {
+    clip-path: inset(-4px 100% -4px -4px);
+  }
+}
+@keyframes look-neon {
+  0%,
+  6%,
+  80%,
+  100% {
+    opacity: 0.4;
+    text-shadow: none;
+  }
+  3%,
+  10%,
+  72% {
+    opacity: 1;
+    text-shadow: 0 0 6px var(--spot);
+  }
+}
+@keyframes look-box {
+  0% {
+    scale: 0.8;
+    color: var(--ink);
+    background: var(--spot);
+  }
+  4% {
+    scale: 1.08;
+  }
+  8%,
+  20% {
+    scale: 1;
+    color: var(--ink);
+    background: var(--spot);
+  }
+  21%,
+  100% {
+    color: var(--text);
+    background: transparent;
+  }
+}
+@keyframes look-colour {
+  0%,
+  28%,
+  100% {
+    color: var(--text);
+  }
+  4%,
+  20% {
+    color: var(--spot);
+  }
+}

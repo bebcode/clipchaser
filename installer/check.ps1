@@ -1,0 +1,50 @@
+# What a new user does, on a clean Windows: install, start, open the sample, remove. For CI: it ends every python.exe.
+$ErrorActionPreference = 'Stop'
+$app = "$env:TEMP\Kanal Şık & Co\ClipChaser"  # names of people have spaces and Turkish letters
+$env:PATH = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"  # no Python, no uv
+
+$setup = Start-Process dist/ClipChaser-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$app`"" -Wait -PassThru
+if ($setup.ExitCode) { throw "setup ended with $($setup.ExitCode)" }
+foreach ($link in "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ClipChaser.lnk", "$env:USERPROFILE\Desktop\ClipChaser.lnk") {
+  if (-not (Test-Path $link)) { throw "no shortcut: $link" }
+}
+
+$from = Get-Date
+$env:CLIPCHASER_DATA = "$env:TEMP\Kanal Şık & Co's data"
+Start-Process "$app\ClipChaser.bat" '--no-browser' -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+$url = 'http://localhost:4747/api'
+while ($true) {
+  try { Invoke-RestMethod "$url/health" | Out-Null; break } catch { Start-Sleep 2 }
+  if (((Get-Date) - $from).TotalMinutes -gt 8) { Get-Content out.txt, err.txt; throw 'did not start' }
+}
+"first start: $([int]((Get-Date) - $from).TotalSeconds) s"
+
+Invoke-RestMethod "$url/sample" -Method Post | Out-Null
+$id = (Invoke-RestMethod "$url/streams")[0].id
+for ($i = 0; $i -lt 60; $i++) {
+  $clips = @((Invoke-RestMethod "$url/streams/$id").items)
+  if ($clips.Count -and -not ($clips | Where-Object { -not $_.ready })) { break }
+  Start-Sleep 2
+}
+"clips in the sample: $($clips.Count)"
+if (-not $clips.Count -or ($clips | Where-Object { -not $_.ready })) { Get-Content err.txt; throw 'the sample gave no clips' }
+$clip = $clips[0].id
+Invoke-RestMethod "$url/clips/$clip/render" -Method Post | Out-Null
+for ($i = 0; $i -lt 90; $i++) {
+  $made = (Invoke-RestMethod "$url/clips/$clip").output
+  if ($made) { break }
+  Start-Sleep 2
+}
+if (-not $made) { Get-Content err.txt; throw 'the clip was not rendered' }
+"finished video: $([int]($made.size / 1MB)) MB"
+"installed: $([int]((Get-ChildItem $app -Recurse -Force -File | Measure-Object Length -Sum).Sum / 1MB)) MB"
+
+$remove = Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait -PassThru
+if (-not $remove.ExitCode) { throw 'was removed while it was open' }
+Get-Process python, uv -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 3
+Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
+Start-Sleep 3
+if (Test-Path $app) { Get-ChildItem $app -Recurse -Force | Select-Object -First 20 FullName; throw 'something stayed behind' }
+if (-not (Test-Path $env:CLIPCHASER_DATA)) { throw 'the data of the user is gone' }
+'removed, the data stayed'

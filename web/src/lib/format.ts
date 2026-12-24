@@ -1,0 +1,29 @@
+export function clock(seconds: number) {
+  const s = Math.max(0, Math.round(seconds))
+  const mm = String(Math.floor(s / 60) % 60)
+  const ss = String(s % 60).padStart(2, "0")
+  return s >= 3600
+    ? `${Math.floor(s / 3600)}:${mm.padStart(2, "0")}:${ss}`
+    : `${mm}:${ss}`
+}
+
+export function precise(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`
+}
+
+export function day(unix: number, locale: string) {
+  return new Date(unix * 1000).toLocaleDateString(locale, {
+    day: "numeric",
+    month: "long",
+  })
+}
+
+export function gigabytes(bytes: number, locale: string) {
+  return `${(bytes / 1e9).toLocaleString(locale, { maximumFractionDigits: 0 })} GB`
+}
+
+export function size(bytes: number, locale: string) {
+  return bytes < 1e9
+    ? `${Math.ceil(bytes / 1e6).toLocaleString(locale)} MB`
+    : `${(bytes / 1e9).toLocaleString(locale, { maximumFractionDigits: 1 })} GB`
+}

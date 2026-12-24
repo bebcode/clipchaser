@@ -1,0 +1,595 @@
+"""HTTP API for the panel. It listens on this computer only."""
+
+import asyncio
+import contextlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, model_validator
+
+from . import __version__, captions, config, fonts, models, sources, speech
+from .follow import Follower
+from .media import MediaError, duration_of
+from .render import save_sound, sound_file
+from .spelling import correct
+from .store import Store
+from .worker import Worker, new_edit
+
+LOCAL = {"127.0.0.1", "localhost", "::1"}
+VIDEO_TYPES = {".mp4", ".mkv", ".mov", ".webm", ".flv", ".ts", ".avi", ".m4v"}
+MIN_CLIP, MAX_CLIP = 3, 180
+DELETED = ".deleted"  # marks a folder that could not be emptied yet
+SAFE = {
+    # the browser itself refuses to let the panel talk to any other address
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; "
+                               "style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+}
+
+
+class Events:
+    """Sends worker news to every open panel."""
+
+    def __init__(self):
+        self.loop: asyncio.AbstractEventLoop | None = None
+        self.clients: set[asyncio.Queue] = set()
+
+    def publish(self, event: dict) -> None:
+        if self.loop and not self.loop.is_closed():
+            self.loop.call_soon_threadsafe(self._send, event)
+
+    def _send(self, event: dict) -> None:
+        for q in self.clients:
+            if q.qsize() < 1000:
+                q.put_nowait(event)
+
+
+class NewStream(BaseModel):
+    url: str = Field(max_length=500)
+
+
+class NewClip(BaseModel):
+    start: int = Field(ge=0)
+    end: int
+
+    @model_validator(mode="after")
+    def length(self):
+        if not MIN_CLIP <= self.end - self.start <= MAX_CLIP:
+            raise ValueError("clip_length")
+        return self
+
+
+class WordIn(BaseModel):
+    text: str = Field(max_length=80)
+    start: float = Field(ge=0, allow_inf_nan=False)
+    end: float = Field(ge=0, allow_inf_nan=False)
+    censor: bool | None = None
+
+
+Area = Annotated[list[int], Field(min_length=4, max_length=4)]  # x, y, width, height in a 1920x1080 stream
+Second = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+
+class EditIn(BaseModel):
+    start: float = Field(ge=0, allow_inf_nan=False)
+    end: float = Field(allow_inf_nan=False)
+    hook: str = Field("", max_length=80)
+    hook_on: bool = True
+    hook_style: config.HookStyle | None = None
+    layout: Literal["cam", "blur", "fill"] = "blur"
+    cam: Area | None = None
+    hide: list[Area] = Field(default_factory=list, max_length=5)
+    game_x: float = Field(0.5, ge=0, le=1)
+    light: float = Field(0, ge=0, le=1)
+    captions: bool = True
+    words: list[WordIn] = Field(default_factory=list, max_length=2000)
+    style: config.CaptionStyle | None = None
+    censor: bool | None = None
+    cuts: list[tuple[Second, Second]] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def valid(self):
+        if not MIN_CLIP <= self.end - self.start <= MAX_CLIP:
+            raise ValueError("clip_length")
+        if any(b <= a for a, b in self.cuts):
+            raise ValueError("cuts")
+        for x, y, w, h in [*([self.cam] if self.cam else []), *self.hide]:
+            if x < 0 or y < 0 or w < 64 or h < 36 or x + w > 1920 or y + h > 1080:
+                raise ValueError("cam_box")
+        return self
+
+
+class ClipPatch(BaseModel):
+    state: Literal["new", "kept", "rejected"] | None = None
+    reason: Literal["dull", "rights", "cut"] | None = None  # why it was rejected
+    title: str | None = Field(None, max_length=100)
+    description: str | None = Field(None, max_length=5000)  # sent as null: the panel writes it
+    edit: EditIn | None = None
+
+
+def create_app(start_worker: bool = True) -> FastAPI:
+    config.DATA.mkdir(parents=True, exist_ok=True)
+    for left in (config.DATA / "streams").glob(f"*/{DELETED}"):
+        shutil.rmtree(left.parent, ignore_errors=True)
+    store = Store(config.DATA / "clipchaser.db")
+    events = Events()
+    worker = Worker(store, events.publish)
+
+    def add_link(url: str, **known) -> dict:
+        platform, url = sources.normalise(url)
+        stream = next((s for s in store.list("streams") if s["url"] == url), None)
+        if not stream:
+            stream = store.add("streams", {"platform": platform, "url": url, "title": "", "channel": "", "duration": 0,
+                                           "started": 0, "hype": [], **known})
+            worker.enqueue("scan", stream["id"])
+            events.publish({"type": "stream", "id": stream["id"]})
+        return stream
+
+    follower = Follower(lambda video: add_link(video["url"], title=video["title"], started=video["started"]))
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_):
+        events.loop = asyncio.get_running_loop()
+        if start_worker:
+            worker.start()
+            follower.start()
+        yield
+        follower.closing.set()
+        worker.close()
+        models.close()
+
+    app = FastAPI(title="ClipChaser", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.store, app.state.worker = store, worker
+
+    @app.middleware("http")
+    async def local_only(request: Request, call_next):
+        # Host: a website that points its own domain at 127.0.0.1 must not reach the API.
+        # Origin: neither may a page in another tab send commands.
+        # Sec-Fetch: nor show the panel or a file from it inside itself. A plain link to the panel is fine.
+        origin = request.headers.get("origin")
+        host = urlsplit(f"//{request.headers.get('host', '')}").hostname
+        if host not in LOCAL or (request.method not in ("GET", "HEAD") and origin and urlsplit(origin).hostname not in LOCAL):
+            return JSONResponse({"detail": "forbidden"}, 403)
+        if request.headers.get("sec-fetch-site") == "cross-site" and request.headers.get("sec-fetch-dest") != "document":
+            return JSONResponse({"detail": "forbidden"}, 403)
+        response = await call_next(request)
+        response.headers.update(SAFE)
+        return response
+
+    @app.exception_handler(sources.SourceError)
+    @app.exception_handler(MediaError)
+    async def readable(_, error):
+        return JSONResponse({"detail": str(error)}, 422)
+
+    def need(table: str, id: str) -> dict:
+        doc = store.get(table, id)
+        if not doc:
+            raise HTTPException(404, "not_found")
+        return doc
+
+    def clip_view(clip: dict) -> dict:
+        profile = config.load_profile()
+        edit = clip["edit"]
+        return {**clip, "captions": captions.captions(edit, profile),
+                "censored": [w["start"] for w in captions.censor(edit["words"], profile, edit.get("censor"))[1]]}
+
+    # ---------- system ----------
+    @app.get("/api/health")
+    def health():
+        import yt_dlp
+
+        free = shutil.disk_usage(config.DATA).free
+        return {"version": __version__, "ytdlp": yt_dlp.version.__version__, "device": speech.device(), "free": free,
+                "data": str(config.DATA)}
+
+    updating = threading.Lock()
+
+    @app.post("/api/update")
+    def update_ytdlp():
+        """Stream sites change often; a newer yt-dlp is the usual fix. Takes effect after a restart."""
+        if not updating.acquire(blocking=False):
+            raise HTTPException(409, "busy")
+        command = [sys.executable, "-m", "pip", "install", "-U", "yt-dlp"]
+        if uv := os.environ.get("UV"):  # set by `uv run`, which installs what the lock file says at the next start
+            command = [uv, "lock", "--project", str(Path(__file__).parents[1]), "--upgrade-package", "yt-dlp"]
+        try:
+            done = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        except subprocess.TimeoutExpired:
+            raise HTTPException(504, "update_failed") from None
+        finally:
+            updating.release()
+        if done.returncode:
+            raise HTTPException(500, "update_failed")
+        return {"ok": True}
+
+    @app.get("/api/events")
+    async def stream_events(request: Request):
+        q: asyncio.Queue = asyncio.Queue()
+        events.clients.add(q)
+
+        async def body():
+            try:
+                yield "retry: 1000\n\n"
+                while not worker.closing and not await request.is_disconnected():
+                    try:
+                        yield f"data: {json.dumps(await asyncio.wait_for(q.get(), 2), ensure_ascii=False)}\n\n"
+                    except TimeoutError:
+                        yield ": \n\n"
+            finally:
+                events.clients.discard(q)
+
+        return StreamingResponse(body(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
+
+    # ---------- profile ----------
+    @app.get("/api/profile")
+    def get_profile(request: Request):
+        config.first_run(request.headers.get("accept-language"))
+        return profile_view()
+
+    def profile_view():
+        avatar = config.avatar_path()
+        return {**config.load_profile().model_dump(), "censor_builtin": captions.SWEARS,
+                "avatar": avatar.stat().st_mtime if avatar.exists() else None,
+                "own_sound": config.sound_path().stat().st_mtime if config.sound_path().exists() else None}
+
+    @app.put("/api/profile")
+    def put_profile(profile: config.Profile):
+        config.save_profile(profile)
+        return profile_view()
+
+    @app.post("/api/profile/dictionary")
+    def add_fix(fix: config.Fix):
+        """One more line, without sending the whole profile."""
+        profile = config.load_profile()
+        same = captions.fold(fix.heard or fix.write, profile.language)
+        others = [f for f in profile.dictionary if captions.fold(f.heard or f.write, profile.language) != same]
+        config.save_profile(config.Profile.model_validate({**profile.model_dump(), "dictionary": [*others, fix]}))
+        return profile_view()
+
+    @app.post("/api/profile/dictionary/apply")
+    def apply_dictionary():
+        """Correct the clips that already have captions. Returns how many changed."""
+        profile, changed = config.load_profile(), 0
+        for id in [c["id"] for c in store.list("clips")]:
+            with store.lock:
+                clip = store.get("clips", id)
+                words = correct(clip["edit"]["words"], profile.dictionary, profile.language) if clip else []
+                if not clip or words == clip["edit"]["words"]:
+                    continue
+                store.update("clips", id, edit={**clip["edit"], "words": words}, revision=clip["revision"] + 1)
+            changed += 1
+            events.publish({"type": "clip", "id": id, "stream_id": clip["stream_id"]})
+        return {"changed": changed}
+
+    @app.get("/api/profile/avatar")
+    def get_avatar():
+        if not config.avatar_path().exists():
+            raise HTTPException(404, "not_found")
+        return FileResponse(config.avatar_path(), headers={"Cache-Control": "no-cache"})
+
+    @app.put("/api/profile/avatar")
+    async def put_avatar(request: Request):
+        await asyncio.to_thread(save_avatar, await small_file(request))
+        return profile_view()
+
+    @app.get("/api/sounds/{name}")
+    def get_sound(name: str):
+        file = sound_file(name)
+        if not file:
+            raise HTTPException(404, "not_found")
+        return FileResponse(file, headers={"Cache-Control": "no-cache"})
+
+    @app.put("/api/profile/sound")
+    async def put_sound(request: Request):
+        await asyncio.to_thread(save_sound, await small_file(request))
+        return profile_view()
+
+    @app.delete("/api/profile/sound")
+    def delete_sound():
+        config.sound_path().unlink(missing_ok=True)
+        return profile_view()
+
+    @app.delete("/api/profile/avatar")
+    def delete_avatar():
+        config.avatar_path().unlink(missing_ok=True)
+        return profile_view()
+
+    # ---------- fonts ----------
+    @app.get("/api/fonts")
+    def list_fonts():
+        return fonts.every()
+
+    @app.get("/api/fonts/{id}")
+    def get_font(id: str):
+        path = fonts.path_of(id)
+        if not path:
+            raise HTTPException(404, "not_found")
+        return FileResponse(path, media_type="font/ttf", headers={"Cache-Control": "max-age=86400"})
+
+    @app.post("/api/fonts", status_code=201)
+    async def add_font(request: Request):
+        return {"id": await asyncio.to_thread(fonts.add, await small_file(request))}
+
+    @app.delete("/api/fonts/{id}", status_code=204)
+    def delete_font(id: str):
+        fonts.remove(id)
+
+    # ---------- speech models ----------
+    @app.get("/api/models")
+    def list_models():
+        return models.every()
+
+    @app.post("/api/models/{id}", status_code=202)
+    def download_model(id: str):
+        if id not in models.SIZES:
+            raise HTTPException(404, "not_found")
+        if models.SIZES[id] * 1.1 > shutil.disk_usage(config.DATA).free:
+            raise HTTPException(507, "disk_full")
+        models.download(id)
+
+    @app.delete("/api/models/{id}", status_code=204)
+    def delete_model(id: str):
+        """Stops a download, or deletes the files."""
+        if id not in models.SIZES:
+            raise HTTPException(404, "not_found")
+        if not models.cancel(id):
+            if id == config.load_profile().model:
+                raise HTTPException(409, "model_in_use")
+            models.remove(id)
+
+    # ---------- streams ----------
+    def summary(stream: dict) -> dict:
+        clips = store.list("clips", stream["id"])
+        # the best picture we have: a kept clip, otherwise the strongest moment
+        cover = max((c for c in clips if c["ready"]), key=lambda c: (c["state"] == "kept", c["score"] or 0), default=None)
+        return {**{k: v for k, v in stream.items() if k != "file"}, "clips": len(clips), "cover": cover and cover["id"],
+                "kept": sum(c["state"] == "kept" for c in clips), "rendered": sum(bool(c["output"]) for c in clips),
+                "scan": next((t for t in reversed(store.list("tasks", stream["id"])) if t["kind"] == "scan"), None)}
+
+    @app.get("/api/channel")
+    def channel(url: Annotated[str, Query(max_length=200)]):
+        return sources.list_channel(url)
+
+    @app.get("/api/follow")
+    def followed():
+        return follower.now()
+
+    @app.put("/api/follow")
+    def follow(channel: NewStream):
+        return follower.follow(channel.url)
+
+    @app.delete("/api/follow", status_code=204)
+    def unfollow():
+        follower.stop()
+
+    @app.get("/api/storage")
+    def storage():
+        return worker.disk()
+
+    @app.delete("/api/storage/rejected", status_code=204)
+    def empty_rejected():
+        worker.empty_rejected()
+
+    @app.get("/api/streams")
+    def list_streams():
+        return [summary(s) for s in reversed(store.list("streams"))]
+
+    @app.post("/api/streams", status_code=201)
+    def add_stream(new: NewStream, request: Request):
+        config.first_run(request.headers.get("accept-language"))
+        return summary(add_link(new.url))
+
+    @app.put("/api/uploads", status_code=201)
+    async def upload(request: Request, name: Annotated[str, Query(max_length=300)]):
+        config.first_run(request.headers.get("accept-language"))
+        suffix = Path(name).suffix.lower()
+        if suffix not in VIDEO_TYPES:
+            raise HTTPException(422, "bad_file")
+        size = int(request.headers.get("content-length") or 0)
+        if size > shutil.disk_usage(config.DATA).free - 2_000_000_000:
+            raise HTTPException(507, "disk_full")
+        stream = {"id": f"{time.time_ns():x}"[-12:], "platform": "file", "url": "", "title": Path(name).stem[:200], "channel": "",
+                  "started": 0, "hype": []}
+        path = worker.folder(stream["id"]) / f"source{suffix}"
+        try:
+            with path.open("wb") as f:
+                async for chunk in request.stream():
+                    await asyncio.to_thread(f.write, chunk)
+            length = await asyncio.to_thread(duration_of, path)
+        except BaseException:  # also a closed tab: no half files left behind
+            shutil.rmtree(path.parent, ignore_errors=True)
+            raise
+        store.add("streams", {**stream, "file": str(path), "duration": int(length)})
+        worker.enqueue("scan", stream["id"])
+        return summary(need("streams", stream["id"]))
+
+    @app.post("/api/sample", status_code=201)
+    def add_sample(request: Request):
+        """A few minutes of a real stream, to try everything without a link."""
+        config.first_run(request.headers.get("accept-language"))
+        known = next((s for s in store.list("streams") if s.get("sample")), None)
+        if known:
+            return summary(known)
+        id = f"{time.time_ns():x}"[-12:]
+        folder = worker.folder(id)
+        for name in ("video.mp4", "chat.jsonl", "words.json"):
+            shutil.copyfile(config.ASSETS / "sample" / name, folder / name)
+        file = folder / "video.mp4"
+        stream = store.add("streams", {"id": id, "platform": "file", "url": "", "title": "Demo", "channel": "ClipChaser",
+                                       "started": 0, "hype": [], "file": str(file), "duration": int(duration_of(file)),
+                                       "sample": True})
+        worker.enqueue("scan", id)
+        return summary(stream)
+
+    @app.get("/api/streams/{id}")
+    def get_stream(id: str):
+        stream = need("streams", id)
+        return {**summary(stream), "items": sorted(store.list("clips", id), key=lambda c: c["start"]),
+                "tasks": store.list("tasks", id)}
+
+    @app.post("/api/streams/{id}/scan", status_code=202)
+    def rescan(id: str):
+        need("streams", id)
+        return worker.enqueue("scan", id)
+
+    @app.post("/api/streams/{id}/render", status_code=202)
+    def render_kept(id: str):
+        """Every kept clip whose video is missing or older than its last edit."""
+        need("streams", id)
+        busy = {t["clip_id"] for t in store.list("tasks", id) if t["kind"] == "render" and t["state"] in ("queued", "running")}
+        return [worker.enqueue("render", id, c["id"]) for c in sorted(store.list("clips", id), key=lambda c: c["start"])
+                if c["state"] == "kept" and c["ready"] and c["id"] not in busy
+                and (not c["output"] or c["output"]["revision"] != c["revision"])]
+
+    @app.delete("/api/streams/{id}", status_code=204)
+    def delete_stream(id: str):
+        need("streams", id)
+        worker.cancel_stream(id)
+        store.remove_stream(id)
+        folder = config.DATA / "streams" / id
+        shutil.rmtree(folder, ignore_errors=True)
+        if folder.exists():  # Windows keeps a video that is still being shown: the next start deletes it
+            (folder / DELETED).touch()
+        events.publish({"type": "stream", "id": id})
+
+    @app.post("/api/streams/{id}/clips", status_code=201)
+    def add_clip(id: str, new: NewClip):
+        stream = need("streams", id)
+        if new.end > stream["duration"]:
+            raise HTTPException(422, "clip_length")
+        return worker.add_clip(stream, new.start, new.end, None, [])
+
+    # ---------- clips ----------
+    @app.get("/api/clips/{id}")
+    def get_clip(id: str):
+        clip = need("clips", id)
+        return {**clip_view(clip), "tasks": [t for t in store.list("tasks", clip["stream_id"]) if t["clip_id"] == id]}
+
+    @app.patch("/api/clips/{id}")
+    def patch_clip(id: str, patch: ClipPatch):
+        with store.lock:
+            clip = need("clips", id)
+            fields = patch.model_dump(exclude_none=True, exclude={"edit"})
+            if "description" in patch.model_fields_set:
+                fields["description"] = patch.description
+            if patch.state:
+                fields["reason"] = patch.reason
+            if patch.edit:
+                if not clip["ready"] or patch.edit.end > clip["src_length"] + 0.1:
+                    raise HTTPException(422, "clip_length")
+                edit = patch.edit.model_dump(mode="json")
+                if sum(b - a for a, b in captions.kept_parts(edit)) < MIN_CLIP:
+                    raise HTTPException(422, "clip_length")
+                before = {**new_edit(0, 0), **clip["edit"], "words": [{"censor": None, **w} for w in clip["edit"]["words"]]}
+                if edit != before:
+                    fields |= {"edit": edit, "revision": clip["revision"] + 1}
+            clip = store.update("clips", id, **fields)
+        if patch.state == "kept" and clip["ready"] and not clip["transcribed"]:
+            busy = [t for t in store.list("tasks", clip["stream_id"])
+                    if t["clip_id"] == id and t["kind"] == "transcribe" and t["state"] in ("queued", "running")]
+            if not busy:
+                worker.enqueue("transcribe", clip["stream_id"], id)
+        events.publish({"type": "clip", "id": id, "stream_id": clip["stream_id"]})
+        return clip_view(clip)
+
+    @app.post("/api/clips/{id}/copy", status_code=201)
+    def copy_clip(id: str):
+        clip = need("clips", id)
+        if not clip["ready"]:
+            raise HTTPException(409, "not_ready")
+        return worker.copy_clip(clip)
+
+    @app.post("/api/clips/{id}/{kind}", status_code=202)
+    def run_clip(id: str, kind: Literal["fetch", "transcribe", "render"]):
+        clip = need("clips", id)
+        if kind != "fetch" and not clip["ready"]:
+            raise HTTPException(409, "not_ready")
+        return worker.enqueue(kind, clip["stream_id"], id)
+
+    def clip_file(id: str, name: str) -> Path:
+        clip = need("clips", id)
+        path = config.DATA / "streams" / clip["stream_id"] / id / name
+        if not path.exists():
+            raise HTTPException(404, "not_found")
+        return path
+
+    @app.get("/api/clips/{id}/video")
+    def clip_video(id: str):
+        return FileResponse(clip_file(id, "src.mp4"), media_type="video/mp4")
+
+    @app.get("/api/clips/{id}/poster")
+    def clip_poster(id: str):
+        return FileResponse(clip_file(id, "poster.jpg"), media_type="image/jpeg")
+
+    @app.get("/api/clips/{id}/output")
+    def clip_output(id: str, download: bool = False):
+        path = clip_file(id, "clip.mp4")
+        clip = need("clips", id)
+        name = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", clip["title"] or clip["edit"]["hook"]).strip()[:80]
+        name = name or f"clip-{clip['start']}"
+        return FileResponse(path, media_type="video/mp4", filename=f"{name}.mp4" if download else None,
+                            headers={"Cache-Control": "no-cache"})
+
+    @app.post("/api/tasks/{id}/cancel", status_code=204)
+    def cancel_task(id: str):
+        need("tasks", id)
+        worker.cancel(id)
+
+    @app.get("/api/{rest:path}", include_in_schema=False)
+    def unknown(rest: str):
+        raise HTTPException(404, "not_found")
+
+    if config.WEB.exists():
+        app.mount("/assets", StaticFiles(directory=config.WEB / "assets"), name="assets")
+
+        @app.get("/{path:path}", include_in_schema=False)
+        def page(path: str):
+            file = (config.WEB / path).resolve()
+            if path and file.is_file() and file.is_relative_to(config.WEB.resolve()):
+                return FileResponse(file)
+            return FileResponse(config.WEB / "index.html", headers={"Cache-Control": "no-cache"})
+
+    return app
+
+
+async def small_file(request: Request) -> bytes:
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > 8_000_000:
+            raise HTTPException(413, "too_large")
+    return bytes(body)
+
+
+def save_avatar(data: bytes) -> None:
+    """Store any uploaded picture as a round 248 px PNG, which the outro lays over the video."""
+    import cv2
+    import numpy as np
+
+    image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) if data else None
+    if image is None:
+        raise MediaError("bad_image")
+    h, w = image.shape[:2]
+    side = min(h, w)
+    image = image[(h - side) // 2:(h + side) // 2, (w - side) // 2:(w + side) // 2]
+    image = cv2.cvtColor(cv2.resize(image, (248, 248), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2BGRA)
+    mask = np.zeros((248, 248), np.uint8)
+    cv2.circle(mask, (124, 124), 123, 255, -1, cv2.LINE_AA)
+    image[:, :, 3] = mask
+    ok, png = cv2.imencode(".png", image)
+    if not ok:
+        raise MediaError("bad_image")
+    config.avatar_path().write_bytes(png.tobytes())

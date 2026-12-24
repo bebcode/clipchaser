@@ -1,0 +1,13 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+engine/clipchaser/web/
+*.tsbuildinfo
+.env*
+data/
+*.egg-info/
+.uv/

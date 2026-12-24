@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 pack.py
+      - run: pnpm lint && pnpm test
+        working-directory: web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipChaser
+          path: dist/*.zip
+
+  installer:
+    needs: panel
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ClipChaser
+          path: zip
+      - uses: astral-sh/setup-uv@v6
+      - run: choco install innosetup -y --no-progress
+      - name: Build
+        run: |
+          $zip = Get-Item zip/*.zip
+          Expand-Archive $zip stage
+          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" /Qp "/DVersion=$($zip.BaseName -replace 'ClipChaser-')" "/DSource=$PWD/stage/ClipChaser" "/DUv=$((Get-Command uv).Source)" installer/clipchaser.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Item dist/ClipChaser-Setup.exe | Select-Object Name, Length
+      - name: Install, start, make clips, remove
+        run: installer/check.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipChaser-Setup
+          path: dist/ClipChaser-Setup.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [engine, panel, installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+      - run: gh release create "$GITHUB_REF_NAME" ClipChaser/*.zip ClipChaser-Setup/*.exe --repo "$GITHUB_REPOSITORY" --notes-file installer/notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
