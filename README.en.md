@@ -12,71 +12,86 @@ A free, open-source app that finds the moments a Kick or Twitch chat went wild<b
 
 <img src="docs/images/tour-en.gif" width="800" alt="Opening the sample, picking a clip, writing the opening text and changing the caption style">
 
-<sub>The sample that comes with the app. The five seconds it takes to prepare are cut out.</sub>
+<sub>The sample that comes with the app. The five second preparation is cut out.</sub>
 
 </div>
 
-## From stream to Short
+## From stream to vertical
 
 <img src="docs/images/before-after.webp" width="800" alt="Left: the stream. Right: the vertical clip with an opening text and captions">
 
-Left: the stream. Right: what ClipChaser made of it, ready for YouTube Shorts, TikTok and Reels (1080x1920 MP4).
+Left: the original stream. Right: the ClipChaser output, a 1080x1920 MP4 for YouTube Shorts, TikTok and Reels.
 
 ## How it works
 
-**1. Paste the link of a finished stream.** Nothing to record, no bot, no need to be live.
+**1. Stream link.** The link of a past Kick or Twitch stream is enough. No recording or bot to set up beforehand.
 
-**2. The chat picks the moments.** ClipChaser reads the chat of the stream, on Kick too, and takes the parts where people wrote and laughed most. Only those parts are downloaded.
+**2. Chat analysis.** Message density and the share of laughter are measured to find the moments that stand out. Only those parts are downloaded, not the whole stream.
 
 <img src="docs/images/graph-en.png" width="800" alt="Chat activity over time, with the two chosen moments in yellow">
 
-**3. Make it yours.** Keep or skip each clip, write the opening text, choose one of ten caption styles, cut, censor. You see the result while you edit.
+**3. Editing.** Opening text, ten caption styles, cuts, framing and censoring on one screen, with a live preview.
 
 <img src="docs/images/styles-en.png" width="420" alt="Ten caption styles: pop, slam, growing, soft, fill, typed, neon, boxed, panel, still">
 
-**4. Download.** Title ideas and a description are ready to copy.
+**4. Export.** The clip comes with title ideas and a description, ready to share.
 
-## Why you can trust it
+## Performance
+
+A 1 hour Kick stream takes about **5 minutes** to scan. Clips appear in the list as they are found, before the scan ends.
+
+| Kick stream | First clip | All clips | |
+|---|---|---|---|
+| 45 minutes | 2.5 min | 3.5 min | measured |
+| 1 hour | | 5 min | estimate |
+| 3 hours | | 13 min | estimate |
+| 4.5 hours | 3.5 min | 19 min | measured |
+| 7 hours | | 29 min | estimate |
+
+<sub>Measured on a laptop with an NVIDIA RTX 3050 Ti and the speech model already downloaded. Times vary with your connection and computer.</sub>
+
+Paste the link of a Kick channel to see an estimate next to every stream; the time left is shown during the scan. An interrupted scan continues where it stopped.
+
+## Trust and privacy
 
 | | |
 |---|---|
-| **Your videos stay with you** | Everything is made on your computer. Nothing is uploaded to us, there is no server of ours. |
-| **No account, no ads, no tracking** | You do not sign in, and you do not need an API key. |
-| **No watermark of ours** | Only your own channel name, and you can turn that off. |
-| **Open source** | Anyone can read the code. |
-| **Tried before every release** | An empty Windows computer installs it, makes a clip and removes it again, automatically. |
+| **Runs locally** | All processing happens on your computer. Your videos are not uploaded to us. |
+| **No account** | No sign-up, API key, ads or usage tracking. |
+| **No watermark** | Only the channel name is added to the video, and it can be turned off. |
+| **Open source** | All of the code can be inspected. |
+| **Tested automatically** | Before release, every version is installed on a clean Windows machine, makes a clip and is removed. |
 
-## What else it does
+## Features
 
-- **Edit by word:** click a word in the captions to fix it, censor it or cut it out of the video.
-- **Swear words:** stars in the captions, a beep in the sound. The list is yours to change.
-- **Hide things:** blur a name, a phone number or a message on the screen.
-- **Follow your channel:** while ClipChaser is open, a new recording is scanned by itself.
-- **Copyright mark:** clips that look like TV or a film are marked. It is a guess and it does not hear music; you decide.
-- **More:** your own fonts, sounds, saved looks and dictionary, cutting silent parts, several versions of one moment.
+- **Text-based editing:** correct, censor or cut a word straight from the captions.
+- **Profanity filter:** stars in the captions, a beep in the sound. The word list is editable.
+- **Blurring:** hide names, phone numbers and messages on the screen.
+- **Channel tracking:** new recordings are scanned automatically while ClipChaser is open.
+- **Copyright mark:** flags clips that look like TV or film. It is an estimate and does not detect music.
+- **Customisation:** your own fonts, sounds, saved looks and dictionary; silence removal; several versions of one moment.
 
-| Works with | |
+| Source | Analysed by |
 |---|---|
-| Kick, past streams | by chat |
-| Twitch, past streams | by chat |
-| Video file from your computer | by loudness |
+| Kick, past streams | Chat |
+| Twitch, past streams | Chat |
+| Video file on your computer | Loudness |
 
 ## Install
 
-**Windows:** download [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) (32 MB) and double-click it. It does not ask for administrator rights.
+**Windows:** download and run [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) (32 MB). No administrator rights needed.
 
-> The file is not signed yet, so Windows may say it "protected your PC". If you got it from this page, choose **More info**, then **Run anyway**.
+> The setup file is not signed yet, so Windows may show a "protected your PC" warning. If you downloaded it from this page, continue with **More info** and **Run anyway**.
 
-**macOS and Linux:** download `ClipChaser-x.y.z.zip` from [Releases](../../releases/latest), unzip it and run `./start.sh`. The tests pass on both, but no one has used it there yet.
+**macOS and Linux:** unzip `ClipChaser-x.y.z.zip` from [Releases](../../releases/latest) and run `./start.sh`. Automated tests pass on both; it has not been tried by real users there yet.
 
-The first start downloads the rest: about 700 MB on disk, 2 GB more with an NVIDIA card. The speech model (1.6 GB) comes with your first stream. Then press **Try the sample**, or paste a link.
+The first start downloads the required components: about 700 MB, plus 2 GB with an NVIDIA card. The speech model (1.6 GB) comes with the first stream. To try it out, press **Try the sample** on the home page.
 
-## Good to know
+## FAQ
 
-- **How long does it take?** A 45 minute Kick stream gave its first clip after 2.5 minutes and all six after 3.5 minutes, on a laptop with an NVIDIA card. By calculation, 7 hours take about 26 minutes. You can close ClipChaser and continue later.
-- **Do I need a graphics card?** No. An NVIDIA card makes captions about 13 times faster: 3 seconds instead of 44 for a one minute clip.
-- **A stream does not open?** Kick and Twitch change their sites. Update the video downloader in Settings first. Subscriber-only streams are not supported.
-- **Only use your own streams, or streams you have permission to use.** ClipChaser is not made by Kick or Twitch.
+- **Is a graphics card required?** No. An NVIDIA card makes captions about 13 times faster: 3 seconds instead of 44 for a one minute clip.
+- **A stream does not open.** Kick or Twitch may have changed their site. Update the video downloader in Settings. Subscriber-only streams are not supported.
+- **Which streams can I use?** Only your own, or streams you have permission to use. ClipChaser is not affiliated with Kick or Twitch.
 
 <details>
 <summary><b>Privacy in detail</b></summary>

@@ -12,74 +12,89 @@ Kick ya da Twitch sohbetinin koptuğu anları bulup altyazılı dikey kliplere �
 
 <img src="docs/images/tour-tr.gif" width="800" alt="Örneği açma, klip seçme, açılış yazısını yazma ve altyazı stilini değiştirme">
 
-<sub>Uygulamayla gelen örnek. Hazırlanırken geçen beş saniye kesildi.</sub>
+<sub>Uygulamayla gelen örnek. Beş saniyelik hazırlık süresi kesilmiştir.</sub>
 
 </div>
 
-## Yayından Shorts'a
+## Yayından dikey formata
 
 <img src="docs/images/before-after.webp" width="800" alt="Solda yayın, sağda açılış yazılı ve altyazılı dikey klip">
 
-Solda yayın, sağda ClipChaser'ın çıkardığı klip. YouTube Shorts, TikTok ve Reels için hazır (1080x1920 MP4).
+Solda orijinal yayın, sağda ClipChaser çıktısı: 1080x1920 MP4. YouTube Shorts, TikTok ve Reels ile uyumlu.
 
 ## Nasıl çalışır?
 
-**1. Biten yayının linkini yapıştır.** Kayıt almana, bot kurmana ya da canlıda olmana gerek yok.
+**1. Yayın linki.** Kick ya da Twitch'teki geçmiş yayının linki yeterli. Önceden kayıt ya da bot kurulumu gerekmez.
 
-**2. Anları sohbet seçer.** ClipChaser yayının sohbetini okur, Kick'te de. İnsanların en çok yazıp güldüğü yerleri alır, yayının yalnızca o kısımlarını indirir.
+**2. Sohbet analizi.** Mesaj yoğunluğu ve gülme oranı ölçülür, öne çıkan anlar belirlenir. Yayının tamamı değil, yalnızca bu bölümler indirilir.
 
 <img src="docs/images/graph-tr.png" width="800" alt="Zamana göre sohbet yoğunluğu, seçilen iki an sarı">
 
-**3. Kendine göre düzenle.** Klibi beğen ya da ele, açılış yazısını yaz, on altyazı stilinden birini seç, kes, sansürle. Sonucu düzenlerken görürsün.
+**3. Düzenleme.** Açılış yazısı, on altyazı stili, kesme, kadraj ve sansür tek ekranda, canlı önizlemeyle.
 
 <img src="docs/images/styles-tr.png" width="420" alt="On altyazı stili: patlayan, çarpan, büyüyen, yumuşak, dolan, daktilo, neon, kutulu, zeminli, sabit">
 
-**4. İndir.** Başlık önerileri ve açıklama kopyalanmaya hazır gelir.
+**4. Dışa aktarma.** Klip, başlık önerileri ve açıklama metniyle birlikte paylaşıma hazır.
 
-## Neden güvenebilirsin?
+## Performans
+
+1 saatlik Kick yayını yaklaşık **5 dakikada** taranır. Klipler tarama bitmeden, bulundukça listeye eklenir.
+
+| Kick yayını | İlk klip | Tüm klipler | |
+|---|---|---|---|
+| 45 dakika | 2,5 dk | 3,5 dk | ölçüm |
+| 1 saat | | 5 dk | tahmin |
+| 3 saat | | 13 dk | tahmin |
+| 4,5 saat | 3,5 dk | 19 dk | ölçüm |
+| 7 saat | | 29 dk | tahmin |
+
+<sub>Ölçümler NVIDIA RTX 3050 Ti ekran kartlı bir dizüstünde, konuşma modeli inmişken yapıldı. Süre, internet hızına ve bilgisayara göre değişir.</sub>
+
+Kick kanalının linki yapıştırıldığında her yayının yanında tahmini süresi, tarama sırasında da kalan süre görünür. Yarıda kesilen tarama kaldığı yerden devam eder.
+
+## Güven ve gizlilik
 
 | | |
 |---|---|
-| **Videoların sende kalır** | Her şey kendi bilgisayarında yapılır. Bize hiçbir şey yüklenmez, bir sunucumuz da yok. |
-| **Hesap, reklam, takip yok** | Giriş yapmazsın, API anahtarı da gerekmez. |
-| **Bizim filigranımız yok** | Yalnızca kendi kanal adın yazar, istersen onu da kapatırsın. |
-| **Açık kaynak** | Kodu isteyen herkes okuyabilir. |
-| **Her sürüm önce denenir** | Boş bir Windows bilgisayar onu otomatik kurar, bir klip hazırlar ve kaldırır. |
+| **Yerel çalışma** | Tüm işlemler kendi bilgisayarında yapılır. Videoların bize yüklenmez. |
+| **Hesap gerekmez** | Üyelik, API anahtarı, reklam ve kullanım takibi yoktur. |
+| **Filigran yok** | Videoya yalnızca kanal adı eklenir, istenirse kapatılır. |
+| **Açık kaynak** | Kodun tamamı incelenebilir. |
+| **Otomatik test** | Her sürüm yayınlanmadan önce temiz bir Windows ortamında kurulur, klip üretir ve kaldırılır. |
 
-## Başka neler yapar?
+## Öne çıkan özellikler
 
-- **Kelimeyle kurgu:** altyazıdaki kelimeye tıkla; düzelt, sansürle ya da videodan çıkar.
-- **Küfür sansürü:** yazıda yıldız, seste bip. Listeyi istediğin gibi değiştirirsin.
-- **Gizleme:** ekrandaki ismi, telefonu ya da mesajı bulanıklaştır.
-- **Kanal takibi:** ClipChaser açıkken yeni yayın kaydı çıkınca kendiliğinden taranır.
-- **Telif uyarısı:** TV ya da film gibi görünen klipler işaretlenir. Tahmindir, müziği duymaz; son karar senin.
-- **Dahası:** kendi yazı tiplerin, seslerin, kayıtlı stillerin ve sözlüğün, sessiz yerleri çıkarma, aynı andan birkaç sürüm.
+- **Metin üzerinden kurgu:** altyazıdaki kelimeyi düzeltme, sansürleme ya da videodan çıkarma.
+- **Küfür sansürü:** altyazıda yıldız, seste bip. Kelime listesi düzenlenebilir.
+- **Bulanıklaştırma:** ekrandaki isim, telefon ve mesajları gizleme.
+- **Kanal takibi:** ClipChaser açıkken yeni yayın kayıtlarını otomatik tarama.
+- **Telif uyarısı:** TV ya da film gibi görünen klipleri işaretleme. Tahmine dayanır, müziği algılamaz.
+- **Kişiselleştirme:** özel yazı tipi, ses, kayıtlı stil ve sözlük; sessiz bölümleri çıkarma; aynı andan birden fazla sürüm.
 
-| Çalıştığı yer | |
+| Kaynak | Analiz yöntemi |
 |---|---|
-| Kick, geçmiş yayın | sohbete göre |
-| Twitch, geçmiş yayın | sohbete göre |
-| Bilgisayarındaki video | ses yüksekliğine göre |
+| Kick, geçmiş yayın | Sohbet |
+| Twitch, geçmiş yayın | Sohbet |
+| Bilgisayardaki video | Ses yüksekliği |
 
 ## Kurulum
 
-**Windows:** [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) dosyasını (32 MB) indir, çift tıkla. Yönetici izni istemez.
+**Windows:** [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) (32 MB) dosyasını indirip çalıştır. Yönetici izni gerekmez.
 
-> Dosya henüz imzalı olmadığı için Windows "Bilgisayarınızı korudu" diyebilir. Bu sayfadan indirdiysen **Ek bilgi**, sonra **Yine de çalıştır** de.
+> Kurulum dosyası henüz imzalı değildir, Windows "Bilgisayarınızı korudu" uyarısı gösterebilir. Dosyayı bu sayfadan indirdiysen **Ek bilgi** ve **Yine de çalıştır** adımlarıyla devam edebilirsin.
 
-**macOS ve Linux:** [Releases](../../releases/latest) sayfasından `ClipChaser-x.y.z.zip` dosyasını indir, klasöre çıkar, `./start.sh` çalıştır. Testler ikisinde de geçiyor, ama orada henüz kimse kullanmadı.
+**macOS ve Linux:** [Releases](../../releases/latest) sayfasındaki `ClipChaser-x.y.z.zip` dosyasını çıkarıp `./start.sh` komutunu çalıştır. Otomatik testler iki sistemde de geçiyor, gerçek kullanıcı denemesi henüz yapılmadı.
 
-İlk açılışta gerisi iner: diskte yaklaşık 700 MB, NVIDIA kartın varsa 2 GB daha. Konuşma modeli (1,6 GB) ilk yayınınla birlikte gelir. Sonra **Örnekle dene**'ye bas ya da linkini yapıştır.
+İlk açılışta gerekli bileşenler indirilir: yaklaşık 700 MB, NVIDIA ekran kartında ek 2 GB. Konuşma modeli (1,6 GB) ilk yayınla birlikte iner. Denemek için ana sayfadaki **Örnekle dene** düğmesi yeterli.
 
-## Merak edilenler
+## Sık sorulanlar
 
-- **Ne kadar sürer?** 45 dakikalık Kick yayınında ilk klip 2,5 dakikada, altı klibin hepsi 3,5 dakikada geldi (NVIDIA kartlı dizüstü). Hesaba göre 7 saatlik yayın yaklaşık 26 dakika sürer. Kapatıp sonra devam edebilirsin.
-- **Ekran kartı şart mı?** Hayır. NVIDIA kart altyazıyı yaklaşık 13 kat hızlandırır: bir dakikalık klip 44 saniye yerine 3 saniye.
-- **Yayın açılmıyor mu?** Kick ve Twitch sitelerini değiştiriyor. Önce Ayarlar'dan video indiriciyi güncelle. Aboneye özel yayınlar desteklenmiyor.
-- **Yalnızca kendi yayınını ya da iznin olan yayınları kullan.** ClipChaser, Kick ya da Twitch'in uygulaması değildir.
+- **Ekran kartı gerekli mi?** Hayır. NVIDIA ekran kartı altyazıyı yaklaşık 13 kat hızlandırır: bir dakikalık klip 44 saniye yerine 3 saniye.
+- **Yayın açılmıyor.** Kick ve Twitch sitelerinde değişiklik yapmış olabilir. Ayarlar'dan video indiriciyi güncelle. Aboneye özel yayınlar desteklenmez.
+- **Hangi yayınlar kullanılabilir?** Yalnızca kendi yayınların ya da izin aldığın yayınlar. ClipChaser'ın Kick ya da Twitch ile bağlantısı yoktur.
 
 <details>
-<summary><b>Gizlilik, ayrıntılı</b></summary>
+<summary><b>Gizlilik ayrıntıları</b></summary>
 
 - Hesap, reklam ve kullanım takibi yok. Videoların, sohbet kayıtların ve ayarların kendi bilgisayarında durur, bize hiçbir şey gelmez.
 - Panel yalnızca senin bilgisayarından açılır. Başka siteler onu okuyamaz, kendi içinde gösteremez.
