@@ -13,38 +13,88 @@ const PICKED = [
   [74, 109],
   [124, 146],
 ]
-const CALM = ["hey", "o/", "gg", "?", "+1"]
+const CALM = ["hey", "o/", "gg", "?", "+1", "hi", "lol", ":)", "..."]
 const LOUD = {
-  en: ["LMAO", "NO WAY", "KEKW", "WHAT", "CLIP THAT", "OMG"],
-  tr: ["AHAHA", "YOK ARTIK", "KEKW", "NE OLDU", "KLİPLE", "OHA"],
+  en: ["LMAO", "NO WAY", "KEKW", "WHAT", "CLIP THAT", "OMG", "HAHAHA", "BRO", "I'M CRYING", "LET'S GO", "W", "REWIND"],
+  tr: ["AHAHA", "YOK ARTIK", "KEKW", "NE OLDU", "KLİPLE", "OHA", "ÖLDÜM", "ABİ NE", "HAYDAA", "GERİ SAR", "EFSANE", "KOPTUM"],
 }
-// the clip to cut from: word, seconds, loudness
+// lines to cut from: word, seconds, loudness. The quiet ones are the filler
 const SAID = {
   en: [
-    ["So", 0.4, 40],
-    ["um", 0.9, 20],
-    ["I", 0.2, 45],
-    ["open", 0.4, 60],
-    ["the", 0.2, 45],
-    ["door", 0.5, 75],
-    ["uhh", 1.3, 20],
-    ["and", 0.3, 50],
-    ["it's", 0.3, 60],
-    ["my", 0.3, 80],
-    ["MOM", 0.8, 100],
+    [
+      ["So", 0.4, 60],
+      ["ummm", 1, 20],
+      ["I", 0.2, 55],
+      ["open", 0.4, 65],
+      ["the", 0.2, 50],
+      ["door", 0.5, 80],
+      ["uhhh", 1.3, 20],
+      ["and", 0.3, 55],
+      ["it's", 0.3, 65],
+      ["my", 0.3, 80],
+      ["MOM", 0.9, 100],
+    ],
+    [
+      ["Chat", 0.4, 80],
+      ["like", 0.6, 20],
+      ["I", 0.2, 55],
+      ["swear", 0.5, 80],
+      ["hmmm", 1.2, 20],
+      ["the", 0.2, 50],
+      ["duck", 0.5, 85],
+      ["is", 0.3, 65],
+      ["FOLLOWING", 0.8, 100],
+      ["ME", 0.6, 100],
+    ],
+    [
+      ["One", 0.4, 65],
+      ["more", 0.4, 65],
+      ["game", 0.5, 75],
+      ["uhhh", 1.2, 20],
+      ["then", 0.3, 60],
+      ["I", 0.2, 60],
+      ["you know", 0.9, 20],
+      ["go", 0.3, 70],
+      ["to", 0.2, 55],
+      ["SLEEP", 0.9, 100],
+    ],
   ],
   tr: [
-    ["Şimdi", 0.4, 40],
-    ["ııı", 0.9, 20],
-    ["kapıyı", 0.5, 60],
-    ["bir", 0.2, 45],
-    ["açtım", 0.5, 75],
-    ["şey", 0.5, 25],
-    ["eee", 1.3, 20],
-    ["karşımda", 0.6, 80],
-    ["ANNEM", 0.8, 100],
+    [
+      ["Şimdi", 0.4, 60],
+      ["ıııı", 1, 20],
+      ["kapıyı", 0.5, 65],
+      ["bir", 0.2, 50],
+      ["açtım", 0.5, 80],
+      ["eee", 1.3, 20],
+      ["karşımda", 0.6, 85],
+      ["ANNEM", 0.9, 100],
+    ],
+    [
+      ["Chat", 0.4, 80],
+      ["şey", 0.7, 20],
+      ["yemin", 0.4, 75],
+      ["ederim", 0.4, 70],
+      ["hmmm", 1.2, 20],
+      ["bu", 0.2, 60],
+      ["ördek", 0.5, 85],
+      ["beni", 0.3, 75],
+      ["TAKİP", 0.5, 100],
+      ["EDİYOR", 0.7, 100],
+    ],
+    [
+      ["Son", 0.3, 70],
+      ["bir", 0.2, 60],
+      ["oyun", 0.4, 75],
+      ["ıııı", 1.2, 20],
+      ["sonra", 0.4, 60],
+      ["yani", 0.8, 20],
+      ["kesin", 0.4, 80],
+      ["UYUYORUM", 0.9, 100],
+    ],
   ],
 }
+const FILLER = 25 // as quiet as this or quieter
 
 const $ = (s) => document.querySelector(s)
 const still = matchMedia("(prefers-reduced-motion: reduce)")
@@ -130,11 +180,18 @@ const area = (from, to) =>
   `L${to} 100Z`
 graph.querySelector(".chat").setAttribute("d", area(0, LAST))
 graph.querySelector(".picked").setAttribute("d", PICKED.map(([a, b]) => area(a, b)).join(""))
+/** One of the list by chance, but never the same twice in a row. */
+let drawn
+function another(list) {
+  const rest = list.filter((v) => v !== drawn)
+  return (drawn = rest[Math.floor(Math.random() * rest.length)])
+}
 let told = 0 // the second of the last bubble
 let turn = 0
 function say(where, loud) {
   const all = loud ? LOUD[turkish ? "tr" : "en"] : CALM
-  const e = Object.assign(document.createElement("span"), { textContent: all[turn++ % all.length], className: loud ? "loud" : "" })
+  turn += 1
+  const e = Object.assign(document.createElement("span"), { textContent: another(all), className: loud ? "loud" : "" })
   e.style.left = `${Math.min(where * 100, 82)}%`
   e.style.setProperty("--up", `${-1.5 - (turn % 3) * 0.9}rem`)
   e.style.setProperty("--turn", `${((turn % 5) - 2) * 4}deg`)
@@ -183,46 +240,120 @@ if (!still.matches)
     { threshold: 0.6 },
   ).observe(graph)
 
-/* ---------- cutting by words ---------- */
+/* ---------- cutting by words: a streamer says the line, clicked words fly out of it ---------- */
+let story = 0
 let cut = new Set()
+let at = 0 // seconds into what is left of the line
+let now = -1 // the word being said
+const box = $(".cutter")
+const line = () => SAID[turkish ? "tr" : "en"][story]
+const length = () => line().reduce((sum, [, seconds], i) => sum + (cut.has(i) ? 0 : seconds), 0)
+const resting = () => scenes?.isPaused() ?? still.matches
+
 function cutter() {
   cut = new Set()
-  const said = SAID[turkish ? "tr" : "en"]
+  at = 0
+  now = -1
   $(".film").replaceChildren(
-    ...said.map(([, long, loud]) => {
+    ...line().map(([, long, loud]) => {
       const e = document.createElement("i")
       e.style.setProperty("--long", long)
-      e.style.setProperty("--loud", `${loud}%`)
+      e.style.setProperty("--loud", `${loud * 0.8}%`)
+      e.classList.toggle("filler", loud <= FILLER)
       return e
     }),
+    $(".needle") ?? Object.assign(document.createElement("span"), { className: "needle" }),
   )
   $("#words").replaceChildren(
-    ...said.map(([word], i) => {
+    ...line().map(([word, , loud], i) => {
       const e = Object.assign(document.createElement("button"), { type: "button", textContent: word })
+      e.classList.toggle("filler", loud <= FILLER)
       e.setAttribute("aria-pressed", "false")
-      e.onclick = () => {
-        if (!cut.delete(i)) cut.add(i)
-        e.setAttribute("aria-pressed", cut.has(i))
-        $(".film").children[i].classList.toggle("gone", cut.has(i))
-        left(said)
-      }
+      e.onclick = () => toggle(e, i)
       return e
     }),
   )
-  left(said)
+  left()
+  voice(-1)
 }
-function left(said) {
-  const long = (keep) => said.reduce((sum, [, seconds], i) => sum + (keep(i) ? seconds : 0), 0)
+function toggle(e, i) {
+  if (!cut.delete(i)) {
+    cut.add(i)
+    fly(e)
+    scenes?.talk.startle()
+  }
+  e.setAttribute("aria-pressed", cut.has(i))
+  $(".film").children[i].classList.toggle("gone", cut.has(i))
+  // go on from the word that is left after this one
+  at = line().reduce((sum, [, seconds], k) => sum + (k < i && !cut.has(k) ? seconds : 0), 0)
+  left()
+}
+/** A copy of the word is thrown out of the box and falls. */
+function fly(e) {
+  if (still.matches) return
+  const [from, to] = [e.getBoundingClientRect(), box.getBoundingClientRect()]
+  const copy = Object.assign(document.createElement("span"), { textContent: e.textContent, className: "thrown" })
+  copy.style.left = `${from.left - to.left}px`
+  copy.style.top = `${from.top - to.top}px`
+  box.append(copy)
+  const side = from.left + from.width / 2 > to.left + to.width / 2 ? -1 : 1
+  copy.animate(
+    [
+      { transform: "none", easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
+      {
+        transform: `translate(${side * 40}px, -90px) rotate(${side * 14}deg) scale(1.15)`,
+        offset: 0.35,
+        easing: "cubic-bezier(0.5, 0, 0.9, 0.5)",
+      },
+      { transform: `translate(${side * 110}px, 320px) rotate(${side * 75}deg)`, opacity: 0 },
+    ],
+    { duration: 950 },
+  ).onfinish = () => copy.remove()
+}
+function left() {
   const n = (v) => v.toLocaleString(turkish ? "tr" : "en", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-  const [now, before] = [long((i) => !cut.has(i)), long(() => true)]
-  $("#left").textContent = turkish
-    ? `${n(now)} saniye` + (cut.size ? `, ${n(before - now)} saniye kısaldı` : "")
-    : `${n(now)} seconds` + (cut.size ? `, ${n(before - now)} shorter` : "")
+  const before = line().reduce((sum, [, seconds]) => sum + seconds, 0)
+  const clean = line().every(([, , loud], i) => cut.has(i) === loud <= FILLER)
+  $("#left").textContent =
+    (turkish ? `${n(length())} saniye` : `${n(length())} seconds`) +
+    (cut.size ? (turkish ? `, ${n(before - length())} saniye kısaldı.` : `, ${n(before - length())} shorter.`) : "") +
+    (clean ? (turkish ? " Tertemiz!" : " Spotless!") : "")
+  if (scenes) scenes.talk.happy = clean
   $("#undo").hidden = !cut.size
+  scenes?.repaint()
 }
+/** Shows which word is being said: lit, written under the face, and heard in its mouth. */
+function voice(i) {
+  now = i
+  ;[...$("#words").children].forEach((e, k) => e.classList.toggle("now", k === i))
+  $(".spoken").textContent = i < 0 ? "" : line()[i][0].toLocaleUpperCase(turkish ? "tr" : "en")
+  if (scenes) scenes.talk.loud = i < 0 ? 0 : line()[i][2] / 100
+}
+const REST = 0.9 // seconds of quiet before the line is said again
+let saying = 0
+let previous = 0
+function speakLine(time) {
+  saying = requestAnimationFrame(speakLine)
+  const passed = Math.min(0.05, Math.max(0, time - previous) / 1000)
+  previous = time
+  const whole = length()
+  if (!resting()) at = whole ? (at + passed) % (whole + REST) : 0
+  let end = 0
+  const i = line().findIndex(([, seconds], k) => !cut.has(k) && at < (end += seconds))
+  if (i !== now) voice(i)
+  $(".needle").style.left = `${whole ? Math.min(1, at / whole) * 100 : 0}%`
+}
+new IntersectionObserver(([e]) => {
+  cancelAnimationFrame(saying)
+  if (e.isIntersecting) saying = requestAnimationFrame(speakLine)
+}).observe(box)
 $("#undo").onclick = () => {
   cutter()
   $("#words button").focus()
+}
+$("#another").onclick = () => {
+  story = (story + 1) % SAID.en.length
+  cutter()
 }
 
 /* ---------- how long a scan takes: the same sum as kickMinutes in web/src/lib/format.ts ---------- */
@@ -233,7 +364,7 @@ function estimate() {
   const n = hours.toLocaleString(turkish ? "tr" : "en")
   field.style.setProperty("--at", `${((hours - field.min) / (field.max - field.min)) * 100}%`)
   $("#length").textContent = turkish ? `${n} saatlik yayın taranır:` : `A ${n} hour stream is scanned in`
-  $("#minutes").textContent = turkish ? `yaklaşık ${minutes} dakikada` : `about ${minutes} minutes`
+  $("#minutes").textContent = turkish ? `sadece ≈${minutes} dakikada` : `just ≈${minutes} minutes`
   field.setAttribute("aria-valuetext", turkish ? `${n} saat` : `${n} hours`)
 }
 $("#hours").oninput = estimate

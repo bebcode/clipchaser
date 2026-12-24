@@ -83,6 +83,50 @@ function laugh() {
   return all
 }
 
+/** What the streamer is doing: how loud, content, or startled by a word that was cut. */
+export const talk = {
+  loud: 0,
+  happy: false,
+  startled: -9,
+  startle() {
+    this.startled = clock
+  },
+}
+
+function streamer() {
+  const dark = clay(INK)
+  const white = clay(0xf4f3ee)
+  const eyes = [-0.34, 0.34].map((x) => {
+    const e = group(
+      mesh(new THREE.SphereGeometry(0.17, 24, 16).scale(0.8, 1.1, 0.5), dark),
+      mesh(new THREE.SphereGeometry(0.05, 16, 12), white, 0.04, 0.07, 0.07),
+    )
+    e.position.set(x, 0.22, 0.91)
+    return e
+  })
+  const smiles = [-0.34, 0.34].map((x) => mesh(new THREE.TorusGeometry(0.17, 0.05, 12, 24, Math.PI), dark, x, 0.16, 0.93))
+  const mouth = group(
+    mesh(new THREE.SphereGeometry(0.3, 32, 24).scale(1, 1, 0.35), dark),
+    mesh(new THREE.SphereGeometry(0.17, 24, 16).scale(1, 0.7, 0.5), clay(0xff6b5e), 0, -0.13, 0.07),
+  )
+  mouth.position.set(0, -0.3, 0.9)
+  const band = mesh(new THREE.TorusGeometry(1.1, 0.09, 16, 48, Math.PI), white)
+  const ears = [-1.06, 1.06].map((x) => mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 40).rotateZ(Math.PI / 2), white, x, 0))
+  const all = group(mesh(new THREE.SphereGeometry(1, 48, 32), clay(YELLOW)), ...eyes, ...smiles, mouth, band, ...ears)
+  let open = 0
+  all.userData.live = (t) => {
+    const scared = Math.max(0, 1 - (t - talk.startled) / 0.7)
+    open += (talk.loud * (0.75 + 0.25 * Math.sin(t * 24)) - open) * 0.35
+    mouth.scale.set(0.8 + 0.35 * open, 0.14 + 1.05 * Math.max(open, scared * 0.8), 1)
+    const blink = t % 3.4 < 0.12 ? 0.1 : 1
+    eyes.forEach((e) => ((e.visible = !talk.happy), e.scale.setScalar(1 + 0.45 * scared), (e.scale.y *= blink)))
+    smiles.forEach((s) => (s.visible = talk.happy))
+    all.position.y += 0.07 * open + 0.3 * Math.sin(scared * Math.PI)
+    all.rotation.z += 0.12 * Math.sin(t * 5) * talk.loud
+  }
+  return all
+}
+
 function heart() {
   const s = new THREE.Shape()
   s.moveTo(0, -0.75).bezierCurveTo(-1.35, 0.1, -0.75, 1.05, 0, 0.42).bezierCurveTo(0.75, 1.05, 1.35, 0.1, 0, -0.75)
@@ -152,16 +196,39 @@ function lock() {
 /* ---------- the phone: a clip with captions, drawn on a canvas ---------- */
 const LINES = {
   en: [
-    ["WAIT", "FOR", "IT"],
-    ["NO", "WAY"],
-    ["CLIP", "THAT!"],
+    "WAIT|FOR|IT",
+    "NO|WAY",
+    "CLIP|THAT!",
+    "WHAT|WAS|THAT",
+    "HE|DID|IT",
+    "RUN!|RUN!",
+    "OH|NO",
+    "LET'S|GO!",
+    "ONE|MORE|TIME",
+    "WHO|IS|THIS",
+    "I|CAN'T",
+    "TOO|EASY",
+    "PLOT|TWIST",
+    "SAY|WHAT?",
   ],
   tr: [
-    ["DUR", "DUR"],
-    ["YOK", "ARTIK"],
-    ["BUNU", "KES!"],
+    "DUR|DUR",
+    "YOK|ARTIK",
+    "BUNU|KES!",
+    "NE|OLDU|YA",
+    "KAÇ!|KAÇ!",
+    "ŞAKA|MI|BU",
+    "BEN|BİTTİM",
+    "BİR|DAHA!",
+    "KİM|BU|ADAM",
+    "İNANMAM",
+    "ÇOK|KOLAY",
+    "HADİ|HADİ",
+    "O NE|ÖYLE",
+    "GELDİ|İŞTE",
   ],
 }
+const BEAT = 2.1 // seconds a line stays
 const WORD = 0.42 // seconds
 export const phoneState = { look: "pop", language: "en" }
 
@@ -174,11 +241,20 @@ function phone() {
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 8
 
+  let left = []
+  let shown = -1
+  let text
   function captions(t) {
-    const lines = LINES[phoneState.language]
-    const beat = 2.1
-    const line = lines[Math.floor(t / beat) % lines.length]
-    const at = t % beat
+    // another line by chance with every beat, from a round without repeats
+    const all = LINES[phoneState.language]
+    const turn = Math.floor(t / BEAT)
+    if (turn !== shown || !all.includes(text)) {
+      if (!left.length || !all.includes(left[0])) left = [...all].sort(() => Math.random() - 0.5)
+      shown = turn
+      text = left.pop()
+    }
+    const line = text.split("|")
+    const at = t % BEAT
     const now = Math.min(line.length - 1, Math.floor(at / WORD))
     const { look } = phoneState
     c.textAlign = "center"
@@ -191,10 +267,11 @@ function phone() {
       const on = look === "fill" ? i <= now : i === now
       c.save()
       c.translate(W / 2, y)
-      if (look === "pop" && age >= 0) c.scale(1 + 0.5 * Math.max(0, 1 - age / 0.16) ** 2, 1 + 0.5 * Math.max(0, 1 - age / 0.16) ** 2)
       c.font = "900 128px Caption, sans-serif"
       const width = c.measureText(word).width
-      if (width > W - 120) c.scale((W - 120) / width, (W - 120) / width)
+      const pop = look === "pop" && age >= 0 ? 1 + 0.5 * Math.max(0, 1 - age / 0.16) ** 2 : 1
+      const size = Math.min(pop, (W - 90) / width) // a long word never leaves the screen
+      c.scale(size, size)
       if (look === "box" && on) {
         c.fillStyle = "#ffd33d"
         c.beginPath()
@@ -226,7 +303,7 @@ function phone() {
     c.fillStyle = "#2b2b2b"
     c.fillRect(0, 0, W, H)
     // the chat runs through the bottom as a graph, and jumps with every new line of words
-    const jump = 1 + 0.5 * Math.max(0, 1 - (t % 2.1) / 0.5)
+    const jump = 1 + 0.5 * Math.max(0, 1 - (t % BEAT) / 0.5)
     for (let i = 0; i < 12; i++) {
       const h = (90 + 150 * Math.abs(Math.sin(i * 1.3 + t * 1.7) * Math.cos(i * 0.6 - t))) * jump
       c.fillStyle = i % 5 === 2 ? "#ffd33d" : "#4a4a4a"
@@ -278,6 +355,7 @@ const SCENES = {
       [bolt(), [1.85, -1.6, 0.8], 0.8, [0, -0.45, -0.2], 0.16],
     ],
   },
+  talk: { height: 3.1, things: () => [[streamer(), [0, -0.05, 0], 1, [0.06, -0.25, 0], 0.03]] },
   cup: { height: 3.4, things: () => [[cup(), [-0.15, -0.35, 0], 1, [0.32, -0.45, 0], 0.05]] },
   lock: { height: 2.9, things: () => [[lock(), [0, -0.1, 0], 1, [0.1, -0.5, 0.08], 0.08]] },
   end: {

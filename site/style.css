@@ -14,6 +14,13 @@
   unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F;
 }
 @font-face {
+  font-family: Onest;
+  src: url(/fonts/onest-about.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+2248;
+}
+@font-face {
   font-family: Caption;
   src: url(/fonts/montserrat-black.woff2) format("woff2");
   font-display: swap;
@@ -128,6 +135,7 @@ section + section {
 .quiet {
   display: inline-flex;
   align-items: center;
+  gap: 0.5rem;
   min-height: 2.75rem;
   padding: 0 0.75rem;
   border: 0;
@@ -142,12 +150,19 @@ section + section {
   cursor: pointer;
   transition: color 0.15s;
 }
+.mark {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  fill: currentColor;
+}
 .quiet:hover {
   color: var(--foreground);
 }
 .button {
   display: inline-flex;
   align-items: center;
+  gap: 0.5rem;
   min-height: 3.25rem;
   padding: 0 1.5rem;
   border-radius: 0.75rem;
@@ -244,6 +259,7 @@ canvas.wide {
   display: none;
 }
 /* without WebGL there is nothing to show or to control */
+.flat .speaker canvas,
 .flat canvas,
 .flat .controls {
   display: none;
@@ -380,10 +396,47 @@ canvas.wide {
 }
 
 .cutter {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem clamp(1.5rem, 4vw, 3rem);
   margin-top: 2.5rem;
-  padding: clamp(1.25rem, 4vw, 3rem);
+  padding: clamp(1.25rem, 3.5vw, 2.5rem);
   border-radius: 1.25rem;
   background: var(--card);
+}
+.speaker {
+  position: relative;
+}
+.speaker canvas {
+  width: 100%;
+  height: 15rem;
+}
+.spoken {
+  position: absolute;
+  inset: auto 0 0;
+  height: 1.2em;
+  color: var(--yellow);
+  font:
+    900 1.75rem/1.2 Caption,
+    sans-serif;
+  text-align: center;
+  -webkit-text-stroke: 0.3rem #000;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+.thrown {
+  position: absolute;
+  z-index: 1;
+  padding: 0.2rem 0.8rem;
+  border-radius: 0.7rem;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: clamp(1.1rem, 2.6vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.4;
+  pointer-events: none;
 }
 #words {
   display: flex;
@@ -410,6 +463,29 @@ canvas.wide {
 #words button:hover {
   background: oklch(0.34 0 0);
 }
+#words button.filler:not([aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 2px oklch(0.882 0.166 93 / 45%);
+  animation: itch 3.2s ease-in-out infinite;
+}
+#words button.now {
+  background: var(--foreground);
+  color: var(--background);
+}
+@keyframes itch {
+  0%,
+  82%,
+  100% {
+    rotate: 0deg;
+  }
+  86%,
+  94% {
+    rotate: -3deg;
+  }
+  90%,
+  98% {
+    rotate: 3deg;
+  }
+}
 #words button:active {
   scale: 0.95;
 }
@@ -419,6 +495,7 @@ canvas.wide {
   text-decoration: line-through 2px var(--yellow);
 }
 .film {
+  position: relative;
   display: flex;
   height: 4rem;
   margin-top: 1.75rem;
@@ -445,6 +522,18 @@ canvas.wide {
   border-radius: 1rem;
   background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 7px);
 }
+.film i.filler {
+  background: oklch(0.42 0.05 93);
+}
+.needle {
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--card);
+}
 .film i.gone {
   flex-grow: 0.0001;
   opacity: 0;
@@ -453,7 +542,7 @@ canvas.wide {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 1rem;
+  gap: 0;
   min-height: 2.75rem;
   margin-top: 0.75rem;
   color: var(--muted);
@@ -473,6 +562,10 @@ canvas.wide {
 
 .wait {
   text-align: center;
+}
+#left {
+  flex: 1 0 auto;
+  font-variant-numeric: tabular-nums;
 }
 .wait canvas {
   margin: 0 auto 0.5rem;
@@ -622,6 +715,9 @@ footer {
   }
 }
 @media (max-width: 46rem) {
+  .cutter {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .hero {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -646,4 +742,7 @@ footer {
 }
 [hidden] {
   display: none !important;
+}
+.flat .speaker {
+  height: 2.5rem;
 }
