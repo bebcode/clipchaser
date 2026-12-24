@@ -8,7 +8,7 @@
 
 A free, open-source app that finds the moments a Kick or Twitch chat went wild<br>and turns them into vertical clips with captions. It runs on your own computer.<br>For streamers, editors and clip channels with permission.
 
-[**Download for Windows**](../../releases/latest/download/ClipChaser-Setup.exe) · [macOS and Linux](#install) · [Türkçe](README.md)
+[**Download for Windows**](../../releases/latest/download/ClipChaser-Setup.exe) · [Website](https://clipchaser.vercel.app) · [macOS and Linux](#install) · [Türkçe](README.md)
 
 <img src="docs/images/tour-en.gif" width="800" alt="Opening the sample, picking a clip, writing the opening text and changing the caption style">
 
