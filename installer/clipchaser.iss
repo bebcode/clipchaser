@@ -6,6 +6,7 @@ AppId={{6B0E4C1B-6E0D-4D0C-9A57-0C5E3E6E9B41}
 AppName=ClipChaser
 AppVersion={#Version}
 AppPublisher=BEBCODE
+VersionInfoVersion={#Version}
 DefaultDirName={autopf}\ClipChaser
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
