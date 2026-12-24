@@ -196,7 +196,7 @@ section + section {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2rem;
-  padding-top: clamp(1.5rem, 4vw, 3rem);
+  padding-top: 1rem;
 }
 .lead {
   max-width: 33rem;
@@ -568,6 +568,7 @@ canvas.wide {
   font-variant-numeric: tabular-nums;
 }
 .wait canvas {
+  height: 17rem;
   margin: 0 auto 0.5rem;
 }
 .calc {
@@ -714,6 +715,27 @@ footer {
     margin-top: 4.5rem;
   }
 }
+/* side by side, the whole first screen fits the window */
+@media (min-width: 46.01rem) {
+  .hero {
+    height: calc(100svh - 4.5rem);
+    min-height: 26rem;
+    max-height: 52rem;
+    padding: 0 0 1.5rem;
+  }
+  .demo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    height: 100%;
+    min-height: 0;
+  }
+  .demo canvas {
+    flex: 1;
+    height: 0;
+    min-height: 0;
+  }
+}
 @media (max-width: 46rem) {
   .cutter {
     grid-template-columns: minmax(0, 1fr);
@@ -724,6 +746,12 @@ footer {
   .demo {
     width: 100%;
     margin-inline: auto;
+  }
+  /* as tall as the scene is at this width, so no empty band around it */
+  .demo canvas {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 0.92;
   }
   .trust dl > div {
     grid-template-columns: minmax(0, 1fr);
