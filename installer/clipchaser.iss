@@ -55,6 +55,11 @@ Name: "{autodesktop}\ClipChaser"; Filename: "{#Start}"; Parameters: "-m clipchas
 [Run]
 Filename: "{#Start}"; Parameters: "-m clipchaser --app"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,ClipChaser}"; Flags: postinstall nowait skipifsilent; Check: Ready
 
+[Registry]
+; notify.py writes these when the streamer wants notifications
+Root: HKCU; Subkey: "Software\Classes\clipchaser"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\BEBCODE.ClipChaser"; Flags: dontcreatekey uninsdeletekey
+
 [UninstallDelete]
 ; downloaded by the setup. The clips and settings live elsewhere and stay
 Type: filesandordirs; Name: "{app}\.uv"

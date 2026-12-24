@@ -189,7 +189,12 @@ ffmpeg yalnızca `https` ağ protokolleriyle uzak liste açar; listeden yerel do
 
 ## Kullanım sınırı
 
-Araç yalnızca kullanıcının kendi ya da izinli olduğu yayınlar içindir.
+Araç yalnızca kullanıcının kendi ya da izinli olduğu yayınlar içindir. İlk açılışta bu onaylanmadan panel kullanılamaz (`welcome.tsx`,
+profilde `agreed`). Aynı pencere gizliliği anlatır ve bildirim izni sorar. Bildirim kapalı gelir, kullanıcı adına hiçbir şey açılmaz.
+Metinler hukukçuya gösterilmedi.
+
+Bildirim (`notify.py`) yalnızca Windows'ta. Yayın başlığı PowerShell'e komut olarak değil, ortam değişkeniyle XML olarak gider.
+Tıklayınca `clipchaser:` adresi pencereyi açar; adresin içindeki hiçbir şey programa geçmez.
 
 Testler `tests/conftest.py` ile geçici klasörde çalışır, kullanıcının verisine dokunamaz.
 

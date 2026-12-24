@@ -3,6 +3,7 @@ import {
   AtSign,
   AudioLines,
   Ban,
+  Bell,
   BookA,
   ChevronDown,
   CircleUser,
@@ -24,7 +25,6 @@ import {
   Trash2,
   Tv,
   UserPlus,
-  type LucideIcon,
 } from "lucide-react"
 import { useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
@@ -32,6 +32,7 @@ import { Link } from "wouter"
 
 import { Dictionary } from "@/components/dictionary"
 import { OpeningSoundPicker } from "@/components/opening-style"
+import { Row } from "@/components/row"
 import { SpeechModels } from "@/components/speech-models"
 import {
   AlertDialog,
@@ -47,7 +48,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Colour } from "@/components/ui/colour"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -62,6 +62,7 @@ import {
   api,
   get,
   queryClient,
+  saveProfile,
   type Health,
   type Profile,
   type Storage,
@@ -118,40 +119,6 @@ const TOGGLES = {
   watermark: Stamp,
   outro: UserPlus,
   censor: MicOff,
-}
-
-function Row({
-  icon: Icon,
-  label,
-  hint,
-  id,
-  children,
-}: {
-  icon: LucideIcon
-  label: string
-  hint?: string
-  id?: string
-  children?: ReactNode
-}) {
-  return (
-    <div className="flex min-h-15 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-      <span
-        aria-hidden
-        className="-mr-2 grid size-9 shrink-0 place-items-center rounded-lg bg-secondary"
-      >
-        <Icon className="size-4.5" />
-      </span>
-      <div className="min-w-32 flex-1">
-        <Label htmlFor={id}>{label}</Label>
-        {hint && (
-          <p className="mt-1 text-sm wrap-anywhere text-muted-foreground">
-            {hint}
-          </p>
-        )}
-      </div>
-      {children}
-    </div>
-  )
 }
 
 function Choice({
@@ -212,6 +179,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
           model: profile.model,
           presets: profile.presets,
           dictionary: profile.dictionary,
+          agreed: profile.agreed,
+          notify: profile.notify,
           avatar: undefined,
           censor_words,
         },
@@ -472,6 +441,12 @@ function ProfileForm({ profile }: { profile: Profile }) {
 function AppSettings() {
   const locale = useLocale()
   const { data } = useQuery(get<Health>("/health"))
+  const { data: profile } = useQuery(get<Profile>("/profile"))
+  const notify = useMutation({
+    mutationFn: (on: boolean) =>
+      saveProfile(() => ({ notify: on ? locale : "" })),
+    onError: (e) => toast.error(errorText(e)),
+  })
   const update = useMutation({
     mutationFn: () => api("/update", { method: "POST" }),
     onSuccess: () => toast.success(t("updated")),
@@ -487,6 +462,16 @@ function AppSettings() {
           onChange={(v) => setLocale(v as Locale)}
         />
       </Row>
+      {data?.can_notify && profile && (
+        <Row icon={Bell} label={t("notify")} hint={t("notifyHint")} id="notify">
+          <Switch
+            id="notify"
+            checked={!!profile.notify}
+            disabled={notify.isPending}
+            onCheckedChange={(on) => notify.mutate(on)}
+          />
+        </Row>
+      )}
       <Row icon={Download} label={t("downloader")} hint={t("downloaderHint")}>
         <div className="flex items-center gap-3">
           <span className="text-sm text-muted-foreground tabular-nums">

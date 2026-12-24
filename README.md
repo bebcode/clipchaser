@@ -67,6 +67,7 @@ Kick kanalının linki yapıştırıldığında her yayının yanında tahmini s
 - **Metin üzerinden kurgu:** altyazıdaki kelimeyi düzeltme, sansürleme ya da videodan çıkarma.
 - **Küfür sansürü:** altyazıda yıldız, seste bip. Kelime listesi düzenlenebilir.
 - **Bulanıklaştırma:** ekrandaki isim, telefon ve mesajları gizleme.
+- **Bildirim:** istersen tarama bitince Windows haber verir, pencere kapalıyken de.
 - **Kanal takibi:** ClipChaser açıkken yeni yayın kayıtlarını otomatik tarama.
 - **Telif uyarısı:** TV ya da film gibi görünen klipleri işaretleme. Tahmine dayanır, müziği algılamaz.
 - **Kişiselleştirme:** özel yazı tipi, ses, kayıtlı stil ve sözlük; sessiz bölümleri çıkarma; aynı andan birden fazla sürüm.

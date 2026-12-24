@@ -12,7 +12,7 @@ from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
-from . import config, moments, sources
+from . import config, moments, notify, sources
 from .camera import cam_by_size, find_cam, sample
 from .captions import HEATED
 from .footage import not_theirs
@@ -132,6 +132,18 @@ class Worker:
                 self._set(task_id, state="failed", error=f"{type(e).__name__}: {e}"[:300])
             finally:
                 self.running.pop(task_id, None)
+            if task["kind"] == "scan":
+                self._tell(task_id)
+
+    def _tell(self, task_id: str) -> None:
+        task = self.store.get("tasks", task_id)
+        stream = task and self.store.get("streams", task["stream_id"])
+        if not stream or stream.get("sample") or task["state"] not in ("done", "failed"):
+            return
+        try:
+            notify.scan_ended(task["state"], len(self.store.list("clips", stream["id"])), stream["title"])
+        except OSError as e:  # the clips matter more than the message
+            log.warning("could not notify: %s", e)
 
     # ---------- files ----------
     def folder(self, stream_id: str, clip_id: str | None = None) -> Path:

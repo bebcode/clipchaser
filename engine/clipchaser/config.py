@@ -99,6 +99,8 @@ class Profile(BaseModel):
     dictionary: list[Fix] = Field(default_factory=list, max_length=300)
     listen: bool = True  # also look for moments in what is said; needs a graphics card
     clip_count: int | None = Field(None, ge=1, le=20)  # None: by the length of the stream
+    agreed: bool = False  # to use only their own streams, or ones they have permission for
+    notify: Literal["", "tr", "en"] = ""  # the language of the notifications; empty: they did not ask for any
 
     @model_validator(mode="before")
     @classmethod

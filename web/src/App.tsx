@@ -11,6 +11,7 @@ import {
   type AroundNavHandler,
 } from "wouter"
 
+import { Welcome } from "@/components/welcome"
 import { Appear } from "@/components/ui/appear"
 import { Toaster } from "@/components/ui/sonner"
 import { active, get, queryClient, type Stream } from "@/lib/api"
@@ -120,6 +121,7 @@ function Shell() {
           </Route>
         </Switch>
       </main>
+      <Welcome />
       <Toaster position="bottom-center" />
     </>
   )

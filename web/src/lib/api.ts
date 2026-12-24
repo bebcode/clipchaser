@@ -220,6 +220,9 @@ export type Profile = {
   censor_allowed: string[]
   censor_builtin: Record<string, string[]>
   clip_count: number | null
+  agreed: boolean
+  /** the language of the notifications; empty: none */
+  notify: string
   avatar: number | null
 }
 
@@ -229,6 +232,7 @@ export type Health = {
   device: string
   free: number
   data: string
+  can_notify: boolean
 }
 
 /** The message is a code that i18n turns into text. */

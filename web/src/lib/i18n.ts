@@ -340,6 +340,16 @@ const tr = {
   followOn: "Takip ediliyor. Yeni yayınlar kendiliğinden taranacak.",
   following: "{c} takip ediliyor",
   unfollow: "Takibi bırak",
+  welcome: "ClipChaser'a hoş geldin",
+  welcomeHint:
+    "Başlamadan önce kısa bir bilgi. Bildirimi sonra Ayarlar'dan da değiştirebilirsin.",
+  notify: "Tarama bitince haber ver",
+  notifyHint: "Pencereyi kapatsan da Windows bildirimi gelir.",
+  agree:
+    "Yalnızca kendi yayınlarımı ya da izin aldığım yayınları kullanacağım.",
+  agreeHint:
+    "Klipteki müzik, video ve kişiler için de izin gerekebilir. Paylaştığın kliplerden sen sorumlusun.",
+  begin: "Başla",
   privacy: "Gizlilik",
   stays: "Her şey bu bilgisayarda",
   staysHint: "Hesap, reklam ya da kullanım takibi yok. Videoların bize gelmez.",
@@ -732,6 +742,15 @@ const en: Record<Key, string> = {
   followOn: "Following. New streams will be scanned by themselves.",
   following: "Following {c}",
   unfollow: "Stop following",
+  welcome: "Welcome to ClipChaser",
+  welcomeHint:
+    "A few things before you start. You can change notifications later in Settings.",
+  notify: "Tell me when a scan is done",
+  notifyHint: "Windows shows a notification even if you close the window.",
+  agree: "I will only use my own streams, or streams I have permission to use.",
+  agreeHint:
+    "Music, video and people in a clip may need permission too. You are responsible for the clips you share.",
+  begin: "Start",
   privacy: "Privacy",
   stays: "Everything stays on this computer",
   staysHint: "No account, ads or usage tracking. Your videos never reach us.",

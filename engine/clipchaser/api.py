@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
-from . import __version__, captions, config, fonts, models, sources, speech
+from . import __version__, captions, config, fonts, models, notify, sources, speech
 from .follow import Follower
 from .media import NO_WINDOW, MediaError, duration_of
 from .render import save_sound, sound_file
@@ -195,7 +195,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
         free = shutil.disk_usage(config.DATA).free
         return {"version": __version__, "ytdlp": yt_dlp.version.__version__, "device": speech.device(), "free": free,
-                "data": str(config.DATA)}
+                "data": str(config.DATA), "can_notify": notify.possible()}
 
     updating = threading.Lock()
 

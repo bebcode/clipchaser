@@ -67,6 +67,7 @@ Paste the link of a Kick channel to see an estimate next to every stream; the ti
 - **Text-based editing:** correct, censor or cut a word straight from the captions.
 - **Profanity filter:** stars in the captions, a beep in the sound. The word list is editable.
 - **Blurring:** hide names, phone numbers and messages on the screen.
+- **Notifications:** if you want, Windows tells you when a scan is done, also with the window closed.
 - **Channel tracking:** new recordings are scanned automatically while ClipChaser is open.
 - **Copyright mark:** flags clips that look like TV or film. It is an estimate and does not detect music.
 - **Customisation:** your own fonts, sounds, saved looks and dictionary; silence removal; several versions of one moment.
