@@ -737,6 +737,10 @@ footer {
   }
 }
 @media (max-width: 46rem) {
+  /* always two lines, so the page does not jump with the number */
+  .answer strong span {
+    display: block;
+  }
   .cutter {
     grid-template-columns: minmax(0, 1fr);
   }

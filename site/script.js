@@ -364,7 +364,8 @@ function estimate() {
   const n = hours.toLocaleString(turkish ? "tr" : "en")
   field.style.setProperty("--at", `${((hours - field.min) / (field.max - field.min)) * 100}%`)
   $("#length").textContent = turkish ? `${n} saatlik yayın taranır:` : `A ${n} hour stream is scanned in`
-  $("#minutes").textContent = turkish ? `sadece ≈${minutes} dakikada` : `just ≈${minutes} minutes`
+  const [first, second] = turkish ? [`sadece ≈${minutes} `, "dakikada"] : [`just ≈${minutes} `, "minutes"]
+  $("#minutes").replaceChildren(first, Object.assign(document.createElement("span"), { textContent: second }))
   field.setAttribute("aria-valuetext", turkish ? `${n} saat` : `${n} hours`)
 }
 $("#hours").oninput = estimate
