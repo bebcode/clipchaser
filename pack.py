@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-KEEP = ("ClipChaser.bat", "start.sh", "README.md", "README.tr.md", "LICENSE", "engine/")
+KEEP = ("ClipChaser.bat", "start.sh", "README.md", "README.en.md", "LICENSE", "engine/")
 SKIP = ("engine/tests/",)
 
 

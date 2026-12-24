@@ -3,7 +3,7 @@
 Tarih: 2026-12-23. Durum: v1 çalışıyor.
 
 Ad: 24 Aralık 2026'da Hypecut'tan ClipChaser'a geçti, eski adı aynı işi yapan başka ürünler kullanıyordu. Logo: klibi kovalayan oynat tuşu
-(`web/public/icon.svg`; `installer/clipchaser.ico` ondan çizildi). Slogan: "Sen yayınını yap, klipleri biz kovalayalım."
+(`web/public/icon.svg`; `installer/clipchaser.ico` ondan çizildi). Slogan: "Yayının linkini ver, klipleri biz kovalayalım."
 
 ## Amaç
 
