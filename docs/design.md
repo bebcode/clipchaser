@@ -23,6 +23,8 @@ Otomatik YouTube/TikTok yükleme, üyelik, ödeme, barındırılan sürüm, abon
 
 - `engine/`: Python, FastAPI, SQLite. Kaynak okuma, an bulma, yazıya dökme, render, iş kuyruğu. Derlenmiş paneli de sunar.
 - `web/`: React, Vite, Tailwind, shadcn/ui. Yalnızca `/api` ile konuşur.
+- `site/`: tek sayfalık tanıtım (Vite, three.js); takip kodu yok, pakete girmez. Yayın görüntüsü kullanılmaz (kullanıcı kararı, 2026-12-24):
+  3 boyutlu nesneler `site/scene.js` içinde basit şekillerden kurulur, sohbet ve klip örneği uydurmadır. Süre hesabı `kickMinutes` ile aynıdır.
 
 ## Akış ve kuyruk
 
@@ -184,6 +186,8 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 | Editör | Kendi üst çubuğu, ortada sahne, sağda sekmeler, altta film şeridi. Uçları sürüklemek kırpar, ara kesim filmde boşluktur |
 
 Editörün düzeni için Mobbin'de Krea, Canva ve Dropbox ekranlarına bakıldı (23 Aralık 2026).
+
+Eksik bir şey varken basılan düğme cevap verir: ilgili alan titrer, kızarır, ne eksik yazar (`web/src/lib/nudge.ts`).
 
 ## Güvenlik
 

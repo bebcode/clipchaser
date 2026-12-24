@@ -39,6 +39,8 @@ jobs:
       - run: python3 pack.py
       - run: pnpm lint && pnpm test
         working-directory: web
+      - run: pnpm install --frozen-lockfile && pnpm build
+        working-directory: site
       - uses: actions/upload-artifact@v4
         with:
           name: ClipChaser
