@@ -871,6 +871,15 @@ thead .yours {
   color: var(--muted);
 }
 
+.lost {
+  align-content: center;
+  gap: var(--near);
+  min-height: 100svh;
+}
+.lost .lead {
+  margin: 0 0 var(--near);
+}
+
 /* ---------- footer ---------- */
 footer {
   margin-top: var(--section);

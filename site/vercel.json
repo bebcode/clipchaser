@@ -1,4 +1,67 @@
 {
+  "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "language",
+          "value": "tr"
+        }
+      ],
+      "destination": "/tr/",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "tr.*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "language"
+        }
+      ],
+      "destination": "/tr/",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/",
+      "has": [
+        {
+          "type": "cookie",
+          "key": "language",
+          "value": "tr"
+        }
+      ],
+      "destination": "/tr/downloads/",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "tr.*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "language"
+        }
+      ],
+      "destination": "/tr/downloads/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -7,13 +70,24 @@
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         },
-        { "key": "Referrer-Policy", "value": "no-referrer" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" }
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
       ]
     },
     {
       "source": "/(fonts|assets)/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     }
   ]
 }

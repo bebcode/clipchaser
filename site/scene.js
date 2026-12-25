@@ -1,9 +1,10 @@
-// The 3D things on the page. Everything is built here from simple shapes; no models are downloaded.
+// The 3D things on the page, drawn in a worker. Everything is built here from simple shapes; no models are downloaded.
+// stage.js tells it what is seen, touched and said.
 import * as THREE from "three"
 
 const YELLOW = 0xffd33d
 const INK = 0x17150a
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches
+let still = false
 
 /* ---------- shapes ---------- */
 const clay = (color, more) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.25, ...more })
@@ -111,7 +112,7 @@ function laugh() {
 }
 
 /** What the streamer says and feels: how loud, and which of the MOODS. */
-export const talk = { loud: 0, mood: "bored" }
+const talk = { loud: 0, mood: "bored" }
 
 // what each mood does: skin, how open the eyes are, brows (height, tilt), how the head hangs, how much it hops
 const MOODS = {
@@ -318,12 +319,12 @@ const LINES = {
 }
 const BEAT = 2.1 // seconds a line stays
 const WORD = 0.42 // seconds
-export const phoneState = { look: "pop", language: "en" }
+const phoneState = { look: "pop", language: "en" }
 
 function phone() {
   const W = 540
   const H = 1110
-  const canvas = Object.assign(document.createElement("canvas"), { width: W, height: H })
+  const canvas = new OffscreenCanvas(W, H)
   const c = canvas.getContext("2d")
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
@@ -462,7 +463,7 @@ const SCENES = {
 let renderer
 let light // the reflections, shared by all scenes
 function begin() {
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  renderer = new THREE.WebGLRenderer({ canvas: new OffscreenCanvas(1, 1), antialias: true, alpha: true })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.toneMappingExposure = 1.1
   const room = new THREE.Scene()
@@ -483,12 +484,12 @@ function begin() {
 }
 
 const shown = new Set()
-let paused = still
+let paused = false
 let clock = 0
 let last = 0
 
-function scene(canvas) {
-  const { height, width = height, things } = SCENES[canvas.dataset.scene]
+function scene({ id, name, canvas, size }) {
+  const { height, width = height, things } = SCENES[name]
   const world = new THREE.Scene()
   world.environment = light
   const sun = new THREE.DirectionalLight(0xffffff, 2.2)
@@ -507,7 +508,9 @@ function scene(canvas) {
     return { thing, at, size, turn, float, i, hit: -9 }
   })
   const s = {
+    id,
     canvas,
+    pixels: size,
     c: canvas.getContext("2d"),
     world,
     camera,
@@ -522,9 +525,8 @@ function scene(canvas) {
 
   const pointer = new THREE.Vector2()
   const ray = new THREE.Raycaster()
-  s.poke = (e) => {
-    const b = canvas.getBoundingClientRect()
-    pointer.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2)
+  s.poke = (at) => {
+    pointer.set(...at)
     if (Math.abs(pointer.x) > 1 || Math.abs(pointer.y) > 1) return
     ray.setFromCamera(pointer, camera)
     const [found] = ray.intersectObjects(parts.map((p) => p.thing))
@@ -535,8 +537,7 @@ function scene(canvas) {
 }
 
 function paint(s) {
-  const width = Math.round(s.canvas.clientWidth * Math.min(devicePixelRatio, 2))
-  const height = Math.round(s.canvas.clientHeight * Math.min(devicePixelRatio, 2))
+  const [width, height] = s.pixels
   if (!width || !height) return
   if (s.canvas.width !== width || s.canvas.height !== height) Object.assign(s.canvas, { width, height })
   s.born ??= clock
@@ -570,7 +571,8 @@ function paint(s) {
   renderer.render(s.world, s.camera)
   s.c.clearRect(0, 0, width, height)
   s.c.drawImage(renderer.domElement, 0, 0)
-  s.canvas.classList.add("ready")
+  if (!s.drawn) postMessage({ ready: s.id })
+  s.drawn = true
 }
 
 function tick(now) {
@@ -586,38 +588,64 @@ const run = () => {
   requestAnimationFrame(tick)
 }
 /** Something changed while nothing moves: draw it once. */
-export const repaint = () => paused && shown.forEach(paint)
-export const isPaused = () => paused
-export function pause(stop) {
-  paused = stop
-  run()
-}
+const repaint = () => paused && shown.forEach(paint)
 
-/** Draws every canvas that asks for a scene. Throws when the browser has no WebGL. */
-export async function show(canvases) {
-  begin()
-  await document.fonts.load("900 40px Caption", "AĞ")
-  if (still) clock = 3.4 // a moment with words on the phone
-  const scenes = new Map([...canvases].map((c) => [c, scene(c)]))
-  const seen = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      const s = scenes.get(e.target)
-      if (e.isIntersecting) shown.add(s)
-      else shown.delete(s)
+const waiting = new Map() // canvases whose scene is built when they come near
+const scenes = new Map()
+let begun
+
+const orders = {
+  begin(what) {
+    still = paused = what.still
+    phoneState.language = what.language
+    if (still) clock = 3.4 // a moment with words on the phone
+    begin()
+    const font = new FontFace("Caption", "url(/fonts/montserrat-black.woff2)")
+    self.fonts.add(font)
+    begun = font.load().catch(() => {}) // without it the words are plain
+    postMessage({})
+  },
+  add(what) {
+    waiting.set(what.id, what)
+  },
+  async visible({ id, yes }) {
+    await begun
+    if (yes && waiting.has(id)) {
+      scenes.set(id, scene(waiting.get(id)))
+      waiting.delete(id)
     }
+    const s = scenes.get(id)
+    if (!s) return
+    if (yes) shown.add(s)
+    else shown.delete(s)
     repaint()
     run()
-  })
-  scenes.forEach((_, c) => seen.observe(c))
-  addEventListener("resize", repaint)
-  // the canvases lie over their neighbours, so they let the pointer through and are asked here
-  addEventListener("pointerdown", (e) => shown.forEach((s) => s.poke(e)))
-  addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return
-    for (const s of shown) {
-      s.poke(e)
-      const b = s.canvas.getBoundingClientRect()
-      s.aim = [((e.clientX - b.left - b.width / 2) / innerWidth) * 2, ((e.clientY - b.top - b.height / 2) / innerHeight) * 2]
-    }
-  })
+  },
+  size({ id, size }) {
+    const s = scenes.get(id)
+    if (s) s.pixels = size
+    else if (waiting.has(id)) waiting.get(id).size = size
+    repaint()
+  },
+  point({ id, at, aim }) {
+    const s = scenes.get(id)
+    if (!s) return
+    s.poke(at)
+    if (aim) s.aim = aim
+  },
+  tell(what) {
+    if ("loud" in what) talk.loud = what.loud
+    if ("mood" in what) talk.mood = what.mood
+    if ("look" in what) phoneState.look = what.look
+    if ("paused" in what) paused = what.paused
+    repaint()
+    run()
+  },
+}
+onmessage = async ({ data }) => {
+  try {
+    for (const [order, what] of Object.entries(data)) await orders[order](what)
+  } catch (e) {
+    postMessage({ failed: String(e) }) // no WebGL here
+  }
 }

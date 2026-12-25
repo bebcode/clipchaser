@@ -1,4 +1,4 @@
-import { start, turkish } from "./language.js"
+import { turkish } from "./language.js"
 
 // An example stream, second by second: how much the chat writes, and the moments that stand out in it.
 const HYPE = [
@@ -108,29 +108,29 @@ function stopName() {
   $(".pause").classList.toggle("stopped", stopped)
   $(".pause").setAttribute("aria-label", names[+stopped])
 }
-import("./scene.js")
+// not before the page has settled: reading and pressing come first
+const settled = new Promise((done) => {
+  const idle = () => (window.requestIdleCallback ? requestIdleCallback(done, { timeout: 1500 }) : setTimeout(done, 200))
+  if (document.readyState === "complete") idle()
+  else addEventListener("load", idle, { once: true })
+})
+settled
+  .then(() => import("./stage.js"))
   .then(async (loaded) => {
-    await loaded.show(document.querySelectorAll("canvas"))
+    await loaded.show(document.querySelectorAll("canvas"), turkish ? "tr" : "en")
     scenes = loaded
     left()
-    language()
     stopName()
-    for (const e of document.querySelectorAll("[name=look]"))
-      e.onchange = () => {
-        scenes.phoneState.look = e.value
-        scenes.repaint()
-      }
+    for (const e of document.querySelectorAll("[name=look]")) {
+      e.onchange = () => scenes.tell({ look: e.value })
+      if (e.checked) e.onchange()
+    }
     $(".pause").onclick = () => {
-      scenes.pause(!scenes.isPaused())
+      scenes.tell({ paused: !scenes.isPaused() })
       stopName()
     }
   })
   .catch(() => document.body.classList.add("flat")) // no WebGL
-function language() {
-  if (!scenes) return
-  scenes.phoneState.language = turkish ? "tr" : "en"
-  scenes.repaint()
-}
 
 /* ---------- the chat ---------- */
 const graph = $("#graph")
@@ -265,7 +265,7 @@ function toggle(e, i) {
 }
 /** The face, and the words under it that say the same. */
 function feel(next) {
-  if (scenes) scenes.talk.mood = next
+  scenes?.tell({ mood: next })
   const e = $(".mood")
   const text = MOOD[next][+turkish]
   if (e.textContent === text) return
@@ -315,14 +315,13 @@ function left() {
   mood = wrong ? "hurt" : clean ? "happy" : cut.size ? "better" : "bored"
   if (!calm) feel(mood)
   $("#undo").hidden = !cut.size
-  scenes?.repaint()
 }
 /** Shows which word is being said: lit, written under the face, and heard in its mouth. */
 function voice(i) {
   now = i
   ;[...$("#words").children].forEach((e, k) => e.classList.toggle("now", k === i))
   $(".spoken").textContent = i < 0 ? "" : line()[i][0].toLocaleUpperCase(turkish ? "tr" : "en")
-  if (scenes) scenes.talk.loud = i < 0 ? 0 : line()[i][2] / 100
+  scenes?.tell({ loud: i < 0 ? 0 : line()[i][2] / 100 })
 }
 const REST = 0.9 // seconds of quiet before the line is said again
 let saying = 0
@@ -365,9 +364,6 @@ function estimate() {
 }
 $("#hours").oninput = estimate
 
-start(() => {
-  estimate()
-  language()
-  stopName()
-  cutter()
-})
+estimate()
+stopName()
+cutter()

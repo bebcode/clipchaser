@@ -27,7 +27,9 @@ Otomatik YouTube/TikTok yükleme, üyelik, ödeme, barındırılan sürüm, abon
   3 boyutlu nesneler `site/scene.js` içinde basit şekillerden kurulur, sohbet ve klip örneği uydurmadır. Süre hesabı `kickMinutes` ile aynıdır.
   Boşluklar yalnızca `style.css` başındaki `--section`, `--block`, `--near` değerlerinden gelir. Yeni sürümde `downloads/index.html`
   içindeki sürüm notları ve dosya boyutları da güncellenir.
-  Yayın: https://clipchaser.vercel.app, push ile değil `site/` içinde `vercel deploy --prod` ile güncellenir.
+  Yayın: https://clipchaser.vercel.app, henüz push ile değil, `site/` klasörünün temiz bir kopyasından `vercel deploy --prod` ile güncellenir (Vercel projesinin kök klasörü `site`).
+  Her sayfa derlemede iki kez yazılır: İngilizce `/`, Türkçe `/tr/` (`site/vite.config.js`; metinler `data-tr` ile yan yana). Alan adı değişirse `SITE` ve `public/robots.txt` güncellenir.
+  3 boyutlu sahneler ayrı iş parçacığında çizilir (`stage.js` sayfada, `scene.js` worker'da). Site dışına çıkan her link yeni sekmede açılır.
 
 ## Akış ve kuyruk
 
