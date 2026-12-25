@@ -38,7 +38,11 @@
   --yellow: oklch(0.882 0.166 93);
   --ink: oklch(0.2 0.02 95);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --gap: clamp(6rem, 13vw, 10rem);
+  /* every distance on the page is one of these */
+  --section: clamp(5.5rem, 11vw, 9rem); /* between sections */
+  --block: clamp(2rem, 4vw, 3rem); /* between a heading and what follows */
+  --near: 1rem; /* between things that belong together */
+  --bleed: 1.6; /* how much larger a 3D canvas is than its place; the same number is in scene.js */
 }
 
 * {
@@ -50,6 +54,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 body {
+  overflow-x: clip;
   background: var(--background);
   color: var(--foreground);
   font:
@@ -110,8 +115,10 @@ video {
   font-size: 0.875rem;
   text-wrap: pretty;
 }
-section + section {
-  margin-top: var(--gap);
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section);
 }
 
 .bar {
@@ -185,10 +192,15 @@ section + section {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.5rem;
+  gap: var(--near) 1.5rem;
 }
-.actions .quiet {
-  padding: 0;
+.systems {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
 }
 
 .hero {
@@ -208,20 +220,28 @@ section + section {
 .demo {
   width: min(30rem, 42vw);
 }
-canvas {
-  display: block;
-  touch-action: pan-y;
+/* the place of a 3D thing. The canvas reaches over it on all sides, so nothing is cut when it moves */
+.scene {
+  position: relative;
 }
-.demo canvas {
+.scene canvas {
+  position: absolute;
+  top: calc((1 - var(--bleed)) * 50%);
+  left: calc((1 - var(--bleed)) * 50%);
+  width: calc(var(--bleed) * 100%);
+  height: calc(var(--bleed) * 100%);
+  pointer-events: none;
+}
+.demo .scene {
   width: 100%;
   height: min(40rem, 74svh);
   min-height: 24rem;
 }
-canvas.thing {
+.scene.thing {
   width: 13rem;
   height: 13rem;
 }
-canvas.wide {
+.scene.wide {
   width: min(100%, 22rem);
 }
 .controls {
@@ -259,8 +279,8 @@ canvas.wide {
   display: none;
 }
 /* without WebGL there is nothing to show or to control */
-.flat .speaker canvas,
-.flat canvas,
+.flat .scene,
+.flat .mood,
 .flat .controls {
   display: none;
 }
@@ -287,11 +307,12 @@ canvas.wide {
   opacity: 0;
   cursor: inherit;
 }
-.looks span {
+.looks .look {
   display: grid;
   place-items: center;
-  min-height: 2.5rem;
-  padding: 0 0.5rem;
+  gap: 0.15rem;
+  min-width: 3.75rem;
+  padding: 0.45rem 0.5rem;
   border-radius: 0.6rem;
   background: var(--card);
   color: var(--muted);
@@ -301,14 +322,24 @@ canvas.wide {
     background-color 0.15s,
     color 0.15s;
 }
-.looks label:hover span {
+.look i {
+  font-size: 1.375rem;
+  font-style: normal;
+  line-height: 1.2;
+  transition: scale 0.2s var(--ease);
+}
+.looks label:hover i,
+.looks input:checked + .look i {
+  scale: 1.2;
+}
+.looks label:hover .look {
   color: var(--foreground);
 }
-.looks input:checked + span {
+.looks input:checked + .look {
   background: var(--raised);
   color: var(--foreground);
 }
-.looks input:focus-visible + span {
+.looks input:focus-visible + .look {
   outline: 3px solid oklch(0.86 0.004 90 / 60%);
 }
 
@@ -325,7 +356,7 @@ canvas.wide {
 .graph {
   position: relative;
   height: clamp(9rem, 22vw, 16rem);
-  margin-top: 6rem;
+  margin-top: calc(var(--block) + 1.5rem); /* the chat flies up in it */
 }
 .graph svg {
   width: 100%;
@@ -392,7 +423,7 @@ canvas.wide {
   }
 }
 .find .note {
-  margin-top: 0.75rem;
+  margin-top: var(--near);
 }
 
 .cutter {
@@ -401,7 +432,7 @@ canvas.wide {
   grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
   align-items: center;
   gap: 1.5rem clamp(1.5rem, 4vw, 3rem);
-  margin-top: 2.5rem;
+  margin-top: var(--block);
   padding: clamp(1.25rem, 3.5vw, 2.5rem);
   border-radius: 1.25rem;
   background: var(--card);
@@ -409,13 +440,12 @@ canvas.wide {
 .speaker {
   position: relative;
 }
-.speaker canvas {
+.speaker .scene {
   width: 100%;
   height: 15rem;
 }
 .spoken {
-  position: absolute;
-  inset: auto 0 0;
+  position: relative;
   height: 1.2em;
   color: var(--yellow);
   font:
@@ -425,6 +455,20 @@ canvas.wide {
   -webkit-text-stroke: 0.3rem #000;
   paint-order: stroke fill;
   pointer-events: none;
+}
+.mood {
+  width: max-content;
+  margin: 0.75rem auto 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: 2rem;
+  background: var(--raised);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mood[data-mood="happy"] {
+  background: var(--yellow);
+  color: var(--ink);
 }
 .thrown {
   position: absolute;
@@ -551,7 +595,7 @@ canvas.wide {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1.5rem 3rem;
-  margin-top: 2rem;
+  margin-top: var(--block);
   padding: 0;
   list-style: none;
   color: var(--muted);
@@ -567,13 +611,12 @@ canvas.wide {
   flex: 1 0 auto;
   font-variant-numeric: tabular-nums;
 }
-.wait canvas {
-  height: 17rem;
-  margin: 0 auto 0.5rem;
+.wait .scene {
+  margin: 0 auto var(--near);
 }
 .calc {
   max-width: 44rem;
-  margin: 2.5rem auto 1.5rem;
+  margin: var(--block) auto var(--near);
 }
 #hours {
   appearance: none;
@@ -638,8 +681,8 @@ canvas.wide {
   padding: 1.25rem 0;
   border-top: 1px solid var(--line);
 }
-.trust canvas {
-  margin: 1rem 0 0 -1rem;
+.trust .scene {
+  margin-top: var(--near);
 }
 .trust dt {
   font-weight: 600;
@@ -653,11 +696,11 @@ canvas.wide {
   grid-template-columns: 1fr 1fr;
   gap: 3rem 4rem;
 }
-.install canvas {
-  margin-bottom: 1rem;
+.install .scene {
+  margin-bottom: var(--near);
 }
 .install .actions {
-  margin-top: 2rem;
+  margin-top: var(--block);
 }
 .faq details {
   border-bottom: 1px solid var(--line);
@@ -689,16 +732,225 @@ canvas.wide {
   color: var(--muted);
 }
 
-footer {
+/* ---------- downloads ---------- */
+.downloads {
+  padding-top: var(--block);
+}
+.downloads .lead {
+  margin: var(--near) 0 0;
+}
+.systems-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--near);
+  margin-top: var(--block);
+  padding: 0;
+  list-style: none;
+}
+.systems-list > li {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 2rem;
-  margin-top: var(--gap);
-  padding-block: 2rem;
-  border-top: 1px solid var(--line);
+  flex-direction: column;
+  padding: 1.75rem;
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+.systems-list > .yours {
+  border-color: var(--yellow);
+}
+.systems-list > li > .mark {
+  width: 2rem;
+  height: 2rem;
+}
+.systems-list h2 {
+  margin-top: var(--near);
+  font-size: 1.5rem;
+}
+.systems-list ol {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  margin: 1.25rem 0 1.75rem;
+  padding-left: 1.25rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.systems-list .button {
+  justify-content: center;
+  background: var(--raised);
+  color: var(--foreground);
+}
+.systems-list .button:hover {
+  background: oklch(0.34 0 0);
+}
+.systems-list .yours .button {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.systems-list .yours .button:hover {
+  background: oklch(0.92 0.15 95);
+}
+code {
+  padding: 0.1em 0.4em;
+  border-radius: 0.35rem;
+  background: var(--raised);
+  color: var(--foreground);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+}
+.table {
+  margin: var(--block) 0 var(--near);
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  min-width: 44rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+th,
+table td {
+  width: 23%;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+tr > :first-child {
+  width: 31%;
+  padding-left: 0;
+}
+th {
+  font-weight: 500;
+}
+table td {
+  color: var(--muted);
+}
+thead th {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+thead .mark {
+  margin-right: 0.6rem;
+  vertical-align: -0.15em;
+}
+thead .yours {
+  color: var(--yellow);
+}
+.part th {
+  padding-top: 2rem;
   color: var(--muted);
   font-size: 0.875rem;
+}
+.yes {
+  display: block;
+  width: 1.35rem;
+  height: 1.35rem;
+  color: var(--yellow);
+}
+.log {
+  margin-top: var(--block);
+  padding: 0;
+  list-style: none;
+}
+.log > li {
+  display: grid;
+  grid-template-columns: 1fr 2.2fr;
+  gap: var(--near) 4rem;
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--line);
+}
+.log h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.log ul {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.1rem;
+  color: var(--muted);
+}
+
+/* ---------- footer ---------- */
+footer {
+  margin-top: var(--section);
+  padding-block: var(--block) 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.foot {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--block);
+}
+.foot .brand {
+  color: var(--foreground);
+}
+.foot p {
+  margin-top: 0.75rem;
+}
+.foot nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.foot h2 {
+  margin-bottom: 0.25rem;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+  line-height: 1.8;
+}
+.foot .quiet {
+  padding: 0;
+}
+.legal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--near) var(--block);
+  margin-top: var(--block);
+  font-size: 0.8125rem;
+  text-wrap: pretty;
+}
+.sign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  margin-top: var(--block);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.credit {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.credit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+.credit a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.credit img {
+  transition: rotate 0.5s var(--ease);
+}
+.credit a:hover img {
+  rotate: 60deg;
+}
+:lang(tr) > body .en,
+:lang(en) > body .tr {
+  display: none;
 }
 
 @media (max-width: 56rem) {
@@ -708,11 +960,12 @@ footer {
   .head,
   .trust,
   .install,
-  .points {
+  .points,
+  .systems-list,
+  .log > li,
+  .legal,
+  .foot {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .graph {
-    margin-top: 4.5rem;
   }
 }
 /* side by side, the whole first screen fits the window */
@@ -730,13 +983,28 @@ footer {
     height: 100%;
     min-height: 0;
   }
-  .demo canvas {
+  .demo .scene {
     flex: 1;
     height: 0;
     min-height: 0;
   }
 }
 @media (max-width: 46rem) {
+  /* the names stay while the systems scroll past them */
+  table {
+    min-width: 40rem;
+  }
+  tr:not(.part) > :first-child {
+    position: sticky;
+    left: 0;
+    width: 9.5rem;
+    background: var(--background);
+  }
+  /* the header keeps its icons, the words go */
+  .bar .quiet span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
   /* always two lines, so the page does not jump with the number */
   .answer strong span {
     display: block;
@@ -752,7 +1020,7 @@ footer {
     margin-inline: auto;
   }
   /* as tall as the scene is at this width, so no empty band around it */
-  .demo canvas {
+  .demo .scene {
     height: auto;
     min-height: 0;
     aspect-ratio: 0.92;
@@ -774,7 +1042,4 @@ footer {
 }
 [hidden] {
   display: none !important;
-}
-.flat .speaker {
-  height: 2.5rem;
 }

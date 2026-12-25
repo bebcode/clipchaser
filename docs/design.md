@@ -23,8 +23,10 @@ Otomatik YouTube/TikTok yükleme, üyelik, ödeme, barındırılan sürüm, abon
 
 - `engine/`: Python, FastAPI, SQLite. Kaynak okuma, an bulma, yazıya dökme, render, iş kuyruğu. Derlenmiş paneli de sunar.
 - `web/`: React, Vite, Tailwind, shadcn/ui. Yalnızca `/api` ile konuşur.
-- `site/`: tek sayfalık tanıtım (Vite, three.js); takip kodu yok, pakete girmez. Yayın görüntüsü kullanılmaz (kullanıcı kararı, 2026-12-24):
+- `site/`: tanıtım sayfası ve `downloads/` (Vite, three.js; ortak başlık, footer ve ikonlar `parts/` içinde); takip kodu yok, pakete girmez. Yayın görüntüsü kullanılmaz (kullanıcı kararı, 2026-12-24):
   3 boyutlu nesneler `site/scene.js` içinde basit şekillerden kurulur, sohbet ve klip örneği uydurmadır. Süre hesabı `kickMinutes` ile aynıdır.
+  Boşluklar yalnızca `style.css` başındaki `--section`, `--block`, `--near` değerlerinden gelir. Yeni sürümde `downloads/index.html`
+  içindeki sürüm notları ve dosya boyutları da güncellenir.
   Yayın: https://clipchaser.vercel.app, push ile değil `site/` içinde `vercel deploy --prod` ile güncellenir.
 
 ## Akış ve kuyruk

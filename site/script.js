@@ -1,3 +1,5 @@
+import { start, turkish } from "./language.js"
+
 // An example stream, second by second: how much the chat writes, and the moments that stand out in it.
 const HYPE = [
   0.58, 0.74, 0.65, 0.68, 0.52, 0.35, 0.47, 0.43, 0.49, 0.59, 0.4, 0.38, 0.39, 0.37, 0.69, 0.89, 1.07, 1.4, 1.51, 1.79, 2.18, 2.33, 2.55,
@@ -98,44 +100,6 @@ const FILLER = 25 // as quiet as this or quieter
 
 const $ = (s) => document.querySelector(s)
 const still = matchMedia("(prefers-reduced-motion: reduce)")
-
-/* ---------- language: English is in the page, Turkish beside it ---------- */
-let turkish = false
-const english = new Map()
-function speak(tr) {
-  turkish = tr
-  document.documentElement.lang = tr ? "tr" : "en"
-  for (const e of document.querySelectorAll("[data-tr]")) {
-    if (!english.has(e)) english.set(e, e.innerHTML)
-    e.innerHTML = tr ? e.dataset.tr : english.get(e)
-  }
-  for (const [name, attribute] of [
-    ["trLabel", "aria-label"],
-    ["trAlt", "alt"],
-    ["trSrc", "src"],
-  ])
-    for (const e of document.querySelectorAll("*"))
-      if (e.dataset[name]) {
-        e["en" + attribute] ??= e.getAttribute(attribute)
-        e.setAttribute(attribute, tr ? e.dataset[name] : e["en" + attribute])
-      }
-  const other = $("#language")
-  other.textContent = tr ? "EN" : "TR"
-  other.lang = tr ? "en" : "tr"
-  other.setAttribute("aria-label", tr ? "Read in English" : "Türkçe oku")
-  document.title = tr ? "ClipChaser: yayın linkini ver, dikey klipleri al" : "ClipChaser: drop a stream link, get vertical clips"
-  estimate()
-  language()
-  stopName()
-  cutter()
-}
-$("#language").onclick = () => {
-  speak(!turkish)
-  try {
-    localStorage.language = turkish ? "tr" : "en"
-  } catch {} // blocked storage: asked again next time
-}
-
 /* ---------- the 3D scenes: loaded after the page can already be read ---------- */
 let scenes
 function stopName() {
@@ -148,6 +112,7 @@ import("./scene.js")
   .then(async (loaded) => {
     await loaded.show(document.querySelectorAll("canvas"))
     scenes = loaded
+    left()
     language()
     stopName()
     for (const e of document.querySelectorAll("[name=look]"))
@@ -193,7 +158,7 @@ function say(where, loud) {
   turn += 1
   const e = Object.assign(document.createElement("span"), { textContent: another(all), className: loud ? "loud" : "" })
   e.style.left = `${Math.min(where * 100, 82)}%`
-  e.style.setProperty("--up", `${-1.5 - (turn % 3) * 0.9}rem`)
+  e.style.setProperty("--up", `${-1 - (turn % 3) * 0.7}rem`)
   e.style.setProperty("--turn", `${((turn % 5) - 2) * 4}deg`)
   e.onanimationend = () => e.remove()
   if (!still.matches) $(".says").append(e)
@@ -246,6 +211,16 @@ let cut = new Set()
 let at = 0 // seconds into what is left of the line
 let now = -1 // the word being said
 const box = $(".cutter")
+const MOOD = {
+  bored: ["😴 Bored", "😴 Uykusu geldi"],
+  better: ["🙂 Waking up", "🙂 Açılıyor"],
+  happy: ["🤩 Now that is a clip!", "🤩 İşte klip bu!"],
+  hurt: ["😢 We needed that word", "😢 O kelime lazımdı"],
+  shock: ["😱 Gone!", "😱 Uçtu gitti!"],
+}
+const SHOCK = 900 // milliseconds
+let mood = "bored" // the one that stays after a shock
+let calm = 0 // the timer that ends the shock
 const line = () => SAID[turkish ? "tr" : "en"][story]
 const length = () => line().reduce((sum, [, seconds], i) => sum + (cut.has(i) ? 0 : seconds), 0)
 const resting = () => scenes?.isPaused() ?? still.matches
@@ -280,13 +255,31 @@ function toggle(e, i) {
   if (!cut.delete(i)) {
     cut.add(i)
     fly(e)
-    scenes?.talk.startle()
+    if (!resting()) shock()
   }
   e.setAttribute("aria-pressed", cut.has(i))
   $(".film").children[i].classList.toggle("gone", cut.has(i))
   // go on from the word that is left after this one
   at = line().reduce((sum, [, seconds], k) => sum + (k < i && !cut.has(k) ? seconds : 0), 0)
   left()
+}
+/** The face, and the words under it that say the same. */
+function feel(next) {
+  if (scenes) scenes.talk.mood = next
+  const e = $(".mood")
+  const text = MOOD[next][+turkish]
+  if (e.textContent === text) return
+  e.textContent = text
+  e.dataset.mood = next
+  if (!still.matches) e.animate([{ scale: 0.8 }, { scale: 1.08, offset: 0.5 }, { scale: 1 }], { duration: 320, easing: "ease-out" })
+}
+function shock() {
+  clearTimeout(calm)
+  feel("shock")
+  calm = setTimeout(() => {
+    calm = 0
+    feel(mood)
+  }, SHOCK)
 }
 /** A copy of the word is thrown out of the box and falls. */
 function fly(e) {
@@ -318,7 +311,9 @@ function left() {
     (turkish ? `${n(length())} saniye` : `${n(length())} seconds`) +
     (cut.size ? (turkish ? `, ${n(before - length())} saniye kısaldı.` : `, ${n(before - length())} shorter.`) : "") +
     (clean ? (turkish ? " Tertemiz!" : " Spotless!") : "")
-  if (scenes) scenes.talk.happy = clean
+  const wrong = line().some(([, , loud], i) => cut.has(i) && loud > FILLER)
+  mood = wrong ? "hurt" : clean ? "happy" : cut.size ? "better" : "bored"
+  if (!calm) feel(mood)
   $("#undo").hidden = !cut.size
   scenes?.repaint()
 }
@@ -370,8 +365,9 @@ function estimate() {
 }
 $("#hours").oninput = estimate
 
-let kept
-try {
-  kept = localStorage.language
-} catch {}
-speak((kept ?? navigator.language).startsWith("tr"))
+start(() => {
+  estimate()
+  language()
+  stopName()
+  cutter()
+})
