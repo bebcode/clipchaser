@@ -234,6 +234,33 @@ def test_a_lost_connection_is_tried_again(tmp_path, monkeypatch, drops):
     store.close()
 
 
+def test_a_wrong_webcam_frame_is_put_right_by_the_other_clips(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    app = api.create_app(start_worker=False)
+    store, w = app.state.store, app.state.worker
+    monkeypatch.setattr(worker, "sample", lambda *a: [])
+    monkeypatch.setattr(worker, "cam_by_size", lambda grays, known: (0, 187, *known[0][2:]))
+    stream = store.add("streams", {"platform": "kick", "url": "x", "duration": 5000})
+
+    def measured(cam, **more):
+        clip = w.add_clip(stream, 1000, 1040, 1.0, [])
+        store.update("clips", clip["id"], ready=True, framed=cam is not None, cam=cam, **more)
+        if cam:
+            w._agree_on_frame(stream["id"], clip["id"], cam)
+        return clip["id"]
+
+    wrong, edited = measured((0, 286, 559, 342)), measured((0, 286, 540, 330), revision=1)
+    none, elsewhere = measured(None), measured((1400, 700, 300, 170))
+    right = (0, 187, 491, 276)
+    measured(right)
+    assert tuple(store.get("clips", wrong)["cam"]) == (0, 286, 559, 342)  # one against one
+    measured(right)
+    late = measured((0, 200, 600, 350))
+    cams = {id: tuple(store.get("clips", id)["cam"]) for id in (wrong, edited, none, elsewhere, late)}
+    assert cams == {wrong: right, none: right, late: right, edited: (0, 286, 540, 330), elsewhere: (1400, 700, 300, 170)}
+    store.close()
+
+
 def test_the_old_sound_switch_still_counts():
     assert config.Profile.model_validate({"hook_sound": False}).hook.sound == "none"
     assert config.Profile.model_validate({"hook_sound": True}).hook.sound == "whoosh"

@@ -87,6 +87,21 @@ def find_cam(path: Path, start: float = 0, end: float | None = None, known: list
     return face_box, False
 
 
+def alike(a: Box, b: Box) -> bool:
+    """The same webcam: only its height on the screen may differ."""
+    return all(abs(a[i] - b[i]) <= 6 for i in (0, 2, 3))
+
+
+def usual_frame(cams: list[Box]) -> tuple[Box, int]:
+    """The frame most clips of a stream agree on, and how many do."""
+    votes = [sum(alike(a, b) for b in cams) for a in cams]
+    return cams[votes.index(max(votes))], max(votes)
+
+
+def overlap(a: Box, b: Box) -> bool:
+    return all(a[i] < b[i] + b[i + 2] and b[i] < a[i] + a[i + 2] for i in (0, 1))
+
+
 def stable_edges(grays, x0: int = 0, y0: int = 0, x1: int = 1920, y1: int = 1080):
     """Edges that stay in place while the picture changes."""
     import cv2
@@ -200,7 +215,9 @@ def measure_cam_box(grays, guess: Box, face) -> Box | None:
             continue
         if not (le <= fl and r >= fr and t <= ft and b >= fb):
             continue  # the box must hold the face
-        if not (0.25 < ((ft + fb) / 2 - t) / h < 0.7 and 0.15 < ((fl + fr) / 2 - le) / w < 0.85):
+        if x0 + le < -5 or y0 + t < -5 or x0 + r > 1925 or y0 + b > 1085:
+            continue  # a computed side cannot be off the screen
+        if not (0.25 < ((ft + fb) / 2 - t) / h < 0.8 and 0.15 < ((fl + fr) / 2 - le) / w < 0.85):
             continue  # a webcam frames the head near the middle, not at an edge
         if sl + sr + st + sb > best_score:
             best, best_score = (max(0, x0 + le), max(0, y0 + t), w, h), sl + sr + st + sb

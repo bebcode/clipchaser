@@ -13,7 +13,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from . import config, moments, notify, sources
-from .camera import cam_by_size, find_cam, sample
+from .camera import alike, cam_by_size, find_cam, overlap, sample, usual_frame
 from .captions import HEATED
 from .footage import not_theirs
 from .media import Cancelled, Context, MediaError, codecs, duration_of, ffmpeg, from_zero, hls_input
@@ -383,18 +383,25 @@ class Worker:
             edit["game_x"] = SAMPLE_GAME_X
         self._clip(clip["id"], ready=True, emptied=False, src_start=first, src_length=length, cam=cam, framed=framed,
                    foreign=foreign, edit=edit)
-        if framed and not known:
-            self._find_frame_again(stream["id"], cam)
+        if framed and not stream.get("sample"):
+            self._agree_on_frame(stream["id"], clip["id"], cam)
         # captions are part of watching a clip; without a graphics card they take too long to make for every candidate
         if has_gpu() or stream.get("sample") or self.store.get("clips", clip["id"])["state"] == "kept":
             self.enqueue("transcribe", stream["id"], clip["id"])
 
-    def _find_frame_again(self, stream_id: str, cam: tuple) -> None:
-        """The first measured webcam frame of a stream: look for it in the clips that came without one."""
-        for clip in self.store.list("clips", stream_id):
-            if clip["ready"] and not clip.get("framed"):
+    def _agree_on_frame(self, stream_id: str, clip_id: str, cam: tuple) -> None:
+        """A webcam keeps its size. Look for the frame the stream's clips agree on in the clips that came without one,
+        and in those that measured another: the edge of the game or of a window next to it can pass for a side."""
+        clips = [c for c in self.store.list("clips", stream_id) if c["ready"]]
+        usual, votes = usual_frame([tuple(c["cam"]) for c in clips if c.get("framed")])
+        news = alike(cam, usual) and votes <= 2  # the first frame, or the second that confirms one
+        for clip in clips:
+            other = clip.get("framed") and not alike(clip["cam"], usual)
+            if (news and not clip.get("framed")) or (other and votes >= 2 and (news or clip["id"] == clip_id)):
                 src = self.folder(stream_id, clip["id"]) / "src.mp4"
-                box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [cam])
+                box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [usual])
+                if box and other and not overlap(box, clip["cam"]):
+                    continue
                 with self.store.lock:
                     now = self.store.get("clips", clip["id"])
                     if box and now and not now["revision"] and not now["output"]:  # never over the streamer's own edit

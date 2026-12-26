@@ -1,6 +1,6 @@
 import numpy as np
 
-from clipchaser.camera import cam_by_face, cam_by_size, lonely_faces, measure_cam_box, pick_cam_face
+from clipchaser.camera import cam_by_face, cam_by_size, lonely_faces, measure_cam_box, pick_cam_face, usual_frame
 
 
 def test_a_still_game_face_loses_to_a_moving_one():
@@ -26,6 +26,8 @@ def test_faint_frame_is_measured_and_noise_has_none():
         grays.append(g)
     box = measure_cam_box(grays, (41, 815, 418, 235), (204, 875, 93, 93))
     assert all(abs(a - b) <= 3 for a, b in zip(box, (0, 790, 434, 244), strict=True))
+    leaning = measure_cam_box(grays, (41, 845, 418, 235), (204, 930, 93, 93))  # the head low in the picture
+    assert all(abs(a - b) <= 3 for a, b in zip(leaning, (0, 790, 434, 244), strict=True))
     noise = [rng.integers(0, 255, (1080, 1920), dtype=np.uint8) for _ in range(7)]
     assert measure_cam_box(noise, (800, 400, 418, 235), (960, 470, 93, 93)) is None
 
@@ -48,6 +50,10 @@ def test_known_frame_is_found_at_another_height():
     assert box and abs(box[1] - 361) <= 4 and box[2:] == (491, 276)
     assert cam_by_size(pictures(), [(0, 204, 491, 276)]) is None
     assert cam_by_size(pictures(361), []) is None
+
+
+def test_the_clips_of_a_stream_agree_on_a_frame():
+    assert usual_frame([(0, 286, 559, 342), (0, 187, 491, 276), (0, 640, 490, 275)]) == ((0, 187, 491, 276), 2)
 
 
 def test_faces_are_found_from_a_folder_with_turkish_letters(tmp_path, monkeypatch):
