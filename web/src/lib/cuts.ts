@@ -2,6 +2,8 @@ import type { Edit } from "./api"
 
 type Range = [number, number]
 
+export const MOST_CUTS = 50 // EditIn in engine/clipchaser/api.py
+
 // the same rules as kept_parts and output_time in engine/clipchaser/captions.py
 export function keptParts({
   start,

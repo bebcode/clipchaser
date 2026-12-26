@@ -362,8 +362,13 @@ export function upload(
     xhr.onerror = () => reject(new ApiError("offline"))
     xhr.onabort = () => reject(new ApiError("cancelled"))
     xhr.onload = () => {
-      const data = JSON.parse(xhr.responseText || "null")
-      if (xhr.status < 300) resolve(data)
+      let data = null
+      try {
+        data = JSON.parse(xhr.responseText)
+      } catch {
+        // an error page, not an answer of the engine
+      }
+      if (xhr.status < 300 && data) resolve(data)
       else
         reject(
           new ApiError(

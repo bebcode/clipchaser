@@ -38,7 +38,7 @@ import { Player, useMuted } from "@/components/player"
 import { Presets } from "@/components/presets"
 import { Share } from "@/components/share"
 import { Stage } from "@/components/stage"
-import { TaskStatus } from "@/components/task-status"
+import { FetchAgain, TaskStatus } from "@/components/task-status"
 import { Timeline } from "@/components/timeline"
 import {
   AlertDialog,
@@ -60,7 +60,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tiles } from "@/components/ui/tiles"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
-import { Words } from "@/components/words"
+import { plain, Words } from "@/components/words"
 import {
   active,
   api,
@@ -76,7 +76,13 @@ import {
   type Profile,
   type StreamDetail,
 } from "@/lib/api"
-import { keptLength, keptParts, outputTime, pauses } from "@/lib/cuts"
+import {
+  keptLength,
+  keptParts,
+  MOST_CUTS,
+  outputTime,
+  pauses,
+} from "@/lib/cuts"
 import { precise } from "@/lib/format"
 import { errorText, t, useLocale } from "@/lib/i18n"
 import { openings } from "@/lib/openings"
@@ -123,11 +129,13 @@ function useDraft(clip: ClipDetail) {
     const now = queryClient.getQueryData<ClipDetail>([key])
     if (!now || !Object.keys(sent).length) return true
     setState("saving")
+    const json = body(now, sent)
     try {
       const saved = await api<ClipDetail>(key, {
         method: "PATCH",
-        json: body(now, sent),
-        keepalive: true,
+        json,
+        // outlives a window that is being closed; browsers allow it up to 64 KB
+        keepalive: new Blob([JSON.stringify(json)]).size < 60_000,
       })
       queryClient.setQueryData<ClipDetail>(
         [key],
@@ -157,7 +165,14 @@ function useDraft(clip: ClipDetail) {
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(save, SAVE_AFTER)
   }
-  useEffect(() => () => void save(), [save])
+  useEffect(() => {
+    const now = () => void save()
+    window.addEventListener("pagehide", now)
+    return () => {
+      window.removeEventListener("pagehide", now)
+      now()
+    }
+  }, [save])
   return {
     edit: { ...clip.edit, ...draft.edit },
     title: draft.title ?? clip.title,
@@ -194,11 +209,15 @@ export function EditorPage({ id }: { id: string }) {
         >
           <ArrowLeft /> {t("back")}
         </Link>
-        {fetching && (
-          <TaskStatus
-            task={fetching}
-            onRetry={() => api(`/clips/${id}/fetch`, { method: "POST" })}
-          />
+        {clip.emptied && !active(fetching) ? (
+          <FetchAgain id={id} />
+        ) : (
+          fetching && (
+            <TaskStatus
+              task={fetching}
+              onRetry={() => api(`/clips/${id}/fetch`, { method: "POST" })}
+            />
+          )
         )}
       </div>
     )
@@ -280,9 +299,9 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
     }
   }
 
-  const saveProfile = async (part: Partial<Profile>) => {
+  const saveProfile = async (change: Parameters<typeof saveParts>[0]) => {
     try {
-      await saveParts(() => part)
+      await saveParts(change)
       queryClient.invalidateQueries({ queryKey: [`/clips/${clip.id}`] })
       return true
     } catch (e) {
@@ -540,7 +559,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                   }}
                   onReset={() => set({ hook_style: null })}
                   onDefault={async () => {
-                    if (await saveProfile({ hook: opening })) {
+                    if (await saveProfile(() => ({ hook: opening }))) {
                       set({ hook_style: null })
                       toast.success(t("styleSaved"))
                     }
@@ -573,7 +592,9 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                     <Button
                       variant="secondary"
                       onClick={() =>
-                        api(`/clips/${clip.id}/transcribe`, { method: "POST" })
+                        api(`/clips/${clip.id}/transcribe`, {
+                          method: "POST",
+                        }).catch((e) => toast.error(errorText(e)))
                       }
                     >
                       {t("transcribe")}
@@ -603,10 +624,12 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                         }
                       }}
                       onBan={async (word) => {
-                        const banned = word.replace(/[.,!?…'"’]+$/, "")
-                        const done = await saveProfile({
-                          censor_words: [...profile.censor_words, banned],
-                        })
+                        const banned = plain(word)
+                        const done = await saveProfile((now) => ({
+                          censor_words: [
+                            ...new Set([...now.censor_words, banned]),
+                          ],
+                        }))
                         if (done) toast.success(t("banned", { w: banned }))
                       }}
                     />
@@ -652,7 +675,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                 onChange={(style) => set({ style })}
                 onReset={() => set({ style: null })}
                 onDefault={async () => {
-                  if (await saveProfile({ style })) {
+                  if (await saveProfile(() => ({ style }))) {
                     set({ style: null })
                     toast.success(t("styleSaved"))
                   }
@@ -814,7 +837,7 @@ function CutTools({
         <Button
           variant="ghost"
           title={t("cutPausesHint")}
-          disabled={left < 3 || withoutPauses.length > 50}
+          disabled={left < 3 || withoutPauses.length > MOST_CUTS}
           onClick={() => onChange({ cuts: withoutPauses })}
         >
           {t("cutPauses", { s: (duration - left).toFixed(1) })}
@@ -823,7 +846,7 @@ function CutTools({
       <Button
         variant="secondary"
         title={t("cutsHint")}
-        disabled={duration < 3 + CUT}
+        disabled={duration < 3 + CUT || cuts.length >= MOST_CUTS}
         onClick={() => {
           const from = Math.min(Math.max(now(), edit.start), edit.end - CUT)
           onChange({ cuts: [...cuts, [round(from), round(from + CUT)]] })
