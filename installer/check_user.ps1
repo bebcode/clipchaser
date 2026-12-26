@@ -1,5 +1,5 @@
-# The setup under an account without admin rights, which most people have. The account of the CI machine is an admin,
-# and Windows lets an admin through where it stops others: the folder links uv needs (os error 448). For CI.
+# The setup for most people: no admin rights and no Python. The CI machine has a Python that uv would take, and then uv makes
+# none of the folder links that the guard of Inno Setup refuses (os error 448). For CI.
 $ErrorActionPreference = 'Stop'
 $box = 'C:\Users\Public\ClipChaser check'
 New-Item $box, "$box\temp" -ItemType Directory -Force | Out-Null
@@ -17,6 +17,7 @@ set "TMP=$box\temp"
 set "USERPROFILE=C:\Users\plain"
 set "APPDATA=C:\Users\plain\AppData\Roaming"
 set "LOCALAPPDATA=C:\Users\plain\AppData\Local"
+set "UV_PYTHON_PREFERENCE=only-managed"
 whoami /groups | findstr /c:"S-1-5-32-544" && exit /b 77
 "$box\ClipChaser-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$box\app" "/LOG=$box\inno.log" %*
 exit /b %errorlevel%
@@ -31,7 +32,8 @@ $code = Install '/REDIRECTIONGUARD'
 "with the guard: $code"
 Select-String "$box\inno.log" -Pattern 'redirection|448' | ForEach-Object Line
 Get-Content "$box\app\engine\setup.log" -ErrorAction SilentlyContinue
-cmd /c dir /al /s "$box\app\.uv\python"
+Get-ChildItem "$box\app\.uv\python" -Force | Format-Table Name, LinkType, Target
+if (-not $code) { throw 'the guard stopped nothing, so this check proves nothing' }
 Remove-Item "$box\app" -Recurse -Force
 $code = Install ''
 Select-String "$box\inno.log" -Pattern 'redirection|448' | ForEach-Object Line

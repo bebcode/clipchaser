@@ -196,8 +196,8 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 - `ClipChaser-Setup.exe` ilk kurulum içindir ve 1.2.1-1.2.3 kopyaları güncellemeyi onunla yapar (`/SILENT /REOPEN=1`): bu anahtarlar kaldırılamaz.
   `installer/check_old.ps1` her sürümde gerçek 1.2.2'den geçişi dener.
 - Kurulum programında `RedirectionGuard=no` durur. Koruma açıkken uv, Python'a giden klasör bağlantısını açamıyordu (os error 448) ve kurulum
-  "Kalan parçalar inmedi" diye yarıda kalıyordu (27 Aralık 2026). CI makinesinde koruma varken de kurulum geçiyor,
-  yani CI bu hatayı göstermez: kurulum değişince gerçek bir bilgisayarda da denenir.
+  "Kalan parçalar inmedi" diye yarıda kalıyordu (27 Aralık 2026). CI bunu görmüyordu, çünkü makinesinde
+  hazır Python var ve uv kendi Python'ını indirmiyordu. `installer/check_user.ps1` Python'sız ve yönetici izni olmadan kurar.
 - Hazır güncelleme aracı (Velopack, MSIX) alınmadı: Python parçaları zaten ayrı ayrı iniyor, geçiş ise kurulu kopyaları koparırdı.
 - Sürüm numarası (kullanıcı kararı, 27 Aralık 2026): küçük işler son haneyi artırır (1.2.1), orta hane yalnızca büyük bir özellikte artar.
 - Bozuk ya da daha yeni bir sürümden kalma `profile.json` programı durdurmaz: okunamayan alan varsayılana döner, eski dosya `profile.broken.json` olur.
