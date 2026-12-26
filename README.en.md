@@ -34,7 +34,7 @@ Left: the original stream. Right: the ClipChaser output, a 1080x1920 MP4 for You
 
 <img src="docs/images/styles-en.png" width="420" alt="Ten caption styles: pop, slam, growing, soft, fill, typed, neon, boxed, panel, still">
 
-**4. Export.** The clip comes with title ideas and a description, ready to share.
+**4. Export.** The clip comes with a cover, title ideas and a description, ready to share.
 
 ## Performance
 

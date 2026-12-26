@@ -34,7 +34,7 @@ Solda orijinal yayın, sağda ClipChaser çıktısı: 1080x1920 MP4. YouTube Sho
 
 <img src="docs/images/styles-tr.png" width="420" alt="On altyazı stili: patlayan, çarpan, büyüyen, yumuşak, dolan, daktilo, neon, kutulu, zeminli, sabit">
 
-**4. Dışa aktarma.** Klip, başlık önerileri ve açıklama metniyle birlikte paylaşıma hazır.
+**4. Dışa aktarma.** Klip, kapak resmi, başlık önerileri ve açıklama metniyle birlikte paylaşıma hazır.
 
 ## Performans
 
