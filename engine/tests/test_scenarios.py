@@ -144,7 +144,7 @@ def test_the_finished_videos_of_every_stream_are_together(app, tmp_path):
     assert client.patch("/api/clips/c0", json={"shared": True}).json()["shared_at"]
     assert client.patch("/api/clips/c0", json={"title": "Ad"}).json()["shared_at"]  # anything else leaves it alone
     for n, title in enumerate(("Bir", "İki")):
-        (app.state.worker.folder(title, f"c{n}") / "clip.mp4").write_text(title)
+        (app.state.worker.folder(title, f"c{n}") / "clip.mp4").write_text(str(n))
     assert client.post("/api/videos/save").json()["saved"] == 1  # the other one is shared already
     assert [f.name for f in (tmp_path / "downloads" / "ClipChaser").rglob("*.mp4")] == ["NE OLDU.mp4"]
     assert client.patch("/api/clips/c0", json={"shared": False}).json()["shared_at"] is None
