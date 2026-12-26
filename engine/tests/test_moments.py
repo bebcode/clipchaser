@@ -65,6 +65,15 @@ def test_top_words_uses_emote_names():
     assert set(top_words(chat, 0, 10)) == {"KEKW", "oha"}
 
 
+def test_a_second_look_never_overlaps_a_clip_that_is_there():
+    counts = [1.0] * 7200
+    for at in (3000, 3020, 5000):
+        counts[at:at + 12] = [9.0] * 12
+    taken = [(2925, 2985)]  # ends before the peak, but a clip of that peak begins 25 s earlier
+    assert any(a < 2985 and 2925 < b for a, b, _ in find_moments(counts, 4))
+    assert not any(a < 2985 and 2925 < b for a, b, _ in find_moments(counts, 4, taken))
+
+
 @pytest.mark.parametrize("platform", ["kick", "twitch"])
 def test_sampled_scan_agrees_with_the_full_chat(tmp_path, monkeypatch, platform):
     rng = random.Random(3)

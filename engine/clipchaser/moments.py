@@ -65,6 +65,22 @@ def find_moments(counts: list[float], n: int, taken: list[tuple[int, int]] = ())
         return w, [w[i] / (base[i // 30] + 3 * win / WIN) for i in range(length)]
 
     windows = [window(WIN), window(LONG_WIN)]
+
+    def clip(i, kind):
+        score = windows[kind][1]
+        if kind == 0:
+            hot = 0  # how long chat stays hot after the spike
+            while i + WIN + hot < length and hot < MAX_LEN and score[i + WIN + hot] >= score[i] * 0.5:
+                hot += 1
+            start, tail = max(0, i - LEAD), WIN + hot
+        else:
+            start, tail = max(0, i - LONG_LEAD), LONG_WIN + 5
+        return start, min(length, start + min(MAX_LEN, max(MIN_LEN, i - start + tail)))
+
+    def is_free(i, kind):
+        start, end = clip(i, kind)
+        return not any(a < end and start < b for a, b in taken)
+
     # sustained scores are naturally lower, so the two rankings take turns instead of competing
     order = [sorted(range(skip, length), key=score.__getitem__, reverse=True) for _, score in windows]
     picked: list[tuple[int, int]] = []
@@ -76,25 +92,13 @@ def find_moments(counts: list[float], n: int, taken: list[tuple[int, int]] = ())
                 break
             for i in ranks[kind]:
                 if (windows[kind][0][i] >= chatters and all(abs(i - p) >= gap for p, _ in picked)
-                        and not any(a <= i <= b for a, b in taken)):
+                        and is_free(i, kind)):
                     picked.append((i, kind))
                     break
             else:
                 done[kind] = True
 
-    out = []
-    for i, kind in sorted(picked):
-        score = windows[kind][1]
-        if kind == 0:
-            hot = 0  # how long chat stays hot after the spike
-            while i + WIN + hot < length and hot < MAX_LEN and score[i + WIN + hot] >= score[i] * 0.5:
-                hot += 1
-            start, tail = max(0, i - LEAD), WIN + hot
-        else:
-            start, tail = max(0, i - LONG_LEAD), LONG_WIN + 5
-        end = min(length, start + min(MAX_LEN, max(MIN_LEN, i - start + tail)))
-        out.append((start, end, round(score[i], 2)))
-    return out
+    return [(*clip(i, kind), round(windows[kind][1][i], 2)) for i, kind in sorted(picked)]
 
 
 def find_talk(words: list[dict], n: int, language: str, taken: list[tuple[int, int]] = ()) -> list[tuple[int, int]]:
