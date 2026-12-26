@@ -18,14 +18,25 @@ set "USERPROFILE=C:\Users\plain"
 set "APPDATA=C:\Users\plain\AppData\Roaming"
 set "LOCALAPPDATA=C:\Users\plain\AppData\Local"
 whoami /groups | findstr /c:"S-1-5-32-544" && exit /b 77
-"$box\ClipChaser-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$box\app"
+"$box\ClipChaser-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$box\app" "/LOG=$box\inno.log" %*
 exit /b %errorlevel%
 "@
-$run = Start-Process "$env:SystemRoot\System32\cmd.exe" "/c `"`"$box\run.bat`"`"" -Credential ([pscredential]::new('plain', $password)) -LoadUserProfile -WorkingDirectory $box -WindowStyle Hidden -PassThru
-$run.Handle | Out-Null  # without it the exit code is lost
-if (-not $run.WaitForExit(600000)) { throw 'the setup did not end in 10 minutes' }
-if ($run.ExitCode -or -not (Test-Path "$box\app\engine\.venv\Scripts\pythonw.exe")) {
+function Install($options) {
+  $run = Start-Process "$env:SystemRoot\System32\cmd.exe" "/c `"`"$box\run.bat`" $options`"" -Credential ([pscredential]::new('plain', $password)) -LoadUserProfile -WorkingDirectory $box -WindowStyle Hidden -PassThru
+  $run.Handle | Out-Null  # without it the exit code is lost
+  if (-not $run.WaitForExit(600000)) { throw 'the setup did not end in 10 minutes' }
+  $run.ExitCode
+}
+$code = Install '/REDIRECTIONGUARD'
+"with the guard: $code"
+Select-String "$box\inno.log" -Pattern 'redirection|448' | ForEach-Object Line
+Get-Content "$box\app\engine\setup.log" -ErrorAction SilentlyContinue
+cmd /c dir /al /s "$box\app\.uv\python"
+Remove-Item "$box\app" -Recurse -Force
+$code = Install ''
+Select-String "$box\inno.log" -Pattern 'redirection|448' | ForEach-Object Line
+if ($code -or -not (Test-Path "$box\app\engine\.venv\Scripts\pythonw.exe")) {
   Get-Content "$box\app\engine\setup.log" -ErrorAction SilentlyContinue
-  throw "without admin rights the setup ended with $($run.ExitCode)"
+  throw "without admin rights the setup ended with $code"
 }
 'installed without admin rights'
