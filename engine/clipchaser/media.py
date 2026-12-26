@@ -2,6 +2,7 @@
 
 import subprocess
 import threading
+import uuid
 from collections import deque
 from collections.abc import Callable
 from functools import cache
@@ -89,6 +90,12 @@ def ffmpeg(args: list, ctx: Context, duration: float = 0, message: str = "", cwd
         raise MediaError("".join(errors).strip()[-600:] or f"ffmpeg exit {proc.returncode}")
 
 
+def part_of(path: Path) -> Path:
+    """Where a video is written until it is whole. Never the same name twice: after a crash the old ffmpeg may still be
+    writing while the task runs again. The worker deletes what is left of them when it starts."""
+    return path.with_suffix(f".{uuid.uuid4().hex[:8]}.part{path.suffix}")
+
+
 def duration_of(path: Path) -> float:
     import av
 
@@ -108,7 +115,7 @@ def from_zero(path: Path, ctx: Context) -> float:
         late = max(0, media.start_time or 0) / av.time_base
     if late < 0.1:  # up to two frames remain, from how the video is ordered
         return 0
-    moved = path.with_suffix(".zero.mp4")
+    moved = part_of(path)
     ffmpeg(["-i", path, "-map", "0", "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", moved], ctx)
     moved.replace(path)
     return late

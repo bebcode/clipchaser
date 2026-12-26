@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from clipchaser import api, config, worker
+from clipchaser.media import part_of
 
 
 @pytest.fixture
@@ -149,3 +150,13 @@ def test_the_finished_videos_of_every_stream_are_together(app, tmp_path):
     assert [f.name for f in (tmp_path / "downloads" / "ClipChaser").rglob("*.mp4")] == ["NE OLDU.mp4"]
     assert client.patch("/api/clips/c0", json={"shared": False}).json()["shared_at"] is None
     assert client.post("/api/videos/save").json()["folder"] == str(tmp_path / "downloads" / "ClipChaser")
+
+
+def test_what_a_crash_left_half_written_is_not_touched_again(app):
+    folder = app.state.worker.folder("s", "c")
+    assert part_of(folder / "clip.mp4") != part_of(folder / "clip.mp4")  # the old ffmpeg may still be writing
+    for name in ("src.mp4", "clip.mp4", part_of(folder / "clip.mp4").name, "src.part.mp4"):
+        (folder / name).write_text("x")
+    app.state.worker.start()
+    app.state.worker.close()
+    assert sorted(f.name for f in folder.iterdir()) == ["clip.mp4", "src.mp4"]

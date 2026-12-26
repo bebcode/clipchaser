@@ -23,7 +23,7 @@ from .captions import (
     style_of,
 )
 from .config import ASSETS, Profile
-from .media import Context, MediaError, duration_of, ffmpeg, has_audio
+from .media import Context, MediaError, duration_of, ffmpeg, has_audio, part_of
 
 SEEK_EARLY = 3  # seconds
 HIDE = 48  # pixels of the stream that become one point in a hidden box
@@ -158,7 +158,7 @@ def render(src: Path, out: Path, work: Path, edit: dict, profile: Profile, avata
     names = "".join(f"[m{i}]" for i in range(len(mix)))
     graph.append(f"[voice]{names}amix=inputs={len(mix) + 1}:duration=first:normalize=0,alimiter=limit=0.97[a]" if mix
                  else "[voice]anull[a]")
-    part = out.with_suffix(".part.mp4")  # a killed render must not look finished
+    part = part_of(out)  # a killed render must not look finished
     try:
         ffmpeg([*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]", "-t", total,
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", 20, "-pix_fmt", "yuv420p",
