@@ -804,10 +804,16 @@ function Trim({
         ).map(([label, value, apply]) => (
           <div key={label} className="flex h-10 items-center gap-3">
             <dt className="flex-1">{t(label)}</dt>
-            <dd className="tabular-nums">{precise(value)}</dd>
-            <Button variant="secondary" size="sm" onClick={() => apply(now())}>
-              {t("setHere")}
-            </Button>
+            <dd className="flex items-center gap-3 tabular-nums">
+              {precise(value)}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => apply(now())}
+              >
+                {t("setHere")}
+              </Button>
+            </dd>
           </div>
         ))}
         <div className="flex h-10 items-center gap-3">
