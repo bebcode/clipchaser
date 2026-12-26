@@ -18,7 +18,7 @@ from . import config, cover, moments, notify, review, sources
 from .camera import alike, cam_by_size, find_cam, overlap, sample, usual_frame
 from .captions import HEATED
 from .footage import look
-from .media import Cancelled, Context, MediaError, codecs, duration_of, ffmpeg, from_zero, hls_input
+from .media import Cancelled, Context, MediaError, codecs, duration_of, ffmpeg, from_zero, hls_input, part_of
 from .render import render
 from .speech import has_gpu, listen, load, transcribe
 from .spelling import correct
@@ -30,7 +30,6 @@ SAMPLE_GAME_X = 0.66  # beside the webcam
 PAD = 15  # seconds fetched around a moment, so it can still be made longer in the editor
 LANES = {"scan": ("scan", 1), "fetch": ("fetch", 2), "transcribe": ("heavy", 1), "check": ("heavy", 1),
          "render": ("heavy", 1)}
-PART_FILE = "src.part.mp4"  # a video that is still coming in
 ROOM = 1_000_000_000  # bytes that have to be free before a video is downloaded or made
 ADDRESS_LIFE = 1200  # stream addresses are signed and expire
 
@@ -54,6 +53,9 @@ class Worker:
 
     # ---------- queue ----------
     def start(self) -> None:
+        for left in (config.DATA / "streams").glob("*/*/*.part.mp4"):  # the app was killed while it was written
+            with contextlib.suppress(OSError):
+                left.unlink()
         for lane, size in set(LANES.values()):
             for _ in range(size):
                 threading.Thread(target=self._loop, args=(lane,), daemon=True, name=f"clipchaser-{lane}").start()
@@ -383,19 +385,20 @@ class Worker:
             return []
 
     def _fetch(self, task: dict, ctx: Context) -> None:
+        part = part_of(config.DATA / "streams" / task["stream_id"] / task["clip_id"] / "src.mp4")
         try:
-            self._bring(task, ctx)
+            self._bring(task, ctx, part)
         finally:
             with contextlib.suppress(OSError):  # left by a failure or a stop
-                (config.DATA / "streams" / task["stream_id"] / task["clip_id"] / PART_FILE).unlink(missing_ok=True)
+                part.unlink(missing_ok=True)
 
-    def _bring(self, task: dict, ctx: Context) -> None:
+    def _bring(self, task: dict, ctx: Context, part: Path) -> None:
         clip, stream = self.store.get("clips", task["clip_id"]), self.store.get("streams", task["stream_id"])
         if not clip or not stream:
             raise Cancelled
         folder = self.folder(stream["id"], clip["id"])
         first, last = max(0, clip["start"] - PAD), min(stream["duration"], clip["end"] + PAD)
-        src, part = folder / "src.mp4", folder / PART_FILE
+        src = folder / "src.mp4"
         copy = ["-c", "copy"]
         if stream["platform"] == "file":
             where, media = [], stream["file"]
