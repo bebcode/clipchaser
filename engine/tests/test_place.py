@@ -99,6 +99,7 @@ def test_a_file_that_is_still_open_does_not_stop_the_start(app, usual, tmp_path,
         windows.setattr(Path, "unlink", in_use)
         place.empty_old()
     assert (usual / "clipchaser.db").exists()
+    app.state.store.close()  # Windows does not delete it before
     place.empty_old()  # the next start
     assert not (usual / "clipchaser.db").exists()
 
