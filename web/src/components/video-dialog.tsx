@@ -116,7 +116,12 @@ type Player = React.RefObject<HTMLVideoElement | null>
 function Details({ id, player }: { id: string; player: Player }) {
   const { data: clip, error } = useQuery(get<ClipDetail>(`/clips/${id}`))
   const { data: profile } = useQuery(get<Profile>("/profile"))
-  if (error) return <ErrorNote error={error} />
+  if (error)
+    return (
+      <p className="text-destructive">
+        <ErrorNote error={error} />
+      </p>
+    )
   if (!clip || !profile) return <Skeleton className="h-64 rounded-xl" />
   return <Texts clip={clip} profile={profile} player={player} />
 }
