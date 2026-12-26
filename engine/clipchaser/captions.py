@@ -33,7 +33,8 @@ TEXT = {
 SWEARS = {
     "tr": ("hassiktir* hasiktir* assiktir* asiktir* hassıktır* hasıktır* orospu* amına* amina* ammına* ammina* amuna* amcık* amk "
            "aq sik* yarrak* yarrağ* yarak* göt götü götün göte götten götüne götünü götünden götünüz piç* oç pezevenk* kahpe* "
-           "gavat* döl dölü dölün döle ibne* avrad*").split(),
+           "gavat* akoyim* akoyum* akoyayım* götüm götümü götüme götümüz götümüze götümüzü döl dölü dölün döle ibne* "
+           "avrad*").split(),
     "en": ("fuck* motherfuck* shit* bitch* cunt* nigg* fagg* asshole* dick dicks dickhead pussy pussies").split(),
 }
 # people swear when something happens: in 8 streams this found moments that chat missed (docs/design.md)
@@ -62,9 +63,13 @@ def matcher(profile: Profile) -> Callable[[str], bool]:
     exact = {w for w in banned if w and not w.endswith("*")}
     starts = tuple(w[:-1] for w in banned if len(w) > 1 and w.endswith("*"))
     innocent = INNOCENT.get(language, ())
+    names = {fold(f.write, language) for f in profile.dictionary if not f.heard and f.write[:1].isupper()}
 
     def hit(word: str) -> bool:
         bare = fold(word.strip(".,!?…'\"’"), language)
+        # "Pich": a name of the dictionary, as long as it is written like one
+        if word.strip(".,!?…'\"’")[:1].isupper() and re.split("['’]", bare)[0] in names:
+            return False
         forms = (bare, re.sub(r"(.)\1{2,}", r"\1", bare))  # "amkkkk"
         if re.search(r"[^\W\d]\*", bare):  # Whisper masked it by itself
             return True

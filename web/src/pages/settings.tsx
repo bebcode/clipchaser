@@ -4,6 +4,7 @@ import {
   AudioLines,
   Ban,
   Bell,
+  BadgeCheck,
   BookA,
   ChevronDown,
   CircleUser,
@@ -115,6 +116,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const TOGGLES = {
+  auto: BadgeCheck,
   listen: Ear,
   watermark: Stamp,
   outro: UserPlus,
@@ -202,7 +204,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
     onError: (e) => toast.error(errorText(e)),
   })
   const toggle = (
-    key: "listen" | "watermark" | "outro" | "censor",
+    key: "auto" | "listen" | "watermark" | "outro" | "censor",
     label: Key,
     hint?: Key
   ) => (
@@ -331,6 +333,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
           <Dictionary fixes={profile.dictionary} />
         </Row>
         {toggle("listen", "listen", "listenHint")}
+        {toggle("auto", "autoKeep", "autoKeepHint")}
         <Row icon={Music} label={t("hookSound")} id="opening-sound">
           <div className="w-full">
             <OpeningSoundPicker

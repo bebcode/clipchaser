@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
-from . import __version__, captions, config, cover, fonts, models, notify, sources, speech
+from . import __version__, captions, config, cover, fonts, models, notify, review, sources, speech
 from .follow import Follower
 from .media import NO_WINDOW, Context, MediaError, duration_of
 from .render import save_sound, sound_file
@@ -194,10 +194,14 @@ def create_app(start_worker: bool = True) -> FastAPI:
             raise HTTPException(404, "not_found")
         return doc
 
+    def without_second(clip: dict) -> dict:
+        """The second hearing is only for the check."""
+        return {k: v for k, v in clip.items() if k != "second"}
+
     def clip_view(clip: dict) -> dict:
         profile = config.load_profile()
         edit = clip["edit"]
-        return {**clip, "captions": captions.captions(edit, profile),
+        return {**without_second(clip), "captions": captions.captions(edit, profile),
                 "censored": [w["start"] for w in captions.censor(edit["words"], profile, edit.get("censor"))[1]]}
 
     # ---------- system ----------
@@ -474,7 +478,8 @@ def create_app(start_worker: bool = True) -> FastAPI:
     @app.get("/api/streams/{id}")
     def get_stream(id: str):
         stream = need("streams", id)
-        return {**summary(stream), "items": sorted(store.list("clips", id), key=lambda c: c["start"]),
+        clips = sorted(store.list("clips", id), key=lambda c: c["start"])
+        return {**summary(stream), "items": [without_second(c) for c in clips],
                 "tasks": store.list("tasks", id)}
 
     @app.post("/api/streams/{id}/scan", status_code=202)
@@ -523,7 +528,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
             if "description" in patch.model_fields_set:
                 fields["description"] = patch.description
             if patch.state:
-                fields["reason"] = patch.reason
+                fields |= {"reason": patch.reason, "auto": False}  # now it is the streamer's own decision
             if patch.edit:
                 if not clip["ready"] or patch.edit.end > clip["src_length"] + 0.1:
                     raise HTTPException(422, "clip_length")
@@ -533,6 +538,9 @@ def create_app(start_worker: bool = True) -> FastAPI:
                 before = {**new_edit(0, 0), **clip["edit"], "words": [{"censor": None, **w} for w in clip["edit"]["words"]]}
                 if edit != before:
                     fields |= {"edit": edit, "revision": clip["revision"] + 1}
+                    if clip.get("problems") is not None:  # what was put right goes away
+                        stream = store.get("streams", clip["stream_id"])
+                        fields["problems"] = review.problems({**clip, **fields}, config.load_profile(), review.has_chat(stream))
             clip = store.update("clips", id, **fields)
         if patch.state == "kept" and clip["ready"] and not clip["transcribed"]:
             busy = [t for t in store.list("tasks", clip["stream_id"])

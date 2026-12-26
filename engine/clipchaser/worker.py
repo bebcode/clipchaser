@@ -1,4 +1,4 @@
-"""The task queue: scan -> fetch -> transcribe -> render, in three lanes."""
+"""The task queue: scan -> fetch -> transcribe -> check -> render, in three lanes."""
 
 import contextlib
 import json
@@ -12,10 +12,10 @@ from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
-from . import config, cover, moments, notify, sources
+from . import config, cover, moments, notify, review, sources
 from .camera import alike, cam_by_size, find_cam, overlap, sample, usual_frame
 from .captions import HEATED
-from .footage import not_theirs
+from .footage import look
 from .media import Cancelled, Context, MediaError, codecs, duration_of, ffmpeg, from_zero, hls_input
 from .render import render
 from .speech import has_gpu, listen, load, transcribe
@@ -26,7 +26,8 @@ log = logging.getLogger("clipchaser")
 SAMPLE_CAM = (36, 684, 639, 360)  # its streamer is a drawing, which face detection does not see
 SAMPLE_GAME_X = 0.66  # beside the webcam
 PAD = 15  # seconds fetched around a moment, so it can still be made longer in the editor
-LANES = {"scan": ("scan", 1), "fetch": ("fetch", 2), "transcribe": ("heavy", 1), "render": ("heavy", 1)}
+LANES = {"scan": ("scan", 1), "fetch": ("fetch", 2), "transcribe": ("heavy", 1), "check": ("heavy", 1),
+         "render": ("heavy", 1)}
 ADDRESS_LIFE = 1200  # stream addresses are signed and expire
 
 
@@ -56,6 +57,8 @@ class Worker:
             if task["state"] in ("queued", "running"):  # the app was closed in the middle
                 self.store.update("tasks", task["id"], state="queued", progress=0)
                 self.queues[LANES[task["kind"]][0]].put(task["id"])
+        for stream in self.store.list("streams"):  # clips made before there was a check
+            self._check_new(stream["id"])
 
     def close(self) -> None:
         self.closing = True  # tasks stay "running" in the store and are queued again on the next start
@@ -137,6 +140,8 @@ class Worker:
                 self.running.pop(task_id, None)
             if task["kind"] == "scan":
                 self._tell(task_id)
+            if task["kind"] in ("scan", "transcribe"):
+                self._check_new(task["stream_id"], after_scan=task["kind"] == "scan")
 
     def _tell(self, task_id: str) -> None:
         task = self.store.get("tasks", task_id)
@@ -147,6 +152,19 @@ class Worker:
             notify.scan_ended(task["state"], len(self.store.list("clips", stream["id"])), stream["title"])
         except OSError as e:  # the clips matter more than the message
             log.warning("could not notify: %s", e)
+
+    def _check_new(self, stream_id: str, after_scan: bool = False) -> None:
+        """Check the clips that have captions. During a scan it waits: the stream is still being heard."""
+        stream = self.store.get("streams", stream_id)
+        if not stream or stream.get("sample"):
+            return
+        if any(t["kind"] == "scan" and t["state"] in ("queued", "running") for t in self.store.list("tasks", stream_id)):
+            return
+        for clip in self.store.list("clips", stream_id):
+            known = clip.get("problems")
+            again = known is None or (after_scan and any(p["kind"] == "once" for p in known))
+            if again and clip["ready"] and clip["transcribed"] and clip["state"] != "rejected":
+                self.enqueue("check", stream_id, clip["id"])
 
     # ---------- files ----------
     def folder(self, stream_id: str, clip_id: str | None = None) -> Path:
@@ -379,12 +397,12 @@ class Worker:
         cam, framed = find_cam(src, start, end, known)
         ffmpeg(["-ss", (start + end) / 2, "-i", src, "-frames:v", 1, "-vf", "scale=640:-2", "-q:v", 4, folder / "poster.jpg"],
                ctx)
-        foreign = not stream.get("sample") and not_theirs(src, start, end)
+        shows = {} if stream.get("sample") else look(src, start, end, cam if framed else None)
         edit = {**new_edit(start, end), "layout": "cam" if framed else "blur", "cam": cam}
         if stream.get("sample"):
             edit["game_x"] = SAMPLE_GAME_X
         self._clip(clip["id"], ready=True, emptied=False, src_start=first, src_length=length, cam=cam, framed=framed,
-                   foreign=foreign, edit=edit)
+                   problems=None, edit=edit, **shows)
         if framed and not stream.get("sample"):
             self._agree_on_frame(stream["id"], clip["id"], cam)
         # captions are part of watching a clip; without a graphics card they take too long to make for every candidate
@@ -428,7 +446,7 @@ class Worker:
             edit = {**now["edit"], "words": words}
             if not now["revision"] and words:  # never over the streamer's own edit
                 edit["start"], edit["end"] = moments.settle(edit["start"], edit["end"], words, now["src_length"])
-            return self._clip(clip["id"], transcribed=True, edit=edit,
+            return self._clip(clip["id"], transcribed=True, edit=edit, problems=None,
                               revision=now["revision"] + bool(now["output"]))  # not an edit of the streamer
 
     def _transcribe(self, task: dict, ctx: Context) -> None:
@@ -436,6 +454,45 @@ class Worker:
         if not clip or not clip["ready"]:
             raise Cancelled
         self._words(clip, ctx)
+
+    def _check(self, task: dict, ctx: Context) -> None:
+        """Look for what is wrong with a clip. With nothing wrong it is prepared by itself, if the streamer wants that."""
+        clip, stream = self.store.get("clips", task["clip_id"]), self.store.get("streams", task["stream_id"])
+        if not clip or not stream or not clip["ready"] or not clip["transcribed"]:
+            return
+        ctx.progress(0, "check")
+        profile, folder, edit = config.load_profile(), self.folder(stream["id"]), clip["edit"]
+        shows = {} if "dark" in clip else look(folder / clip["id"] / "src.mp4", edit["start"], edit["end"],
+                                               clip["cam"] if clip["framed"] else None)
+        second = review.second_hearing(folder / "speech.jsonl", profile.language, clip["src_start"],
+                                       clip["src_start"] + clip["src_length"])
+        with self.store.lock:
+            now = self.store.get("clips", clip["id"])
+            if not now or not now["ready"] or not now["transcribed"]:
+                return
+            now = {**now, **shows, "second": second}
+            untouched = not now["revision"] and not now["output"]
+            if second and untouched:  # never over the streamer's own edit
+                now["edit"] = {**now["edit"], "words": review.bleep_missed(now["edit"]["words"], second, profile)}
+            found = review.problems(now, profile, review.has_chat(stream))
+            fine = profile.auto and untouched and now["state"] == "new" and not found
+            self._clip(clip["id"], **shows, second=second, edit=now["edit"], problems=found,
+                       **({"state": "kept", "auto": True} if fine else {}))
+        if fine:
+            self.enqueue("render", stream["id"], clip["id"])
+
+    def _faces_of_other_days(self, stream_id: str) -> list[tuple[Path, dict]]:
+        """For the covers of a stream in which the webcam was never on: the newest clips of the channel that show it."""
+        channel = (self.store.get("streams", stream_id) or {}).get("channel")
+        streams = [s for s in self.store.list("streams") if channel and s["channel"] == channel and s["id"] != stream_id]
+        for stream in sorted(streams, key=lambda s: s["started"], reverse=True):
+            if found := self._with_webcam(self.store.list("clips", stream["id"])):
+                return found
+        return []
+
+    def _with_webcam(self, clips: list[dict]) -> list[tuple[Path, dict]]:
+        return [(src, c["edit"]) for c in clips if c["ready"] and c.get("framed") and c["edit"]["cam"]
+                and (src := self.folder(c["stream_id"], c["id"]) / "src.mp4").exists()]
 
     def make_cover(self, clip_id: str, ctx: Context) -> None:
         with self.covering:  # one at a time, and the last choice wins
@@ -445,8 +502,8 @@ class Worker:
             folder = self.folder(clip["stream_id"], clip_id)
             clips = sorted(self.store.list("clips", clip["stream_id"]), key=lambda c: c["start"])
             turn = sum(c["start"] < clip["start"] and c["state"] != "rejected" for c in clips)
-            others = tuple((src, c["edit"]) for c in clips if c["id"] != clip_id and c["ready"] and c.get("framed")
-                           and c["edit"]["cam"] and (src := self.folder(c["stream_id"], c["id"]) / "src.mp4").exists())
+            others = tuple(self._with_webcam([c for c in clips if c["id"] != clip_id])
+                           or (() if clip["edit"]["cam"] else self._faces_of_other_days(clip["stream_id"])))
             cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx, turn, others)
             self._clip(clip_id, cover_at=time.time(), cover_revision=clip["revision"])
 

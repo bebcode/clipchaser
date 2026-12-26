@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import {
+  BadgeCheck,
   Copyright,
   Download,
   Heart,
@@ -8,6 +9,7 @@ import {
   Mic,
   Scissors,
   SlidersHorizontal,
+  TriangleAlert,
   X,
 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
@@ -33,6 +35,7 @@ import {
 } from "@/lib/api"
 import { clock } from "@/lib/format"
 import { errorText, t } from "@/lib/i18n"
+import { problemTexts } from "@/lib/problems"
 import { maybeRights } from "@/lib/rights"
 import { cn } from "@/lib/utils"
 
@@ -113,8 +116,27 @@ function Reasons({
   clip: Clip
   rights: ReturnType<typeof maybeRights>
 }) {
+  const problems = problemTexts(clip)
   return (
     <>
+      {problems.length > 0 && (
+        <span className="mr-2 text-foreground" title={problems.join("\n")}>
+          <TriangleAlert
+            aria-hidden
+            className="mr-1 inline size-3.5 align-[-2px]"
+          />
+          {problems.join(" · ")}
+        </span>
+      )}
+      {clip.auto && clip.state === "kept" && (
+        <span className="mr-2 text-foreground">
+          <BadgeCheck
+            aria-hidden
+            className="mr-1 inline size-3.5 align-[-2px]"
+          />
+          {t("autoKept")}
+        </span>
+      )}
       {rights && (
         <span className="mr-2 text-foreground" title={t(`rights_${rights}`)}>
           <Copyright
@@ -305,7 +327,7 @@ export function ClipReview({
             <h2 className="truncate text-lg font-semibold tabular-nums">
               {current.title || clock(current.start)}
             </h2>
-            <p className="truncate text-sm text-muted-foreground tabular-nums">
+            <p className="line-clamp-2 text-sm text-muted-foreground tabular-nums">
               <Reasons clip={current} rights={maybeRights(current, all)} />
             </p>
           </div>
