@@ -66,6 +66,8 @@ jobs:
           python -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1], 'a').write('dist/update.exe', 'ClipChaser/update.exe')" $zip
           if ($LASTEXITCODE) { exit 1 }
           Get-Item dist/*.exe, $zip | Select-Object Name, Length
+      - name: Install without admin rights
+        run: installer/check_user.ps1
       - name: Install, start, make clips, remove
         run: installer/check.ps1
       - name: Update an older version

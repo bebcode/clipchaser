@@ -1,0 +1,31 @@
+# The setup under an account without admin rights, which most people have. The account of the CI machine is an admin,
+# and Windows lets an admin through where it stops others: the folder links uv needs (os error 448). For CI.
+$ErrorActionPreference = 'Stop'
+$box = 'C:\Users\Public\ClipChaser check'
+New-Item $box, "$box\temp" -ItemType Directory -Force | Out-Null
+icacls $box /grant '*S-1-5-32-545:(OI)(CI)F' | Out-Null
+Copy-Item dist/ClipChaser-Setup.exe $box
+
+$password = ConvertTo-SecureString "Cc1!$([guid]::NewGuid())" -AsPlainText -Force
+New-LocalUser plain -Password $password | Out-Null
+Add-LocalGroupMember -SID 'S-1-5-32-545' -Member plain
+# the new process gets the variables of this one, which point into the folders of the admin
+Set-Content "$box\run.bat" -Encoding ascii -Value @"
+@echo off
+set "TEMP=$box\temp"
+set "TMP=$box\temp"
+set "USERPROFILE=C:\Users\plain"
+set "APPDATA=C:\Users\plain\AppData\Roaming"
+set "LOCALAPPDATA=C:\Users\plain\AppData\Local"
+whoami /groups | findstr /c:"S-1-5-32-544" && exit /b 77
+"$box\ClipChaser-Setup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$box\app"
+exit /b %errorlevel%
+"@
+$run = Start-Process "$env:SystemRoot\System32\cmd.exe" "/c `"`"$box\run.bat`"`"" -Credential ([pscredential]::new('plain', $password)) -LoadUserProfile -WorkingDirectory $box -WindowStyle Hidden -PassThru
+$run.Handle | Out-Null  # without it the exit code is lost
+if (-not $run.WaitForExit(600000)) { throw 'the setup did not end in 10 minutes' }
+if ($run.ExitCode -or -not (Test-Path "$box\app\engine\.venv\Scripts\pythonw.exe")) {
+  Get-Content "$box\app\engine\setup.log" -ErrorAction SilentlyContinue
+  throw "without admin rights the setup ended with $($run.ExitCode)"
+}
+'installed without admin rights'
