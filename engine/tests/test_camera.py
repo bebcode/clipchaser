@@ -66,3 +66,15 @@ def test_faces_are_found_from_a_folder_with_turkish_letters(tmp_path, monkeypatc
     shutil.copytree(cv2.data.haarcascades, folder)
     monkeypatch.setattr(cv2.data, "haarcascades", f"{folder}/")
     assert cam_by_face([np.zeros((1080, 1920), np.uint8)]) == (None, False)
+
+
+def test_a_frame_in_the_corner_ends_with_the_picture():
+    rng = np.random.default_rng(0)
+    grays = []
+    for _ in range(7):
+        g = rng.integers(0, 255, (1080, 1920), dtype=np.uint8)
+        g[838:1080, 1494:1920] = 30
+        g[838:1080, 1488:1494] = g[832:838, 1488:1920] = 45
+        grays.append(g)
+    x, y, w, h = measure_cam_box(grays, (1450, 850, 340, 191), (1640, 910, 93, 93))
+    assert x + w <= 1920 and y + h <= 1080 and w > 400
