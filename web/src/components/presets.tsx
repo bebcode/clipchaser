@@ -3,6 +3,7 @@ import { Check, Plus, X } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -12,7 +13,7 @@ import {
   type Preset,
 } from "@/lib/api"
 import { fontOf } from "@/lib/fonts"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 import { nudge } from "@/lib/nudge"
 import { inkOn } from "@/lib/stage"
 import { cn } from "@/lib/utils"
@@ -38,7 +39,7 @@ export function Presets({
   const save = useMutation({
     mutationFn: (change: (now: Preset[]) => Preset[]) =>
       saveProfile((now) => ({ presets: change(now.presets) })),
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const add = () => {
     const wanted = name?.trim()

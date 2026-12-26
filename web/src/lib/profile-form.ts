@@ -1,9 +1,8 @@
 import { useMutation } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { queryClient, saveProfile, type Profile } from "@/lib/api"
-import { errorText } from "@/lib/i18n"
 
 /** Puts a saved profile in place, and what depends on it: captions follow the language and the censor list. */
 export function putProfile(saved: Profile) {
@@ -32,7 +31,7 @@ export function useProfileForm(profile: Profile | undefined) {
     },
     scope: { id: "profile" }, // one after the other
     onSuccess: putProfile,
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const { mutate } = save
   const set = <K extends keyof Profile>(key: K, value: Profile[K]) => {

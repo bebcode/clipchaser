@@ -1,9 +1,10 @@
 import { RotateCw, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
+import { ErrorNote } from "@/components/error-note"
 import { Button } from "@/components/ui/button"
 import { active, api, type Task } from "@/lib/api"
-import { errorText, t, type Key } from "@/lib/i18n"
+import { t, type Key } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 /** Minutes left, from how fast the bar has moved since this page started watching. */
@@ -38,15 +39,17 @@ export function TaskStatus({
   const running = active(task)
   const stage = `stage_${task.message}` as Key
   const text =
-    task.state === "failed"
-      ? errorText(task.error)
-      : task.state === "cancelled"
-        ? t(task.kind === "scan" ? "scanCancelled" : "taskCancelled")
-        : task.state === "queued"
-          ? t("queued")
-          : task.message
-            ? t(stage)
-            : t("working")
+    task.state === "failed" ? (
+      <ErrorNote error={task.error} />
+    ) : task.state === "cancelled" ? (
+      t(task.kind === "scan" ? "scanCancelled" : "taskCancelled")
+    ) : task.state === "queued" ? (
+      t("queued")
+    ) : task.message ? (
+      t(stage)
+    ) : (
+      t("working")
+    )
   return (
     <div className={cn("space-y-2 text-sm", className)} role="status">
       <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">

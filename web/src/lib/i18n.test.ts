@@ -25,9 +25,3 @@ test("both languages have a text with the same blanks for every key", () => {
     expect(holes(turkish), key).toEqual(holes(english))
   }
 })
-
-test("an engine error is shown in words, an unknown one as it came", () => {
-  i18n.setLocale("en")
-  expect(i18n.errorText(new Error("bad_font"))).toMatch(/font/)
-  expect(i18n.errorText(new Error("odd"))).toBe("odd")
-})

@@ -24,6 +24,7 @@ import {
 import { useRef, type ReactNode } from "react"
 import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Group, Row, Scale } from "@/components/caption-style"
 import { FontPicker } from "@/components/font-picker"
 import { Button } from "@/components/ui/button"
@@ -37,7 +38,7 @@ import {
   type OpeningSound,
   type Profile,
 } from "@/lib/api"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 import { playSound } from "@/lib/sounds"
 import { fontOf } from "@/lib/fonts"
 import { inkOn } from "@/lib/stage"
@@ -93,7 +94,7 @@ export function OpeningSoundPicker({
       )
       choose(own_sound ? "own" : "whoosh", own_sound)
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const options: {
     value: OpeningSound | "upload"

@@ -3,6 +3,7 @@ import { ArrowRight, FileVideo, LoaderCircle } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useLocation } from "wouter"
 
+import { ErrorNote } from "@/components/error-note"
 import { ChannelVideos } from "@/components/channel-videos"
 import { SampleButton } from "@/components/sample-button"
 import { Appear } from "@/components/ui/appear"
@@ -16,7 +17,7 @@ import {
   type ChannelVideo,
   type Stream,
 } from "@/lib/api"
-import { errorText, t, useLocale } from "@/lib/i18n"
+import { t, useLocale } from "@/lib/i18n"
 import { shake } from "@/lib/nudge"
 
 const CHANNEL =
@@ -121,7 +122,7 @@ export function Home() {
       <p id="link-help" className="mt-4 text-center text-sm text-balance">
         {missing || failed ? (
           <span role="alert" className="block rise text-destructive">
-            {failed ? errorText(failed) : t("linkMissing")}
+            {failed ? <ErrorNote error={failed} /> : t("linkMissing")}
           </span>
         ) : (
           <span className="text-muted-foreground">{t("linkHint")}</span>

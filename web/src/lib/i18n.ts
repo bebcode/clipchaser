@@ -161,7 +161,6 @@ const tr = {
   modelUse: "Kullan",
   modelChosen: "Model değişti. Yeni altyazılar bununla çıkar.",
   modelDownloading: "Model indiriliyor",
-  modelFailed: "İndirilemedi. Yeniden denersen kaldığı yerden sürer.",
   modelRemoveTitle: "{name} silinsin mi?",
   modelRemoveText:
     "{size} yer açılır. Bu modeli kullanan başka programlar varsa onlar da yeniden indirmek zorunda kalır.",
@@ -228,7 +227,7 @@ const tr = {
   coverMomentAuto: "Sahneyi sen seç",
   coverDownload: "Kapağı indir",
   err_no_face: "Yüz bulunamadı. Kameraya baktığın bir fotoğraf seç.",
-  err_cover: "Klipten resim alınamadı.",
+  err_cover: "Klipten resim alınamadı. Başka bir an seç.",
   share: "Paylaş",
   shareTitle: "Başlık",
   description: "Açıklama",
@@ -344,7 +343,7 @@ const tr = {
   heard: "Konuşmadan bulundu",
   err_bad_font: "Bu dosya font olarak açılamadı. TTF ya da OTF seç.",
   err_model_in_use: "Bu model kullanılıyor. Önce başka bir model seç.",
-  err_bad_sound: "Bu dosya ses olarak açılamadı.",
+  err_bad_sound: "Bu dosya ses olarak açılamadı. MP3 ya da WAV seç.",
   watermark: "Kanal adını videoya yaz",
   outro: "Kapanış kartı",
   outroHint: "Sona 2,7 saniyelik abone ol kartı ekler.",
@@ -360,12 +359,12 @@ const tr = {
   downloaderHint: "Kick ya da Twitch linkleri açılmazsa güncelle.",
   update: "Güncelle",
   updated: "Güncellendi. Etkili olması için ClipChaser'ı yeniden başlat.",
-  newVersion: "Yeni sürüm hazır: {v}",
+  newVersion: "Yeni sürüm çıktı: {v}",
   whatsNew: "Neler değişti?",
   install: "Şimdi güncelle",
   getIt: "İndir",
-  installing: "İniyor, {p}",
-  reopens: "ClipChaser kapanıp yeni sürümle kendiliğinden açılacak.",
+  installing: "Hazırlanıyor, {p}",
+  reopens: "Bitince ClipChaser kapanır ve birkaç saniyede yeni sürümle açılır.",
   programVersion: "ClipChaser sürümü",
   newest: "Güncel",
   lookNew: "Kontrol et",
@@ -393,12 +392,12 @@ const tr = {
   placeMoving: "Taşınıyor, {p}. ClipChaser'ı kapatma.",
   placeReopens: "ClipChaser kendini yeniden başlatıyor…",
   placeDone: "Yayınların yeni yerinde",
-  problem: "Bir sorun mu var?",
+  problem: "Sorun ya da öneri",
   problemHint: "Ne olduğunu yaz, gerisini ClipChaser hazırlasın.",
   report: "Sorun bildir",
   reportText:
     "Rapor {a} adresine senin e-posta programınla gider. Kendiliğinden hiçbir şey gönderilmez.",
-  reportWhat: "Ne oldu?",
+  reportWhat: "Ne oldu ya da ne istersin?",
   reportDetails: "Rapora eklenecek bilgiler (adın ve linkler çıkarıldı)",
   reportCopy: "Kopyala",
   reportMail: "E-posta yaz",
@@ -465,9 +464,10 @@ const tr = {
     "ClipChaser kapanmış. Yeniden aç, bu sayfa kendiliğinden bağlanır.",
   loadFailed: "Yüklenemedi.",
   notFoundPage: "Böyle bir sayfa yok.",
-  err_offline: "ClipChaser motoruna ulaşılamıyor.",
-  err_invalid: "Girilen değerlerden biri geçersiz.",
-  err_not_found: "Bulunamadı. Linki kontrol et.",
+  err_offline: "ClipChaser kapanmış ya da cevap vermiyor. Kapatıp yeniden aç.",
+  err_invalid:
+    "Girilen değerlerden biri kabul edilmedi. Kontrol edip yeniden dene.",
+  err_not_found: "Yayın bulunamadı. Linki kontrol et.",
   err_unreachable: "Siteye ulaşılamadı. Biraz bekleyip yeniden dene.",
   err_refused: "Site isteği reddetti. Biraz bekleyip yeniden dene.",
   err_expired: "Yayın bulunamadı. Silinmiş ya da süresi dolmuş olabilir.",
@@ -475,7 +475,7 @@ const tr = {
     "Bu bir Kick ya da Twitch linki değil. YouTube desteği yakında.",
   err_bad_channel:
     "Bu bir Kick ya da Twitch linki değil. YouTube desteği yakında.",
-  err_channel_not_found: "Kanal bulunamadı.",
+  err_channel_not_found: "Kanal bulunamadı. Adını kontrol et.",
   err_subscribers_only: "Bu yayın yalnızca abonelere açık.",
   err_no_address:
     "Video adresi alınamadı. Ayarlar'dan video indiriciyi güncelleyip yeniden dene.",
@@ -483,19 +483,66 @@ const tr = {
   err_chat_unavailable: "Sohbet kaydı okunamadı. Biraz bekleyip yeniden dene.",
   err_unreadable: "Video okunamadı. Dosya bozuk olabilir.",
   err_connection:
-    "Klip indirilemedi. İnternet bağlantını kontrol edip yeniden dene.",
+    "Klip üç denemede de indirilemedi. İnternet bağlantını kontrol edip yeniden dene. Yayın silindiyse klip artık indirilemez.",
   err_no_model:
-    "Konuşma modeli indirilemedi. İnterneti ve boş alanı kontrol et.",
+    "Konuşma modeli indirilemedi. İnternet bağlantını kontrol edip yeniden dene.",
   err_no_audio: "Dosyada ses yok; anlar sesten bulunuyor.",
   err_bad_file: "Bu dosya türü desteklenmiyor. MP4, MKV, MOV ya da WebM seç.",
   err_bad_image: "Resim okunamadı. PNG ya da JPG seç.",
   err_too_large: "Dosya 8 MB'tan küçük olmalı.",
   err_disk_full: "Yeterli boş alan yok. Biraz yer açıp yeniden dene.",
   err_clip_length: "Klip 3 ile 180 saniye arasında olmalı.",
-  err_not_ready: "Kesit henüz indirilmedi.",
-  err_update_failed: "Güncellenemedi. İnternet bağlantını kontrol et.",
-  err_busy: "Güncelleme zaten sürüyor.",
+  err_not_ready: "Kesit henüz indirilmedi. İnmesini bekle.",
+  err_busy: "Bu iş zaten sürüyor. Bitmesini bekle.",
   err_update_waits: "Süren bir iş var. Bitince yeniden dene.",
+  err_gone: "Bu kayıt artık yok, silinmiş olabilir. Yayınlar sayfasına dön.",
+  err_video_failed: "Video işlenemedi. Yeniden dene. Yine olursa bize bildir.",
+  err_model_failed:
+    "Model indirilemedi. İnternet bağlantını kontrol edip yeniden dene, kaldığı yerden sürer.",
+  err_forbidden:
+    "Bu istek ClipChaser'ın kendi penceresinden gelmedi ve reddedildi. ClipChaser'ı kısayolundan aç.",
+  err_unexpected:
+    "Beklenmeyen bir hata oldu. Yeniden dene. Yine olursa bize bildir, nedenine bakalım.",
+  err_page_failed:
+    "Bu sayfa açılırken bir hata oldu. Klipler ve ayarlar yerinde duruyor.",
+  err_setup_connection:
+    "Kurulumun kalan parçaları indirilemedi. İnternet bağlantını kontrol edip yeniden dene.",
+  err_setup_disk:
+    "Kurulum için diskte yer kalmadı. Biraz yer açıp yeniden dene.",
+  err_setup_locked:
+    "Windows bir dosyanın yazılmasına izin vermedi. Dosyayı antivirüs kullanıyor olabilir. Biraz bekleyip yeniden dene.",
+  err_setup_unknown:
+    "Kurulum bilinmeyen bir nedenle tamamlanamadı. Yeniden dene. Yine olursa bize bildir.",
+  err_setup_gpu:
+    "NVIDIA kartının parçaları inmedi. ClipChaser çalışır ama yavaş kalır.",
+  err_update_download:
+    "Yeni sürüm indirilemedi. İnternet bağlantını kontrol edip yeniden dene. Şimdiki sürüm çalışmaya devam ediyor.",
+  err_update_file:
+    "İnen dosya yayınladığımızla aynı değil, bu yüzden kurulmadı. Yeniden dene.",
+  err_update_trial:
+    "Yeni sürüm bu bilgisayarda çalışmadı, bu yüzden kurulmadı. Şimdiki sürüm çalışmaya devam ediyor.",
+  err_update_install:
+    "Yeni sürümün kurulumu yarıda kaldı. Klipler yerinde duruyor. Ayarlar > Uygulama'dan yeniden dene.",
+  err_update_unknown:
+    "Güncelleme bilinmeyen bir nedenle yapılamadı. Şimdiki sürüm çalışmaya devam ediyor. Yine olursa bize bildir.",
+  err_downloader_failed:
+    "Video indirici güncellenemedi. İnternet bağlantını kontrol edip yeniden dene.",
+  updateReady: "{v} hazır. ClipChaser'ı kapatınca kurulur.",
+  updatedTo: "ClipChaser {v} sürümüne güncellendi",
+  notNow: "Sonra",
+  restartNow: "Yeniden başlat",
+  autoUpdate: "Kendiliğinden güncelle",
+  autoUpdateHint:
+    "Yeni sürüm arka planda iner, ClipChaser'ı kapatınca kurulur.",
+  fetching: "{v} hazırlanıyor",
+  partsMissing: "Yeniden dene",
+  partsFixing: "İniyor…",
+  partsFixed:
+    "Eksik parçalar indi. Etkili olması için ClipChaser'ı yeniden başlat.",
+  reload: "Sayfayı yenile",
+  reportSubject: "ClipChaser sorun bildirimi",
+  reportNone:
+    "Teknik bilgi alınamadı, çünkü ClipChaser cevap vermiyor. Yazdığın ve hata kodu yine gider.",
 }
 
 export type Key = keyof typeof tr
@@ -662,7 +709,6 @@ const en: Record<Key, string> = {
   modelUse: "Use",
   modelChosen: "Model changed. New captions are made with it.",
   modelDownloading: "Downloading the model",
-  modelFailed: "Download failed. Trying again continues where it stopped.",
   modelRemoveTitle: "Delete {name}?",
   modelRemoveText:
     "This frees {size}. Other programs that use this model will have to download it again.",
@@ -729,7 +775,7 @@ const en: Record<Key, string> = {
   coverMomentAuto: "Choose the scene for me",
   coverDownload: "Download cover",
   err_no_face: "No face found. Choose a photo where you look at the camera.",
-  err_cover: "Could not read a picture from the clip.",
+  err_cover: "No picture could be taken from the clip. Choose another moment.",
   share: "Share",
   shareTitle: "Title",
   description: "Description",
@@ -848,7 +894,8 @@ const en: Record<Key, string> = {
   heard: "Found in the speech",
   err_bad_font: "This file could not be opened as a font. Choose TTF or OTF.",
   err_model_in_use: "This model is in use. Choose another one first.",
-  err_bad_sound: "This file could not be opened as a sound.",
+  err_bad_sound:
+    "This file could not be opened as a sound. Choose an MP3 or WAV.",
   watermark: "Show the channel name on the video",
   outro: "End card",
   outroHint: "Adds a 2.7 second subscribe card at the end.",
@@ -864,12 +911,13 @@ const en: Record<Key, string> = {
   downloaderHint: "Update it when Kick or Twitch links stop working.",
   update: "Update",
   updated: "Updated. Restart ClipChaser to use it.",
-  newVersion: "A new version is ready: {v}",
+  newVersion: "A new version is out: {v}",
   whatsNew: "What changed?",
   install: "Update now",
   getIt: "Download",
-  installing: "Downloading, {p}",
-  reopens: "ClipChaser closes and opens again with the new version by itself.",
+  installing: "Preparing, {p}",
+  reopens:
+    "Then ClipChaser closes and opens again with the new version in a few seconds.",
   programVersion: "ClipChaser version",
   newest: "Up to date",
   lookNew: "Check",
@@ -897,12 +945,12 @@ const en: Record<Key, string> = {
   placeMoving: "Moving, {p}. Do not close ClipChaser.",
   placeReopens: "ClipChaser is starting itself again…",
   placeDone: "Your streams are in their new place",
-  problem: "Something wrong?",
+  problem: "A problem or an idea",
   problemHint: "Say what happened, ClipChaser prepares the rest.",
   report: "Report a problem",
   reportText:
     "The report goes to {a} from your own mail program. Nothing is sent by itself.",
-  reportWhat: "What happened?",
+  reportWhat: "What happened, or what would you like?",
   reportDetails: "Added to the report (without your name and links)",
   reportCopy: "Copy",
   reportMail: "Write the email",
@@ -971,15 +1019,16 @@ const en: Record<Key, string> = {
     "ClipChaser is closed. Open it again and this page connects by itself.",
   loadFailed: "Could not load.",
   notFoundPage: "This page does not exist.",
-  err_offline: "Cannot reach the ClipChaser engine.",
-  err_invalid: "One of the values is not valid.",
-  err_not_found: "Not found. Check the link.",
+  err_offline:
+    "ClipChaser has ended or does not answer. Close it and open it again.",
+  err_invalid: "One of the values was not accepted. Check it and try again.",
+  err_not_found: "The stream was not found. Check the link.",
   err_unreachable: "Could not reach the site. Wait a little and try again.",
   err_refused: "The site refused the request. Wait a little and try again.",
   err_expired: "Stream not found. It may be deleted or expired.",
   err_bad_link: "This is not a Kick or Twitch link. YouTube is coming soon.",
   err_bad_channel: "This is not a Kick or Twitch link. YouTube is coming soon.",
-  err_channel_not_found: "Channel not found.",
+  err_channel_not_found: "The channel was not found. Check its name.",
   err_subscribers_only: "This stream is for subscribers only.",
   err_no_address:
     "Could not get the video address. Update the video downloader in Settings and try again.",
@@ -989,9 +1038,9 @@ const en: Record<Key, string> = {
     "Could not read the chat log. Wait a little and try again.",
   err_unreadable: "Could not read the video. The file may be damaged.",
   err_connection:
-    "Could not download the clip. Check your connection and try again.",
+    "The clip could not be downloaded in three tries. Check your internet connection and try again. If the stream was deleted, the clip is gone too.",
   err_no_model:
-    "Could not download the speech model. Check your connection and free space.",
+    "The speech model could not be downloaded. Check your internet connection and try again.",
   err_no_audio: "The file has no audio, which is how moments are found.",
   err_bad_file:
     "This file type is not supported. Choose MP4, MKV, MOV or WebM.",
@@ -1000,10 +1049,58 @@ const en: Record<Key, string> = {
   err_disk_full:
     "There is not enough free space. Make some room and try again.",
   err_clip_length: "A clip must be between 3 and 180 seconds.",
-  err_not_ready: "The cut is not downloaded yet.",
-  err_update_failed: "Could not update. Check your internet connection.",
-  err_busy: "An update is already running.",
+  err_not_ready: "The cut is not downloaded yet. Wait until it is.",
+  err_busy: "This is already running. Wait until it is done.",
   err_update_waits: "Something is still running. Try again when it is done.",
+  err_gone:
+    "This is no longer here, it may have been deleted. Go back to your streams.",
+  err_video_failed:
+    "The video could not be processed. Try again. If it happens again, tell us.",
+  err_model_failed:
+    "The model could not be downloaded. Check your internet connection and try again, it continues where it stopped.",
+  err_forbidden:
+    "This request did not come from ClipChaser's own window and was refused. Open ClipChaser with its shortcut.",
+  err_unexpected:
+    "Something unexpected went wrong. Try again. If it happens again, tell us and we will look into it.",
+  err_page_failed:
+    "This page ran into an error. Your clips and settings are safe.",
+  err_setup_connection:
+    "The rest of the setup could not be downloaded. Check your internet connection and try again.",
+  err_setup_disk:
+    "The disk has no room left for the setup. Free some space and try again.",
+  err_setup_locked:
+    "Windows did not let a file be written. The antivirus may be using it. Wait a moment and try again.",
+  err_setup_unknown:
+    "The setup did not finish for an unknown reason. Try again. If it happens again, tell us.",
+  err_setup_gpu:
+    "The files for your NVIDIA card are missing. ClipChaser works, but slowly.",
+  err_update_download:
+    "The new version could not be downloaded. Check your internet connection and try again. The version you have still works.",
+  err_update_file:
+    "The downloaded file is not the one we released, so it was not installed. Try again.",
+  err_update_trial:
+    "The new version did not run on this computer, so it was not installed. The version you have still works.",
+  err_update_install:
+    "The new version was not installed completely. Your clips are safe. Try again in Settings > App.",
+  err_update_unknown:
+    "The update failed for an unknown reason. The version you have still works. If it happens again, tell us.",
+  err_downloader_failed:
+    "The video downloader could not be updated. Check your internet connection and try again.",
+  updateReady: "{v} is ready. It is installed when you close ClipChaser.",
+  updatedTo: "ClipChaser is now version {v}",
+  notNow: "Later",
+  restartNow: "Restart now",
+  autoUpdate: "Update by itself",
+  autoUpdateHint:
+    "New versions are fetched in the background and installed when you close ClipChaser.",
+  fetching: "Preparing {v}",
+  partsMissing: "Try again",
+  partsFixing: "Downloading…",
+  partsFixed: "The missing files are here. Restart ClipChaser to use them.",
+  reload: "Reload the page",
+  reportSubject: "ClipChaser report",
+  reportNone:
+    "No technical details, because ClipChaser does not answer. Your text and the error code are still sent.",
 }
 
 export type Locale = "tr" | "en"
@@ -1027,11 +1124,8 @@ export function t(key: Key, values?: Record<string, string | number>) {
   return values ? text.replace(/\{(\w+)\}/g, (_, k) => String(values[k])) : text
 }
 
-/** Engine errors are codes; anything unknown is shown as it came. */
-export function errorText(error: unknown) {
-  const code = error instanceof Error ? error.message : String(error)
-  return `err_${code}` in tr ? t(`err_${code}` as Key) : code
-}
+/** Errors are codes, their texts stand here (errors.ts). */
+export const errorKey = (name: string) => `err_${name}`
 
 /** Re-renders the component when the panel language changes. */
 export function useLocale() {

@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Appear } from "@/components/ui/appear"
 import { Button } from "@/components/ui/button"
 import { api, get, queryClient, type Health, type Profile } from "@/lib/api"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 
 export const switchStartup = async (on: boolean) => {
   await api("/startup", { method: "PUT", json: { on } })
@@ -21,7 +21,7 @@ export const switchStartup = async (on: boolean) => {
 export const useStartup = () =>
   useMutation({
     mutationFn: switchStartup,
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
 
 /** Asked once. New users are asked in the welcome window, this is for everyone who was there before. */

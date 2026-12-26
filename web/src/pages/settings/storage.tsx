@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Link } from "wouter"
 
+import { toastError } from "@/components/error-note"
 import { PlaceButton } from "@/components/place"
 import { Card, Row } from "@/components/row"
 import {
@@ -19,7 +20,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { api, get, queryClient, type Health, type Storage } from "@/lib/api"
 import { gigabytes, size } from "@/lib/format"
-import { errorText, t, useLocale } from "@/lib/i18n"
+import { t, useLocale } from "@/lib/i18n"
 
 /** Where everything is, how much of it there is, and what leaves this computer. */
 export function StorageSettings() {
@@ -27,7 +28,7 @@ export function StorageSettings() {
   const { data } = useQuery(get<Health>("/health"))
   const folder = useMutation({
     mutationFn: () => api("/folder", { method: "POST" }),
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   return (
     <>
@@ -65,7 +66,7 @@ function StorageUse() {
       queryClient.invalidateQueries()
       toast.success(t("emptyDone"))
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   if (!data?.streams.length) return null
   return (

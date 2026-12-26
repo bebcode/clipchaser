@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
 import { Captions, Monitor, Smartphone } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react"
-import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Player, useMuted } from "@/components/player"
 import { Stage } from "@/components/stage"
 import { Button } from "@/components/ui/button"
 import { api, get, type Clip, type ClipDetail, type Profile } from "@/lib/api"
 import { keptParts } from "@/lib/cuts"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 /** Plays one moment, and only that moment, out of the longer cut on disk: as the finished video, or as it was streamed. */
@@ -111,7 +111,7 @@ export function ClipPlayer({
             variant="secondary"
             onClick={() =>
               api(`/clips/${clip.id}/transcribe`, { method: "POST" }).catch(
-                (e) => toast.error(errorText(e))
+                (e) => toastError(e)
               )
             }
           >

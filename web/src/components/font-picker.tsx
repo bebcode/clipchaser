@@ -1,13 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Trash2, Upload } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Button } from "@/components/ui/button"
 import { Tiles } from "@/components/ui/tiles"
 import { api, get, queryClient, type Font } from "@/lib/api"
 import { fontOf, loadFonts } from "@/lib/fonts"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 
 const refresh = () => queryClient.invalidateQueries({ queryKey: ["/fonts"] })
 
@@ -32,7 +32,7 @@ export function FontPicker({
       await refresh()
       onChange(id)
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const remove = useMutation({
     mutationFn: (id: string) => api(`/fonts/${id}`, { method: "DELETE" }),
@@ -40,7 +40,7 @@ export function FontPicker({
       onChange("black")
       await refresh()
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const chosen = fonts.find((f) => f.id === value)
   return (

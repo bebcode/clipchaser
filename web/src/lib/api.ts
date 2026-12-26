@@ -252,6 +252,7 @@ export type Profile = {
   censor_builtin: Record<string, string[]>
   clip_count: number | null
   agreed: boolean
+  auto_update: boolean
   startup_asked: boolean
   /** the language of the notifications; empty: none */
   notify: string
@@ -285,15 +286,30 @@ export type Version = {
   /** null: this is the newest one */
   newest: string | null
   page: string
-  /** installed by the setup program, which can also renew it */
+  /** installed by the setup program: ClipChaser can renew itself */
+  own: boolean
+  /** and there is a version that it can take */
   one_click: boolean
-  /** of the download; null: none is running */
+  /** null: nothing is being prepared */
   progress: number | null
-  failed: boolean
+  /** fetched and tried out: it only has to be installed */
+  ready: boolean
+  /** ClipChaser closes as soon as it is ready */
+  wanted: boolean
+  error: string | null
+  /** what the setup could not install, as an error code */
+  parts: string | null
+  fixing: boolean
+  /** said only once */
+  tell: { updated?: string; error?: string; fixed?: boolean } | null
 }
 
 /** The message is a code that i18n turns into text. */
 export class ApiError extends Error {}
+
+/** For an answer without a code of its own: only 422 is about what was sent. */
+const codeOf = (status: number) =>
+  status === 422 ? "invalid" : status >= 502 ? "offline" : "unexpected"
 
 export async function api<T>(
   path: string,
@@ -317,11 +333,7 @@ export async function api<T>(
   if (!response.ok) {
     const detail = data?.detail
     throw new ApiError(
-      typeof detail === "string"
-        ? detail
-        : response.status >= 502
-          ? "offline"
-          : "invalid"
+      typeof detail === "string" ? detail : codeOf(response.status)
     )
   }
   return data as T
@@ -362,12 +374,17 @@ export function upload(
     xhr.onerror = () => reject(new ApiError("offline"))
     xhr.onabort = () => reject(new ApiError("cancelled"))
     xhr.onload = () => {
-      const data = JSON.parse(xhr.responseText || "null")
+      let data = null
+      try {
+        data = JSON.parse(xhr.responseText)
+      } catch {
+        // not from the engine's own answers: the status says enough
+      }
       if (xhr.status < 300) resolve(data)
       else
         reject(
           new ApiError(
-            typeof data?.detail === "string" ? data.detail : "invalid"
+            typeof data?.detail === "string" ? data.detail : codeOf(xhr.status)
           )
         )
     }

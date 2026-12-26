@@ -4,6 +4,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { useLocation } from "wouter"
 
+import { ErrorNote, toastError } from "@/components/error-note"
 import { ClipReview } from "@/components/clip-review"
 import { HypeGraph } from "@/components/hype-graph"
 import { Page, PageHeader } from "@/components/page"
@@ -32,7 +33,7 @@ import {
   type StreamDetail,
 } from "@/lib/api"
 import { clock, day } from "@/lib/format"
-import { errorText, t, useLocale } from "@/lib/i18n"
+import { t, useLocale } from "@/lib/i18n"
 
 type Filter = "all" | Clip["state"]
 
@@ -67,18 +68,18 @@ export function StreamPage({ id }: { id: string }) {
       pick(clip)
       toast.success(t("added", { t: clock(clip.start) }))
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const renderKept = useMutation({
     mutationFn: () => api(`${key}/render`, { method: "POST" }),
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const saveAll = useMutation({
     mutationFn: () =>
       api<{ folder: string; saved: number }>(`${key}/save`, { method: "POST" }),
     onSuccess: ({ folder, saved }) =>
       toast.success(t("savedAll", { n: saved }), { description: folder }),
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const remove = useMutation({
     mutationFn: () => api(key, { method: "DELETE" }),
@@ -87,13 +88,13 @@ export function StreamPage({ id }: { id: string }) {
       queryClient.invalidateQueries({ queryKey: ["/streams"] })
       go("/yayinlar")
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
 
   if (error)
     return (
       <p className="mx-auto max-w-6xl px-4 py-16 text-destructive">
-        {errorText(error)}
+        <ErrorNote error={error} />
       </p>
     )
   if (!stream)
