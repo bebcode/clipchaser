@@ -273,7 +273,7 @@ def test_a_replaced_sound_becomes_a_recorded_one(before, now):
 
 def test_every_sound_can_be_heard_and_is_credited(client):
     credits = (SOUNDS / "CREDITS.md").read_text("utf-8")
-    for name in (*OPENINGS, "click", "ding"):
+    for name in (*OPENINGS, "click", "bell"):
         with av.open(str(SOUNDS / f"{name}.flac")) as file:
             sound = np.concatenate([f.to_ndarray().ravel() for f in file.decode(audio=0)]) / 32768
         assert 0.1 < abs(sound).max() <= 0.95 and f"| {name} |" in credits

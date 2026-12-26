@@ -7,11 +7,12 @@ from . import config, fonts
 from .captions import (
     AVATAR,
     CAM_H,
+    CARD_IN,
+    CARD_RISE,
     CLICK_BELL,
     CLICK_SUBSCRIBE,
     OUTRO_LEN,
     OUTRO_Y,
-    SUBSCRIBED,
     H,
     W,
     build_ass,
@@ -132,10 +133,11 @@ def render(src: Path, out: Path, work: Path, edit: dict, profile: Profile, avata
     if use_avatar:
         inputs += ["-loop", 1, "-t", total, "-i", avatar]
         cx, size = AVATAR
-        shown = length + 0.18
-        graph.append(f"[{n}:v]scale={size}:{size},format=rgba,fade=in:st={shown}:d=0.12:alpha=1,"
+        rise = f"{CARD_RISE}*pow(1-clip((t-{length})/{CARD_IN},0,1),3)"  # with the card, as captions.arrive draws it
+        top = f"{OUTRO_Y - size // 2}+{rise}"
+        graph.append(f"[{n}:v]scale={size}:{size},format=rgba,fade=in:st={length}:d={CARD_IN}:alpha=1,"
                      f"fade=out:st={total - 0.2}:d=0.2:alpha=1[logo];"
-                     f"[drawn][logo]overlay={cx - size // 2}:{OUTRO_Y - size // 2}:enable='gte(t,{shown})':shortest=0[v]")
+                     f"[drawn][logo]overlay=x={cx - size // 2}:y='{top}':enable='gte(t,{length})':shortest=0[v]")
 
     voice = f"[said]{STEREO},apad" if sound else f"anullsrc=r=48000:cl=stereo,{STEREO}"
     mix = []
@@ -146,8 +148,8 @@ def render(src: Path, out: Path, work: Path, edit: dict, profile: Profile, avata
     if opening and (file := sound_file(opening.sound)):
         cues.append((file, 0, opening.volume))
     if profile.outro:
-        cues += [(SOUNDS / f"{name}.flac", length + at, 0.6)
-                 for name, at in (("click", CLICK_SUBSCRIBE), ("ding", SUBSCRIBED), ("click", CLICK_BELL))]
+        cues += [(SOUNDS / f"{name}.flac", length + at, volume)
+                 for name, at, volume in (("click", CLICK_SUBSCRIBE, 0.5), ("click", CLICK_BELL, 0.5), ("bell", CLICK_BELL, 0.3))]
     for i, (file, at, volume) in enumerate(cues):
         inputs += ["-i", file]
         mix.append(f"[{n + use_avatar + i}:a]{STEREO},volume={volume},adelay={int(at * 1000)}:all=1")

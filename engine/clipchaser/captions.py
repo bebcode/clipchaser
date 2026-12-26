@@ -19,8 +19,10 @@ SUB_Y = {"cam": 1500, "blur": 1460, "fill": 1400}
 HOOK_Y = {"cam": 790, "blur": 400, "fill": 400}
 OUTRO_LEN = 2.7  # added after the clip over its frozen last frame, so the punchline stays visible
 OUTRO_Y = 960
-AVATAR = (175, 124)  # centre x and size of the avatar on the outro card
-CLICK_SUBSCRIBE, SUBSCRIBED, CLICK_BELL = 0.90, 1.00, 1.75
+CARD_W, CARD_H, BUTTON_W, BELL_W = 960, 208, 330, 42
+CARD_IN, CARD_STEPS, CARD_RISE = 0.3, 10, 70  # seconds, straight pieces of the curve, pixels
+AVATAR = (164, 144)  # centre x and size of the avatar on the outro card: the same gap on every side
+CLICK_SUBSCRIBE, CLICK_BELL = 0.95, 1.60
 TEXT = {
     "tr": ("Abone ol", "Abone olundu"), "en": ("Subscribe", "Subscribed"), "de": ("Abonnieren", "Abonniert"),
     "es": ("Suscribirse", "Suscrito"), "fr": ("S'abonner", "Abonné"), "pt": ("Inscrever-se", "Inscrito"),
@@ -225,6 +227,29 @@ def initials(name: str) -> str:
     return "".join(w[0] for w in name.split()[:2]) or "?"
 
 
+def arrive(layer: int, at: float, end: float, tags: str, text: str, x: float, y: float,
+           then: str = r"\fad(0,200)") -> str:
+    """Comes up fast and settles softly. ASS only moves in straight lines, so the curve is made of short ones."""
+    step, out = CARD_IN / CARD_STEPS, ""
+    for i in range(CARD_STEPS):
+        a, b = (y + CARD_RISE * (1 - (i + k) / CARD_STEPS) ** 3 for k in (0, 1))
+        alpha = round(255 * (1 - (i + 0.5) / CARD_STEPS))
+        move = rf"\alpha&H{alpha:02X}&\move({x},{a:.1f},{x},{b:.1f})"
+        out += event(layer, at + i * step, at + (i + 1) * step, tags + move, text)
+    return out + event(layer, at + CARD_IN, end, rf"{tags}\pos({x},{y}){then}", text)
+
+
+def glide(at: float, end: float, a: tuple[int, int], b: tuple[int, int], tags: str) -> str:
+    """The cursor on its way: starts and stops softly."""
+    n, out = 12, ""
+    eased = [(i / n) ** 2 * (3 - 2 * i / n) for i in range(n + 1)]
+    points = [(a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e) for e in eased]
+    for i, ((x0, y0), (x1, y1)) in enumerate(itertools.pairwise(points)):
+        start, stop = at + (end - at) * i / n, at + (end - at) * (i + 1) / n
+        out += event(10, start, stop, rf"{tags}\move({x0:.1f},{y0:.1f},{x1:.1f},{y1:.1f})", CURSOR)
+    return out
+
+
 def outro(at: float, profile: Profile, avatar: bool) -> list[str]:
     """Channel card with a subscribe button: a cursor clicks it, then the bell, which rings."""
     y, end = OUTRO_Y, at + OUTRO_LEN
@@ -232,48 +257,53 @@ def outro(at: float, profile: Profile, avatar: bool) -> list[str]:
     plain = r"\bord0\shad0\blur0"
     accent = bgr(profile.accent)
     name = profile.name or profile.handle or "ClipChaser"
-
-    def rise(x, yy, fade=200):  # the parts of the card come up together
-        return rf"\move({x},{yy + 50},{x},{yy},0,200)\fad(180,{fade})"
-
-    def press(ms):
-        return rf"\t({ms - 80},{ms},\fscx90\fscy90)\t({ms},{ms + 90},\fscx100\fscy100)"
-
-    c1, c2 = int(CLICK_SUBSCRIBE * 1000), int(CLICK_BELL * 1000)
     ax, asize = AVATAR
-    bx = 850
-    ask_size, done_size = fit(ask, 34, 11), fit(done, 32, 12)
-    bell_x = bx - 112
+    left, bx = ax + asize // 2 + 28, W // 2 + CARD_W // 2 - 36 - BUTTON_W // 2
+
+    def press(ms):  # goes down before the click and springs back after it
+        return "".join(rf"\t({ms + a},{ms + b},\fscx{to}\fscy{to})" for a, b, to in ((-70, 0, 93), (0, 80, 103), (80, 170, 100)))
+
+    clicked = press(round((CLICK_SUBSCRIBE - CARD_IN) * 1000))
+    done_size = fit(done, 44, 12)
+    text_w = len(done) * done_size * 0.44
+    bell_x = round(bx - (BELL_W + 12 + text_w) / 2 + BELL_W / 2)
+    button = rounded(BUTTON_W, 96, 48)
+    since = CLICK_BELL - CLICK_SUBSCRIBE
+    ring = "".join(rf"\t({t},{t + 70},\frz{a})" for t, a in
+                   zip(range(round(since * 1000), 5000, 70), (24, -21, 17, -13, 8, -4, 0), strict=False))
     out = [
         event(4, at, end, rf"\an7\pos(0,0)\p1\1c&H000000&\alpha&HFF&{plain}\t(0,250,\alpha&H60&)", COVER),
-        event(5, at, end, rf"\an5\p1\1c&H0F0F0F&\1a&H10&{plain}{rise(W // 2, y)}", rounded(920, 200, 36)),
-        event(7, at, end, rf"\an4\fs{fit(name, 42, 15)}{plain}{rise(262, y - 24 if profile.handle else y)}", escape(name)),
-        event(8, at, at + SUBSCRIBED, rf"\an5\p1\1c&HFFFFFF&{plain}{rise(bx, y, 0)}{press(c1)}", rounded(270, 84, 42)),
-        event(9, at, at + SUBSCRIBED, rf"\an5\fs{ask_size}\1c&H0F0F0F&{plain}{rise(bx, y, 0)}{press(c1)}", ask),
-        event(8, at + SUBSCRIBED, end, rf"\an5\p1\1c&H3A3A3A&{plain}\pos({bx},{y})\fad(0,200)", rounded(300, 84, 42)),
-        event(9, at + SUBSCRIBED, end, rf"\an4\fs{done_size}{plain}\pos({bell_x + 28},{y})\fad(0,200)", done),
-        event(9, at + SUBSCRIBED, end, rf"\an5\p1{plain}\pos({bell_x},{y})\org({bell_x},{y - 20})\fad(0,200)"
-              + "".join(rf"\t({t},{t + 90},\frz{a})" for t, a in
-                        zip(range(800, 1250, 90), (22, -18, 12, -6, 0), strict=False)), BELL),
+        arrive(5, at, end, rf"\an5\p1\1c&H141414&{plain}", rounded(CARD_W, CARD_H, CARD_H // 2), W // 2, y),
+        arrive(7, at, end, rf"\an4\fs{fit(name, 60, 10)}{plain}", escape(name), left, y - 25 if profile.handle else y),
+        arrive(8, at, at + CLICK_SUBSCRIBE, rf"\an5\p1\1c&H3300FF&{plain}", button, bx, y, clicked),
+        arrive(9, at, at + CLICK_SUBSCRIBE, rf"\an5\fs{fit(ask, 50, 11)}{plain}", ask, bx, y, clicked),
+        event(8, at + CLICK_SUBSCRIBE, end,
+              rf"\an5\p1\1c&H3D3D3D&{plain}\pos({bx},{y})\fscx93\fscy93{press(0)}\fad(0,200)", button),
+        event(9, at + CLICK_SUBSCRIBE, end, rf"\an4\fs{done_size}{plain}\pos({bell_x + BELL_W // 2 + 12},{y})\fad(0,200)", done),
+        event(9, at + CLICK_SUBSCRIBE, end,
+              rf"\an5\p1\fscx124\fscy124{plain}\pos({bell_x},{y})\org({bell_x},{y - 26})\fad(0,200)" + ring, BELL),
     ]
     if profile.handle:
         handle = "@" + profile.handle.lstrip("@")
-        out.append(event(7, at, end, rf"\an4\fs{fit(handle, 28, 22)}\1c&HAAAAAA&{plain}{rise(262, y + 28)}", escape(handle)))
+        out.append(arrive(7, at, end, rf"\an4\fs{fit(handle, 38, 18)}\1c&HB0B0B0&{plain}", escape(handle), left, y + 32))
     if not avatar:
-        out += [event(6, at, end, rf"\an5\p1\1c&H{accent}&{plain}{rise(ax, y)}", rounded(asize, asize, asize // 2)),
-                event(7, at, end, rf"\an5\fs44\1c&H{bgr(ink_on(profile.accent))}&{plain}{rise(ax, y)}",
-                      escape(upper(initials(name), profile.language)))]
+        out += [arrive(6, at, end, rf"\an5\p1\1c&H{accent}&{plain}", rounded(asize, asize, asize // 2), ax, y),
+                arrive(7, at, end, rf"\an5\fs64\1c&H{bgr(ink_on(profile.accent))}&{plain}",
+                       escape(upper(initials(name), profile.language)), ax, y)]
     if profile.outro_text:
         line = upper(profile.outro_text, profile.language)
-        out.append(event(7, at + 0.25, end, rf"\an5\fs{fit(line, 54, 24)}{rise(W // 2, y + 175)}", escape(line)))
+        out.append(arrive(7, at + 0.12, end, rf"\an5\fs{fit(line, 60, 24)}", escape(line), W // 2, y + 178))
     cursor = r"\an7\p1\1c&HFFFFFF&\3c&H000000&\bord3\shad2\4a&H80&\blur0.6"
-    bell = (bell_x + 6, y + 10)
+    button_at, bell_at = (bx + 78, y + 16), (bell_x + 4, y + 6)
+    rest = CLICK_SUBSCRIBE + 0.22
     return [
         *out,
-        event(10, at + 0.30, at + 0.85, rf"{cursor}\move(990,1400,{bx + 10},{y + 12},0,500)\fad(120,0)", CURSOR),
-        event(10, at + 0.85, at + 1.35, rf"{cursor}\pos({bx + 10},{y + 12}){press(c1 - 850)}", CURSOR),
-        event(10, at + 1.35, at + 1.70, rf"{cursor}\move({bx + 10},{y + 12},{bell[0]},{bell[1]},0,300)", CURSOR),
-        event(10, at + 1.70, end, rf"{cursor}\pos({bell[0]},{bell[1]})\fad(0,200){press(c2 - 1700)}", CURSOR),
+        glide(at + 0.35, at + CLICK_SUBSCRIBE - 0.1, (1010, y + 420), button_at, cursor),
+        event(10, at + CLICK_SUBSCRIBE - 0.1, at + rest, rf"{cursor}\pos({button_at[0]},{button_at[1]}){press(100)}", CURSOR),
+        glide(at + rest, at + CLICK_BELL - 0.1, button_at, bell_at, cursor),
+        event(10, at + CLICK_BELL - 0.1, at + CLICK_BELL + 0.2, rf"{cursor}\pos({bell_at[0]},{bell_at[1]}){press(100)}", CURSOR),
+        event(10, at + CLICK_BELL + 0.2, at + CLICK_BELL + 0.55,
+              rf"{cursor}\move({bell_at[0]},{bell_at[1]},{bell_at[0] + 60},{bell_at[1] + 130})\fad(0,250)", CURSOR),
     ]
 
 
