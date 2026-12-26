@@ -40,7 +40,7 @@ export function StartupQuestion() {
     >
       <section
         aria-labelledby="startup-question"
-        className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-card p-4"
+        className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-card p-4"
       >
         <div className="min-w-48 flex-1 text-sm">
           <h2 id="startup-question" className="font-medium">

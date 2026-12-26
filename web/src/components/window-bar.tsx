@@ -41,7 +41,7 @@ export function WindowBar() {
     </button>
   )
   return (
-    <div className="pointer-events-auto fixed inset-x-0 top-0 z-60 h-0">
+    <div className="window-bar pointer-events-auto fixed inset-x-0 top-0 z-60 h-0">
       {!maximized && (
         <div
           className="absolute inset-x-0 top-0 h-1 cursor-ns-resize no-drag"

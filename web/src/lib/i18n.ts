@@ -3,22 +3,21 @@ import { useSyncExternalStore } from "react"
 const tr = {
   streams: "Yayınlar",
   settings: "Ayarlar",
+  home: "Ana sayfa",
+  menu: "Menü",
+  breadcrumbs: "Üst sayfalar",
   newTitle: "Yayın linkini yapıştır",
   linkLabel: "Yayın ya da kanal linki",
-  linkHint:
-    "Kick ya da Twitch'te yayının kaydını aç, adres çubuğundaki linki buraya yapıştır.",
-  linkMore: "Kanal sayfasının linki ya da bilgisayarındaki bir video da olur.",
+  linkHint: "Kick ya da Twitch: yayın kaydının ya da kanalın linki.",
   scan: "Klipleri bul",
   chooseFile: "Bilgisayardan video seç",
   uploading: "Video kopyalanıyor",
   cancel: "Vazgeç",
-  ownContent: "Yalnızca kendi yayınlarını ya da izin aldığın yayınları kullan.",
   chooseStream: "Hangi yayın?",
   aboutMinutes: "yaklaşık {n} dk",
-  speedHint: "1 saatlik Kick yayını yaklaşık {n} dakikada taranır.",
   noVideos: "Bu kanalda herkese açık yayın yok.",
-  emptyStreams:
-    "Henüz yayın yok. İlk linki yukarıya yapıştır ya da önce hazır örneği dene.",
+  emptyStreams: "Henüz yayın yok.",
+  addStream: "Yayın ekle",
   trySample: "Örnekle dene",
   clipsCount: "{n} an",
   keptCount: "{n} beğenildi",
@@ -110,7 +109,7 @@ const tr = {
   add: "Ekle",
   dictionary: "Kelime sözlüğü",
   dictionaryHint:
-    "İsimleri yalnızca doğru haliyle yaz, küçük hatalar da düzelir. Başka kelimelerde yanlış yazılan hali de ekle.",
+    "İsimlerin yalnızca doğrusunu yaz. Başka kelimelerde yanlış halini de ekle.",
   heardAs: "Yanlış hali (isimde boş bırak)",
   writeAs: "Doğrusu",
   removeWord: "{w} kelimesini sözlükten sil",
@@ -153,8 +152,6 @@ const tr = {
   hearAgainText:
     "Ayarlar'da seçili konuşma modeli bu klibi yeniden dinler. Kelimelerde yaptığın düzeltmeler silinir, geri alınamaz.",
   model: "Konuşma modeli",
-  modelHint:
-    "Konuşmayı yazıya döker. Seçimin yeni çıkarılan altyazılarda geçerli.",
   model_small: "En hızlı, en çok hata yapan. Zayıf bilgisayarlar için.",
   model_medium: "Küçükten iyi, Turbo'dan yavaş.",
   "model_large-v3-turbo": "Hız ve doğruluk dengesi. Önerilen.",
@@ -304,7 +301,7 @@ const tr = {
   clips: "Klipler",
   language: "Konuşma dili",
   clipCount: "Yayın başına klip",
-  clipCountHint: "Boş bırakırsan yayının uzunluğuna göre, saatte iki klip.",
+  clipCountHint: "Boşsa saatte iki klip.",
   auto: "oto",
   laughing: "%{n} güldü",
   laughed: "gülenler",
@@ -331,7 +328,8 @@ const tr = {
   seconds: "{n} sn",
   autoKeep: "Sorunsuz klipleri kendisi hazırlasın",
   autoKeepHint:
-    'Tarama bitince hata bulunmayan kliplerin videosu kendiliğinden çıkar. Diğerleri, nedeniyle birlikte seni bekler. NVIDIA ekran kartı ister, "Konuşmada da ara" açık olmalı.',
+    "Hatasız klipler kendiliğinden video olur, diğerleri seni bekler. NVIDIA ekran kartı ister.",
+  autoKeepNeeds: "Çalışması için yukarıdaki Konuşmada da ara açık olmalı.",
   autoKept: "Kontrolden geçti",
   problem_swear: "Bipsiz küfür olabilir",
   problem_gap: "Altyazısı eksik",
@@ -342,8 +340,7 @@ const tr = {
   problem_dark: "Çok karanlık",
   problem_once: "Konuşması iki kez dinlenemedi",
   listen: "Konuşmada da ara",
-  listenHint:
-    "Sohbetin kaçırdığı anları konuşmadan bulur. NVIDIA ekran kartı ister; Türkçe ve İngilizcede çalışır.",
+  listenHint: "Sohbetin kaçırdığı anları bulur. NVIDIA ekran kartı ister.",
   heard: "Konuşmadan bulundu",
   err_bad_font: "Bu dosya font olarak açılamadı. TTF ya da OTF seç.",
   err_model_in_use: "Bu model kullanılıyor. Önce başka bir model seç.",
@@ -353,11 +350,10 @@ const tr = {
   outroHint: "Sona 2,7 saniyelik abone ol kartı ekler.",
   outroText: "Kart yazısı",
   censor: "Küfürleri sansürle",
-  censorHint:
-    "Yazıda yıldızlanır, seste biplenir. Hazır liste Türkçe ve İngilizce için.",
+  censorHint: "Yazıda yıldızlanır, seste biplenir.",
   censorWords: "Eklediğin kelimeler",
   censorWordsHint:
-    "Virgülle ayır. Sonuna * koyarsan o harflerle başlayan her kelimeyi yakalar.",
+    "Virgülle ayır. Sonuna * koyarsan o harflerle başlayan her kelime sayılır.",
   app: "Uygulama",
   panelLanguage: "Panel dili",
   downloader: "Video indirici",
@@ -378,7 +374,7 @@ const tr = {
   startup: "Bilgisayarla birlikte açılsın",
   startupAsk: "ClipChaser bilgisayarla birlikte açılsın mı?",
   startupHint:
-    "Pencere açmadan başlar, takip ettiğin kanalın yeni yayınını sen bakmadan tarar. Saatin yanındaki simgesinden açar ya da kapatırsın.",
+    "Pencere açmadan başlar ve takip ettiğin kanalın yeni yayınını tarar.",
   startupYes: "Açılsın",
   startupNo: "Hayır",
   placeChange: "Taşı",
@@ -422,6 +418,8 @@ const tr = {
   autoSave: "Değişiklikler kendiliğinden kaydedilir.",
   err_no_news: "Yeni sürüm sorulamadı. İnternet bağlantını kontrol et.",
   storage: "Boş alan",
+  folder: "Klasör",
+  storageTab: "Depolama",
   used: "Yayınların kapladığı yer",
   empty: "Elenen kliplerin videolarını sil ({s})",
   emptyTitle: "Elenen kliplerin videoları silinsin mi?",
@@ -459,10 +457,10 @@ const tr = {
   staysHint: "Hesap, reklam ya da kullanım takibi yok. Videoların bize gelmez.",
   connects: "İnternete ne zaman bağlanır",
   connectsHint:
-    "Yayını ve sohbeti Kick ya da Twitch'ten alırken, konuşma ve görüntü modellerini Hugging Face'ten indirirken ve programın parçalarını kurup güncellerken. Yeni sürüm çıktı mı diye GitHub'a da bakar.",
+    "Yayını Kick ya da Twitch'ten alırken, modelleri Hugging Face'ten indirirken, kendini güncellerken ve GitHub'da yeni sürüm ararken.",
   deletes: "Silmek",
   deletesHint:
-    "Bir yayını silince buradaki videosu, sohbeti ve klipleri de silinir. İndirdiğin klipler İndirilenler klasöründe kalır.",
+    "Yayını silince videosu, sohbeti ve klipleri de silinir. İndirdiğin klipler kalır.",
   offlineBar:
     "ClipChaser kapanmış. Yeniden aç, bu sayfa kendiliğinden bağlanır.",
   loadFailed: "Yüklenemedi.",
@@ -506,24 +504,21 @@ export const KEYS = Object.keys(tr) as Key[]
 const en: Record<Key, string> = {
   streams: "Streams",
   settings: "Settings",
+  home: "Home",
+  menu: "Menu",
+  breadcrumbs: "Pages above",
   newTitle: "Paste a stream link",
   linkLabel: "Stream or channel link",
-  linkHint:
-    "Open the recording on Kick or Twitch and paste the link from the address bar.",
-  linkMore:
-    "The link of a channel page or a video from this computer works too.",
+  linkHint: "Kick or Twitch: the link of a recording or a channel.",
   scan: "Find clips",
   chooseFile: "Choose a video from this computer",
   uploading: "Copying video",
   cancel: "Cancel",
-  ownContent:
-    "Only use your own streams, or streams you have permission to use.",
   chooseStream: "Which stream?",
   aboutMinutes: "about {n} min",
-  speedHint: "A 1 hour Kick stream is scanned in about {n} minutes.",
   noVideos: "This channel has no public streams.",
-  emptyStreams:
-    "No streams yet. Paste your first link above, or try the sample first.",
+  emptyStreams: "No streams yet.",
+  addStream: "Add a stream",
   trySample: "Try the sample",
   clipsCount: "{n} moments",
   keptCount: "{n} kept",
@@ -615,7 +610,7 @@ const en: Record<Key, string> = {
   add: "Add",
   dictionary: "Dictionary",
   dictionaryHint:
-    "Write names only the right way, small mistakes are corrected too. For other words also add how they are written wrong.",
+    "For names write only the right way. For other words also add the wrong one.",
   heardAs: "Written wrong (empty for a name)",
   writeAs: "Right",
   removeWord: "Remove {w} from the dictionary",
@@ -659,7 +654,6 @@ const en: Record<Key, string> = {
   hearAgainText:
     "The speech model chosen in Settings listens to this clip again. Your corrections to the words are deleted and cannot be brought back.",
   model: "Speech model",
-  modelHint: "Turns speech into text. Your choice counts for new captions.",
   model_small: "Fastest, with the most mistakes. For slow computers.",
   model_medium: "Better than Small, slower than Turbo.",
   "model_large-v3-turbo": "Balance of speed and accuracy. Recommended.",
@@ -811,7 +805,7 @@ const en: Record<Key, string> = {
   clips: "Clips",
   language: "Spoken language",
   clipCount: "Clips per stream",
-  clipCountHint: "Leave empty for two clips an hour of stream.",
+  clipCountHint: "Empty means two clips an hour.",
   auto: "auto",
   laughing: "{n}% laughed",
   laughed: "laughing",
@@ -838,7 +832,8 @@ const en: Record<Key, string> = {
   seconds: "{n} s",
   autoKeep: "Prepare flawless clips by itself",
   autoKeepHint:
-    'After a scan, the videos of clips without a mistake are made by themselves. The others wait for you, with the reason. Needs an NVIDIA graphics card and "Search the speech too".',
+    "Clips without a mistake become videos, the others wait for you. Needs an NVIDIA graphics card.",
+  autoKeepNeeds: "Only works with Search the speech too, above.",
   autoKept: "Passed the check",
   problem_swear: "Swear word may lack a beep",
   problem_gap: "Captions missing",
@@ -849,8 +844,7 @@ const en: Record<Key, string> = {
   problem_dark: "Very dark",
   problem_once: "Speech could not be heard twice",
   listen: "Search the speech too",
-  listenHint:
-    "Finds moments chat missed. Needs an NVIDIA graphics card; works in Turkish and English.",
+  listenHint: "Finds moments chat missed. Needs an NVIDIA graphics card.",
   heard: "Found in the speech",
   err_bad_font: "This file could not be opened as a font. Choose TTF or OTF.",
   err_model_in_use: "This model is in use. Choose another one first.",
@@ -860,11 +854,10 @@ const en: Record<Key, string> = {
   outroHint: "Adds a 2.7 second subscribe card at the end.",
   outroText: "Card text",
   censor: "Censor swearing",
-  censorHint:
-    "Starred in captions, bleeped in audio. Built-in lists cover Turkish and English.",
+  censorHint: "Starred in captions, bleeped in audio.",
   censorWords: "Your own words",
   censorWordsHint:
-    "Separate with commas. End with * to catch every word that begins like that.",
+    "Separate with commas. End with * for every word that begins like that.",
   app: "App",
   panelLanguage: "Panel language",
   downloader: "Video downloader",
@@ -885,7 +878,7 @@ const en: Record<Key, string> = {
   startup: "Open with the computer",
   startupAsk: "Should ClipChaser open with the computer?",
   startupHint:
-    "It starts without a window and scans new streams of the channel you follow on its own. Open or quit it from its icon next to the clock.",
+    "Starts without a window and scans new streams of the channel you follow.",
   startupYes: "Yes, open it",
   startupNo: "No",
   placeChange: "Move",
@@ -932,6 +925,8 @@ const en: Record<Key, string> = {
   err_no_news:
     "Could not ask for a new version. Check your internet connection.",
   storage: "Free space",
+  folder: "Folder",
+  storageTab: "Storage",
   used: "Space the streams take",
   empty: "Delete the videos of rejected clips ({s})",
   emptyTitle: "Delete the videos of the rejected clips?",
@@ -968,10 +963,10 @@ const en: Record<Key, string> = {
   staysHint: "No account, ads or usage tracking. Your videos never reach us.",
   connects: "When it uses the internet",
   connectsHint:
-    "To get the stream and its chat from Kick or Twitch, to download the speech and picture models from Hugging Face, and to install and update its own parts. It also asks GitHub whether there is a new version.",
+    "To get streams from Kick or Twitch, download models from Hugging Face, update itself and look for a new version on GitHub.",
   deletes: "Deleting",
   deletesHint:
-    "Deleting a stream also deletes its video, chat and clips kept here. Clips you downloaded stay in your Downloads folder.",
+    "Deleting a stream deletes its video, chat and clips. Clips you downloaded stay.",
   offlineBar:
     "ClipChaser is closed. Open it again and this page connects by itself.",
   loadFailed: "Could not load.",

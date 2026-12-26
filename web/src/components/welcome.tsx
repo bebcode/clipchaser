@@ -3,7 +3,7 @@ import { Bell, EyeOff, Globe, LoaderCircle, Power } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
-import { Row } from "@/components/row"
+import { Row, SwitchRow } from "@/components/row"
 import { switchStartup } from "@/components/startup"
 import {
   AlertDialog,
@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Switch } from "@/components/ui/switch"
 import { get, saveProfile, type Health, type Profile } from "@/lib/api"
 import {
   errorText,
@@ -101,32 +100,24 @@ export function Welcome() {
           <Row icon={EyeOff} label={t("stays")} hint={t("staysHint")} />
           <Row icon={Globe} label={t("connects")} hint={t("connectsHint")} />
           {health?.can_notify && (
-            <Row
+            <SwitchRow
               icon={Bell}
               label={t("notify")}
               hint={t("notifyHint")}
               id="welcome-notify"
-            >
-              <Switch
-                id="welcome-notify"
-                checked={notify}
-                onCheckedChange={setNotify}
-              />
-            </Row>
+              checked={notify}
+              onChange={setNotify}
+            />
           )}
           {health?.can_start && (
-            <Row
+            <SwitchRow
               icon={Power}
               label={t("startup")}
               hint={t("startupHint")}
               id="welcome-startup"
-            >
-              <Switch
-                id="welcome-startup"
-                checked={startup}
-                onCheckedChange={setStarts}
-              />
-            </Row>
+              checked={startup}
+              onChange={setStarts}
+            />
           )}
         </div>
         <label

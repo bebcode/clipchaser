@@ -87,7 +87,15 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  #root {
+    display: flex;
+    flex-direction: column;
     min-height: 100svh;
+  }
+  main {
+    flex: 1;
+    min-width: 0;
   }
   /* rounder than a circle's arc; circles and pills stay round */
   @supports (corner-shape: squircle) {
@@ -118,13 +126,10 @@
     app-region: no-drag;
   }
   & #root {
-    display: flex;
-    flex-direction: column;
     height: 100svh;
   }
   & main {
     position: relative; /* what is hidden for screen readers stays in here */
-    flex: 1;
     min-height: 0;
     overflow-y: auto;
     scrollbar-gutter: stable;
@@ -149,6 +154,27 @@
 }
 main {
   view-transition-name: page;
+}
+/* a page with one thing on it (data-fill): that stands in the middle */
+main:has(> [data-fill]) {
+  display: flex;
+  & > * {
+    margin-block: auto;
+  }
+}
+/* the bar stays through every change of page, and only its marker moves */
+.site-header {
+  view-transition-name: header;
+}
+/* over the bar, as always */
+.window-bar {
+  view-transition-name: window-bar;
+}
+::view-transition-old(header):not(:only-child) {
+  display: none;
+}
+::view-transition-new(header):not(:only-child) {
+  animation: none;
 }
 ::view-transition-group(page) {
   animation: none;

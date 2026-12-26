@@ -33,6 +33,7 @@ import { Boxes } from "@/components/boxes"
 import { CaptionStyleMenu } from "@/components/caption-style"
 import { ResultPlayer } from "@/components/clip-player"
 import { OpeningStyleMenu } from "@/components/opening-style"
+import { Breadcrumbs } from "@/components/page"
 import { Player, useMuted } from "@/components/player"
 import { Presets } from "@/components/presets"
 import { Share } from "@/components/share"
@@ -73,6 +74,7 @@ import {
   type Edit,
   type Layout,
   type Profile,
+  type StreamDetail,
 } from "@/lib/api"
 import { keptLength, keptParts, outputTime, pauses } from "@/lib/cuts"
 import { precise } from "@/lib/format"
@@ -207,6 +209,9 @@ export function EditorPage({ id }: { id: string }) {
 function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
   useLocale()
   const [, go] = useLocation()
+  const { data: stream } = useQuery(
+    get<StreamDetail>(`/streams/${clip.stream_id}`)
+  )
   const video = useRef<HTMLVideoElement>(null)
   const finished = useRef<HTMLVideoElement>(null)
   const { edit, title, description, change, save, state } = useDraft(clip)
@@ -303,12 +308,25 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
       <header className="flex min-h-14 flex-wrap items-center gap-x-1 gap-y-2 px-3 py-2 drag own-window:sticky own-window:top-0 own-window:z-30 own-window:bg-background own-window:pr-36">
         <Link
           href={`/yayin/${clip.stream_id}`}
-          className={buttonVariants({ variant: "ghost", size: "icon" })}
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "icon" }),
+            "lg:hidden"
+          )}
           aria-label={t("back")}
           title={t("back")}
         >
           <ArrowLeft />
         </Link>
+        <Breadcrumbs
+          className="pl-1 max-lg:hidden"
+          trail={[
+            { href: "/yayinlar", label: t("streams") },
+            {
+              href: `/yayin/${clip.stream_id}`,
+              label: stream?.title || t("asStream"),
+            },
+          ]}
+        />
         <input
           aria-label={t("title")}
           title={t("title")}
@@ -599,7 +617,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                         <p className="mt-1 text-muted-foreground">
                           {t("clipCensorHint")}{" "}
                           <Link
-                            href="/ayarlar"
+                            href="/ayarlar/altyazi"
                             className="text-foreground underline underline-offset-4"
                           >
                             {t("editList")}
