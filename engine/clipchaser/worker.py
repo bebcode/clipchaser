@@ -481,15 +481,6 @@ class Worker:
         if fine:
             self.enqueue("render", stream["id"], clip["id"])
 
-    def _faces_of_other_days(self, stream_id: str) -> list[tuple[Path, dict]]:
-        """For the covers of a stream in which the webcam was never on: the newest clips of the channel that show it."""
-        channel = (self.store.get("streams", stream_id) or {}).get("channel")
-        streams = [s for s in self.store.list("streams") if channel and s["channel"] == channel and s["id"] != stream_id]
-        for stream in sorted(streams, key=lambda s: s["started"], reverse=True):
-            if found := self._with_webcam(self.store.list("clips", stream["id"])):
-                return found
-        return []
-
     def _with_webcam(self, clips: list[dict]) -> list[tuple[Path, dict]]:
         return [(src, c["edit"]) for c in clips if c["ready"] and c.get("framed") and c["edit"]["cam"]
                 and (src := self.folder(c["stream_id"], c["id"]) / "src.mp4").exists()]
@@ -502,8 +493,7 @@ class Worker:
             folder = self.folder(clip["stream_id"], clip_id)
             clips = sorted(self.store.list("clips", clip["stream_id"]), key=lambda c: c["start"])
             turn = sum(c["start"] < clip["start"] and c["state"] != "rejected" for c in clips)
-            others = tuple(self._with_webcam([c for c in clips if c["id"] != clip_id])
-                           or (() if clip["edit"]["cam"] else self._faces_of_other_days(clip["stream_id"])))
+            others = tuple(self._with_webcam([c for c in clips if c["id"] != clip_id]))
             cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx, turn, others)
             self._clip(clip_id, cover_at=time.time(), cover_revision=clip["revision"])
 

@@ -490,17 +490,25 @@ def test_a_flawless_clip_is_prepared_without_asking(tmp_path, monkeypatch, heard
     store.close()
 
 
-def test_a_stream_without_a_webcam_borrows_the_face_of_another_day(tmp_path, monkeypatch):
+def test_the_face_on_a_cover_never_comes_from_another_stream(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA", tmp_path)
     app = api.create_app(start_worker=False)
     store, work = app.state.store, app.state.worker
-    today, old, new, other = (store.add("streams", {"platform": "kick", "channel": c, "started": s})["id"]
-                              for c, s in (("a", 9), ("a", 1), ("a", 5), ("b", 7)))
-    clips = {}
-    for stream in (old, new, other):
-        clip = store.add("clips", {"stream_id": stream, "ready": True, "framed": True, "edit": {"cam": [0, 0, 320, 180]}})
-        clips[stream] = work.folder(stream, clip["id"]) / "src.mp4"
-        clips[stream].touch()
-    assert [src for src, _ in work._faces_of_other_days(today)] == [clips[new]]
-    assert [src for src, _ in work._faces_of_other_days(other)] == []
+    given = []
+    monkeypatch.setattr(worker.cover, "make", lambda *args: given.append([src for src, _ in args[-1]]))
+
+    def add(stream, start, cam):
+        clip = store.add("clips", {"stream_id": stream, "start": start, "state": "kept", "revision": 0,
+                                   "ready": True, "framed": True, "edit": {"cam": cam}})
+        src = work.folder(stream, clip["id"]) / "src.mp4"
+        src.touch()
+        return clip["id"], src
+
+    today, before = (store.add("streams", {"platform": "kick", "channel": "a", "started": at})["id"] for at in (9, 1))
+    add(before, 0, [0, 0, 320, 180])
+    bare, _ = add(today, 0, None)
+    work.make_cover(bare, None)
+    _, shown = add(today, 50, [0, 0, 320, 180])
+    work.make_cover(bare, None)
+    assert given == [[], [shown]]
     store.close()
