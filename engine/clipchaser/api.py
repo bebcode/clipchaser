@@ -66,11 +66,12 @@ class Events:
         self.loop: asyncio.AbstractEventLoop | None = None
         self.clients: set[asyncio.Queue] = set()
 
-    def publish(self, event: dict) -> None:
+    def publish(self, event: dict | None) -> None:
+        """None ends the connections: the server waits for them before it stops."""
         if self.loop and not self.loop.is_closed():
             self.loop.call_soon_threadsafe(self._send, event)
 
-    def _send(self, event: dict) -> None:
+    def _send(self, event: dict | None) -> None:
         for q in self.clients:
             if q.qsize() < 1000:
                 q.put_nowait(event)
@@ -204,6 +205,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
     app.state.updates = news = updates.Updates()
     app.state.move = move = place.Move()
     app.state.end = lambda: None  # __main__ ends the program with this
+    app.state.close_panels = lambda: events.publish(None)
     writing = set()  # requests that may change something
     # a panel is open, or something is still being made
     app.state.in_use = lambda: bool(events.clients or occupied())
@@ -407,9 +409,13 @@ def create_app(start_worker: bool = True) -> FastAPI:
                 yield "retry: 1000\n\n"
                 while not worker.closing and not await request.is_disconnected():
                     try:
-                        yield f"data: {json.dumps(await asyncio.wait_for(q.get(), 2), ensure_ascii=False)}\n\n"
+                        event = await asyncio.wait_for(q.get(), 2)
                     except TimeoutError:
                         yield ": \n\n"
+                        continue
+                    if event is None:
+                        return
+                    yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
             finally:
                 events.clients.discard(q)
 

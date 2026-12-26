@@ -116,6 +116,8 @@ def end_alone(server, in_use) -> None:
     alone = 0
     while alone < ALONE:  # counted, not timed: a computer that wakes up finds its window again first
         time.sleep(1)
+        if server.should_exit:  # it ends for another reason, and the data is being closed
+            return
         alone = 0 if in_use() else alone + 1
     server.should_exit = True
 
@@ -188,6 +190,7 @@ def start() -> None:
     def end(what=None) -> None:
         then.append(what)
         server.should_exit = True
+        app.state.close_panels()
 
     news = app.state.updates
     app.state.end = lambda: end(lambda: None)  # the setup asks for this: it needs no other setup
@@ -202,7 +205,8 @@ def start() -> None:
             no_icon = tray.start(lambda: show(url, True), end)
     server.run()
     no_icon()
-    if not any(then) and news.ready and config.load_profile().auto_update:  # closed: nobody waits for it now
+    # closed, so nobody waits for it now; with a scan in the middle this process may still need its files for a while
+    if not any(then) and news.ready and config.load_profile().auto_update and not app.state.worker.busy():
         try:
             setup = news.begin()
             then = [lambda: updates.run_setup(setup, "")]
