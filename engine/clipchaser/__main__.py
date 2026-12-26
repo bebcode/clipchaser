@@ -10,6 +10,7 @@ import webbrowser
 
 from . import config
 
+claims = []  # what claim() holds, until the setup of a newer version needs it
 ALONE = 20  # seconds without a window before ClipChaser ends; the first window needs some of them to open
 
 
@@ -38,9 +39,21 @@ def claim(port: int) -> bool:
     import ctypes
 
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateMutexW(None, False, "ClipChaser")  # tells the installer that ClipChaser is open
-    kernel.CreateMutexW(None, False, f"ClipChaser {port}")
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    claims.append(kernel.CreateMutexW(None, False, "ClipChaser"))  # tells the installer that ClipChaser is open
+    claims.append(kernel.CreateMutexW(None, False, f"ClipChaser {port}"))
     return ctypes.get_last_error() != 183  # ERROR_ALREADY_EXISTS
+
+
+def renew(setup) -> None:
+    """Hands over to the setup of a newer version. It does not start while ClipChaser looks open."""
+    import ctypes
+
+    from . import updates
+
+    while claims:
+        ctypes.WinDLL("kernel32").CloseHandle(ctypes.c_void_p(claims.pop()))
+    updates.run_setup(setup)
 
 
 def browser() -> str | None:
@@ -142,11 +155,20 @@ def start() -> None:
     app = create_app()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, log_level="warning",
                                            timeout_graceful_shutdown=3))
+    setups = []
+
+    def hand_over(setup) -> None:
+        setups.append(setup)
+        server.should_exit = True
+
+    app.state.updates.hand_over = hand_over
     if not args.no_browser:
         threading.Thread(target=when_up, args=(server, url, args.app), daemon=True).start()
     if args.app and not args.no_browser:
         threading.Thread(target=end_alone, args=(server, app.state.in_use), daemon=True).start()
     server.run()
+    if setups:
+        renew(setups[0])
 
 
 if __name__ == "__main__":

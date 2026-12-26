@@ -21,6 +21,7 @@ import {
   MicOff,
   Music,
   Palette,
+  RefreshCw,
   Share2,
   Stamp,
   Trash2,
@@ -33,6 +34,7 @@ import { Link } from "wouter"
 
 import { Dictionary } from "@/components/dictionary"
 import { OpeningSoundPicker } from "@/components/opening-style"
+import { InstallButton, useVersion } from "@/components/new-version"
 import { Row } from "@/components/row"
 import { SpeechModels } from "@/components/speech-models"
 import {
@@ -445,6 +447,7 @@ function AppSettings() {
   const locale = useLocale()
   const { data } = useQuery(get<Health>("/health"))
   const { data: profile } = useQuery(get<Profile>("/profile"))
+  const { data: version } = useVersion()
   const notify = useMutation({
     mutationFn: (on: boolean) =>
       saveProfile(() => ({ notify: on ? locale : "" })),
@@ -473,6 +476,17 @@ function AppSettings() {
             disabled={notify.isPending}
             onCheckedChange={(on) => notify.mutate(on)}
           />
+        </Row>
+      )}
+      {version && (
+        <Row icon={RefreshCw} label={t("programVersion")}>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {version.current}
+              {!version.newest && ` · ${t("newest")}`}
+            </span>
+            <InstallButton version={version} />
+          </div>
         </Row>
       )}
       <Row icon={Download} label={t("downloader")} hint={t("downloaderHint")}>

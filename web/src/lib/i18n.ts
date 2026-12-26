@@ -365,6 +365,14 @@ const tr = {
   downloaderHint: "Kick ya da Twitch linkleri açılmazsa güncelle.",
   update: "Güncelle",
   updated: "Güncellendi. Etkili olması için ClipChaser'ı yeniden başlat.",
+  newVersion: "Yeni sürüm hazır: {v}",
+  whatsNew: "Neler değişti?",
+  install: "Şimdi güncelle",
+  getIt: "İndir",
+  installing: "İniyor, {p}",
+  reopens: "ClipChaser kapanıp yeni sürümle kendiliğinden açılacak.",
+  programVersion: "ClipChaser sürümü",
+  newest: "Güncel",
   storage: "Boş alan",
   used: "Yayınların kapladığı yer",
   empty: "Elenen kliplerin videolarını sil ({s})",
@@ -403,7 +411,7 @@ const tr = {
   staysHint: "Hesap, reklam ya da kullanım takibi yok. Videoların bize gelmez.",
   connects: "İnternete ne zaman bağlanır",
   connectsHint:
-    "Yayını ve sohbeti Kick ya da Twitch'ten alırken, konuşma ve görüntü modellerini Hugging Face'ten indirirken ve programın parçalarını kurup güncellerken.",
+    "Yayını ve sohbeti Kick ya da Twitch'ten alırken, konuşma ve görüntü modellerini Hugging Face'ten indirirken ve programın parçalarını kurup güncellerken. Yeni sürüm çıktı mı diye GitHub'a da bakar.",
   deletes: "Silmek",
   deletesHint:
     "Bir yayını silince buradaki videosu, sohbeti ve klipleri de silinir. İndirdiğin klipler İndirilenler klasöründe kalır.",
@@ -441,6 +449,7 @@ const tr = {
   err_not_ready: "Kesit henüz indirilmedi.",
   err_update_failed: "Güncellenemedi. İnternet bağlantını kontrol et.",
   err_busy: "Güncelleme zaten sürüyor.",
+  err_update_waits: "Süren bir iş var. Bitince yeniden dene.",
 }
 
 export type Key = keyof typeof tr
@@ -815,6 +824,14 @@ const en: Record<Key, string> = {
   downloaderHint: "Update it when Kick or Twitch links stop working.",
   update: "Update",
   updated: "Updated. Restart ClipChaser to use it.",
+  newVersion: "A new version is ready: {v}",
+  whatsNew: "What changed?",
+  install: "Update now",
+  getIt: "Download",
+  installing: "Downloading, {p}",
+  reopens: "ClipChaser closes and opens again with the new version by itself.",
+  programVersion: "ClipChaser version",
+  newest: "Up to date",
   storage: "Free space",
   used: "Space the streams take",
   empty: "Delete the videos of rejected clips ({s})",
@@ -852,7 +869,7 @@ const en: Record<Key, string> = {
   staysHint: "No account, ads or usage tracking. Your videos never reach us.",
   connects: "When it uses the internet",
   connectsHint:
-    "To get the stream and its chat from Kick or Twitch, to download the speech and picture models from Hugging Face, and to install and update its own parts.",
+    "To get the stream and its chat from Kick or Twitch, to download the speech and picture models from Hugging Face, and to install and update its own parts. It also asks GitHub whether there is a new version.",
   deletes: "Deleting",
   deletesHint:
     "Deleting a stream also deletes its video, chat and clips kept here. Clips you downloaded stay in your Downloads folder.",
@@ -891,6 +908,7 @@ const en: Record<Key, string> = {
   err_not_ready: "The cut is not downloaded yet.",
   err_update_failed: "Could not update. Check your internet connection.",
   err_busy: "An update is already running.",
+  err_update_waits: "Something is still running. Try again when it is done.",
 }
 
 export type Locale = "tr" | "en"

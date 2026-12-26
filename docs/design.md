@@ -185,6 +185,10 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   boyutlandırma, yapıştırma ve gölge ondan gelir. Pencere ayrı programdır, kapanınca tarama sürer. WebView2 yoksa Edge ya da Chrome'un
   `--app` penceresi açılır. Electron/Tauri eklenmedi: 100 MB ve ikinci bir derleme ister.
 - Pencere kapanınca, süren iş yoksa 20 sn sonra kapanır (`end_alone`). Açılmazsa ileti kutusu çıkar, ayrıntı veri klasöründeki `clipchaser.log`'da.
+- Yeni sürüm (`updates.py`; kullanıcı kararı, 27 Aralık 2026: "hızlı bir buton olması lazım"): panel açıkken en çok 6 saatte bir GitHub'daki son sürüme bakar,
+  bulamazsa ses çıkarmaz. Düğme, kurulum dosyasını indirir, GitHub'ın verdiği SHA-256 ile karşılaştırır, pencereyi ve programı kapatır,
+  kurulumu `/SILENT /REOPEN=1` ile başlatır; kurulum bitince ClipChaser'ı yeniden açar. Süren iş varken başlamaz.
+  Yalnızca kurulum programıyla kurulan kopya kendini yeniler; zip ya da kaynak kopyada düğme indirme sayfasını açar.
 - Açılışta `uv` çalışmaz, bu yüzden internet gerekmez. Parçaları kurulum programı ya da `ClipChaser.bat` indirir.
 
 ## Arayüz kalıbı

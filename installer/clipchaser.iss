@@ -86,5 +86,7 @@ begin
   Done := Exec(ExpandConstant('{app}\ClipChaser.bat'), '--setup', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
   WizardForm.ProgressGauge.Style := npbstNormal;
   if not Done then
-    SuppressibleMsgBox(CustomMessage('NotReady'), mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('NotReady'), mbError, MB_OK, IDOK)
+  else if ExpandConstant('{param:REOPEN|0}') = '1' then  // updates.py: ClipChaser closed itself for this
+    Exec(ExpandConstant('{#Start}'), '-m clipchaser --app', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code);
 end;

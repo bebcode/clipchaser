@@ -100,7 +100,7 @@ The setup downloads the required components (on macOS and Linux the first start 
 
 - No account, no ads, no usage tracking. Your videos, chat logs and settings stay on your computer. Nothing is sent to us.
 - The panel opens only from your own computer. Other websites cannot read it or show it inside themselves.
-- It connects to the internet for the stream and its chat (Kick, Twitch), the speech and picture models (Hugging Face) and its own parts (Astral, PyPI, GitHub). Those sites see your IP address, as when you visit them.
+- It connects to the internet for the stream and its chat (Kick, Twitch), the speech and picture models (Hugging Face), its own parts (Astral, PyPI, GitHub) and to see whether there is a new version (GitHub). Those sites see your IP address, as when you visit them.
 - It reads chat messages without the names of the viewers. When a scan is done, their account numbers are replaced by a counter. The text of the messages stays until you delete the stream.
 - Deleting a stream deletes its video, chat and clips. A file that is in use is deleted at the next start.
 - To remove everything, uninstall ClipChaser in Windows Settings (or delete its folder if you used the zip), then delete the data folder shown under **Free space** in ClipChaser's Settings. Your clips are in there, so uninstalling does not touch it. Delete speech models in Settings first; the one in use stays in `.cache/huggingface/hub`.

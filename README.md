@@ -100,7 +100,7 @@ Gerekli bileşenler kurulum sırasında, macOS ve Linux'ta ilk açılışta indi
 
 - Hesap, reklam ve kullanım takibi yok. Videoların, sohbet kayıtların ve ayarların kendi bilgisayarında durur, bize hiçbir şey gelmez.
 - Panel yalnızca senin bilgisayarından açılır. Başka siteler onu okuyamaz, kendi içinde gösteremez.
-- İnternete şunlar için bağlanır: yayın ve sohbet (Kick, Twitch), konuşma ve görüntü modelleri (Hugging Face), programın parçaları (Astral, PyPI, GitHub). Bu siteler, tarayıcıyla girdiğinde olduğu gibi IP adresini görür.
+- İnternete şunlar için bağlanır: yayın ve sohbet (Kick, Twitch), konuşma ve görüntü modelleri (Hugging Face), programın parçaları (Astral, PyPI, GitHub) ve yeni sürüm çıktı mı kontrolü (GitHub). Bu siteler, tarayıcıyla girdiğinde olduğu gibi IP adresini görür.
 - Sohbetten mesajlar okunur, izleyici adları alınmaz. Tarama bitince izleyicilerin hesap numaraları sıra numarasına çevrilir. Mesajların metni, yayını silene kadar kalır.
 - Bir yayını silince videosu, sohbeti ve klipleri de silinir. Dosya o an kullanılıyorsa bir sonraki açılışta silinir.
 - Hepsini kaldırmak için ClipChaser'ı Windows Ayarlar'dan kaldır (zip kullandıysan klasörünü sil), sonra ClipChaser'ın Ayarlar'ında **Boş alan** altında yazan veri klasörünü sil. Kliplerin orada durduğu için kaldırma ona dokunmaz. Konuşma modellerini önce Ayarlar'dan sil; kullanılan model `.cache/huggingface/hub` klasöründe kalır.

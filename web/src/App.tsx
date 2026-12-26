@@ -11,6 +11,7 @@ import {
   type AroundNavHandler,
 } from "wouter"
 
+import { NewVersion } from "@/components/new-version"
 import { Welcome } from "@/components/welcome"
 import { WindowBar } from "@/components/window-bar"
 import { Appear } from "@/components/ui/appear"
@@ -109,6 +110,7 @@ function Shell() {
           {t("offlineBar")}
         </p>
       </Appear>
+      {!path.startsWith("/klip/") && <NewVersion />}
       <main>
         <Switch>
           <Route path="/" component={Home} />

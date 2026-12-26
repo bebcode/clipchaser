@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
-from . import __version__, captions, config, cover, fonts, models, notify, review, sources, speech
+from . import __version__, captions, config, cover, fonts, models, notify, review, sources, speech, updates
 from .follow import Follower
 from .media import NO_WINDOW, Context, MediaError, duration_of
 from .render import save_sound, sound_file
@@ -165,8 +165,10 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
     app = FastAPI(title="ClipChaser", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store, app.state.worker = store, worker
+    app.state.updates = news = updates.Updates()
     # a panel is open, or something is still being made
-    app.state.in_use = lambda: bool(events.clients or worker.busy() or any(m["progress"] is not None for m in models.every()))
+    app.state.in_use = lambda: bool(events.clients or worker.busy() or news.progress is not None
+                                    or any(m["progress"] is not None for m in models.every()))
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -212,6 +214,20 @@ def create_app(start_worker: bool = True) -> FastAPI:
         free = shutil.disk_usage(config.DATA).free
         return {"version": __version__, "ytdlp": yt_dlp.version.__version__, "device": speech.device(), "free": free,
                 "data": str(config.DATA), "can_notify": notify.possible()}
+
+    @app.get("/api/version")
+    def version():
+        return news.look()
+
+    @app.post("/api/version", status_code=202)
+    def install_version():
+        """Downloads the newest version, ends ClipChaser and starts the new one."""
+        if not news.look()["one_click"]:
+            raise HTTPException(409, "update_failed")
+        if worker.busy() or any(m["progress"] is not None for m in models.every()):
+            raise HTTPException(409, "update_waits")
+        if not news.start():
+            raise HTTPException(409, "busy")
 
     updating = threading.Lock()
 
