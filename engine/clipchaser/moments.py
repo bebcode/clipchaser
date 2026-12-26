@@ -147,7 +147,7 @@ def talk_share(clips: list[dict]) -> float:
     for heard in (True, False):
         # clips added by hand say nothing about the scan
         mine = [c for c in clips if bool(c.get("heard")) == heard and (heard or c["score"] is not None)]
-        kept, dull = sum(c["state"] == "kept" for c in mine), sum(c.get("reason") == "dull" for c in mine)
+        kept, dull = sum(c["state"] == "kept" and not c.get("auto") for c in mine), sum(c.get("reason") == "dull" for c in mine)
         worth[heard] = (kept + 5) / (kept + dull + 10)  # +5 of 10: a few clicks must not swing it
     return min(0.7, max(0.3, worth[True] / (worth[True] + worth[False])))
 

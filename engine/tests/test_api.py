@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import threading
@@ -21,7 +22,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(worker, "transcribe", lambda path, language, ctx: [{"text": "merhaba", "start": 6, "end": 6.5}])
     monkeypatch.setattr(worker, "load", lambda: None)
     monkeypatch.setattr(worker, "has_gpu", lambda: False)
-    monkeypatch.setattr(worker, "not_theirs", lambda *a: False)  # needs a download
+    monkeypatch.setattr(worker, "look", lambda *a: {"foreign": False, "page": False, "dark": False})  # needs a download
     monkeypatch.setattr(worker, "listen", lambda *a: [])
     app = api.create_app()
     with TestClient(app, base_url="http://localhost") as c:
@@ -455,3 +456,51 @@ def test_making_room_deletes_only_rejected_videos_and_they_can_come_back(client,
     client.post(f"/api/clips/{gone}/fetch")
     wait(lambda: client.get(f"/api/clips/{gone}").json()["ready"])
     assert client.get(f"/api/clips/{gone}/video").status_code == 200
+
+
+@pytest.mark.parametrize("heard, state", [("merhaba", "kept"), ("merhaba siktir git buradan", "new")])
+def test_a_flawless_clip_is_prepared_without_asking(tmp_path, monkeypatch, heard, state):
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    monkeypatch.setattr(worker, "look", lambda *a: {"foreign": False, "page": False, "dark": False})
+    config.save_profile(config.Profile(auto=True))
+    app = api.create_app(start_worker=False)
+    store, work = app.state.store, app.state.worker
+    monkeypatch.setattr(work, "enqueue", lambda kind, stream, clip=None: asked.append((kind, clip)))
+    asked = []
+    stream = store.add("streams", {"platform": "kick", "channel": "a", "started": 1})["id"]
+    said = [{"text": w, "start": 6 + i, "end": 6.5 + i} for i, w in enumerate(heard.split())]
+    (work.folder(stream) / "speech.jsonl").write_text(json.dumps(["tr", 0, said]), "utf-8")
+    clip = store.add("clips", {"stream_id": stream, "start": 0, "src_start": 0, "src_length": 60, "score": 3, "laughter": 0.5,
+                               "ready": True, "transcribed": True, "state": "new", "cam": None, "framed": False, "revision": 0,
+                               "output": None, "edit": {**new_edit(0, 30), "words": said[:1]}})["id"]
+    work._check_new(stream)
+    assert asked == [("check", clip)]
+    work._check({"clip_id": clip, "stream_id": stream}, Context())
+    now = store.get("clips", clip)
+    assert now["state"] == state and bool(now.get("auto")) == (state == "kept") == (("render", clip) in asked)
+    work._check_new(stream)
+    assert asked.count(("check", clip)) == 1  # known already
+    with TestClient(app, base_url="http://localhost") as client:
+        [item] = client.get(f"/api/streams/{stream}").json()["items"]
+        assert "second" not in item and ("swear" in str(item["problems"])) == (state == "new")
+        if state == "new":  # cut it out, and it is fine
+            edit = {**item["edit"], "end": 6.9}
+            assert client.patch(f"/api/clips/{clip}", json={"edit": edit}).json()["problems"] == []
+        assert client.patch(f"/api/clips/{clip}", json={"state": "kept"}).json()["auto"] is False
+    store.close()
+
+
+def test_a_stream_without_a_webcam_borrows_the_face_of_another_day(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    app = api.create_app(start_worker=False)
+    store, work = app.state.store, app.state.worker
+    today, old, new, other = (store.add("streams", {"platform": "kick", "channel": c, "started": s})["id"]
+                              for c, s in (("a", 9), ("a", 1), ("a", 5), ("b", 7)))
+    clips = {}
+    for stream in (old, new, other):
+        clip = store.add("clips", {"stream_id": stream, "ready": True, "framed": True, "edit": {"cam": [0, 0, 320, 180]}})
+        clips[stream] = work.folder(stream, clip["id"]) / "src.mp4"
+        clips[stream].touch()
+    assert [src for src, _ in work._faces_of_other_days(today)] == [clips[new]]
+    assert [src for src, _ in work._faces_of_other_days(other)] == []
+    store.close()

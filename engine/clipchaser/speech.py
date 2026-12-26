@@ -19,7 +19,7 @@ PART = 600  # seconds of a stream heard at a time
 AHEAD = 4  # parts downloaded while the graphics card is busy
 
 # Whisper writes subtitle credits over silence and drifts into other scripts on noise
-CREDITS = re.compile(r"altyaz[ıi]|subtitles by|untertitel|sous-titr|amara\.org|�", re.I)
+CREDITS = re.compile(r"altyaz[ıi]|izledi[ğg]iniz i[çc]in te[şs]ekk[üu]r|subtitles by|untertitel|sous-titr|amara\.org|�", re.I)
 FOREIGN = re.compile(r"[぀-ヿ一-鿿가-힯]")
 
 _model = None

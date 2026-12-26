@@ -86,13 +86,20 @@ export type Edit = {
 
 export type Task = {
   id: string
-  kind: "scan" | "fetch" | "transcribe" | "render"
+  kind: "scan" | "fetch" | "transcribe" | "check" | "render"
   stream_id: string
   clip_id: string | null
   state: "queued" | "running" | "done" | "failed" | "cancelled"
   progress: number
   message: string
   error: string
+}
+
+/** What the check found in a clip, and where: seconds of its footage. */
+export type Problem = {
+  kind:
+    "swear" | "gap" | "unsure" | "quiet" | "foreign" | "page" | "dark" | "once"
+  at: number[]
 }
 
 export type Reason = "dull" | "rights" | "cut"
@@ -139,6 +146,10 @@ export type Clip = {
   heard?: boolean
   /** looks like television, a film or someone else's video */
   foreign?: boolean
+  /** null or missing: not checked yet */
+  problems?: Problem[] | null
+  /** kept by ClipChaser, because the check found nothing */
+  auto?: boolean
   /** 2 and up: the same moment, edited in another way */
   version?: number
   ready: boolean
@@ -233,6 +244,8 @@ export type Profile = {
   presets: Preset[]
   dictionary: Fix[]
   listen: boolean
+  /** prepare the clips in which the check finds nothing */
+  auto: boolean
   censor: boolean
   censor_words: string[]
   censor_allowed: string[]
