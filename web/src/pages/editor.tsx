@@ -450,6 +450,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                 onTitle={(title) => change({ title })}
                 onText={(description) => change({ description })}
                 onSave={save}
+                now={() => video.current?.currentTime ?? 0}
               />
             </TabsContent>
             <TabsContent value="opening" className={PANEL}>

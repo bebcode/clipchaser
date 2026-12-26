@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import { Link } from "wouter"
 
+import { CoverMenu } from "@/components/cover"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -138,6 +139,7 @@ export function Share({
   onTitle,
   onText,
   onSave,
+  now,
 }: {
   clip: ClipDetail
   edit: Edit
@@ -149,6 +151,8 @@ export function Share({
   onText: (text: string | null) => void
   /** false: could not be saved */
   onSave: () => Promise<boolean>
+  /** where the player stands */
+  now: () => number
 }) {
   const { data: stream } = useQuery(
     get<StreamDetail>(`/streams/${clip.stream_id}`)
@@ -216,6 +220,7 @@ export function Share({
           </Link>
         </p>
       </div>
+      <CoverMenu clip={clip} hook={edit.hook} onSave={onSave} now={now} />
       <ToYouTube clip={clip} text={shown} onSave={onSave} />
       <p className="flex gap-2 text-muted-foreground">
         <Copyright aria-hidden className="mt-0.5 size-4 shrink-0" />

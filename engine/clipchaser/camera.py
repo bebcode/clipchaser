@@ -133,7 +133,7 @@ def cam_by_size(grays, known: list[Box]) -> Box | None:
     return best
 
 
-def cam_by_face(grays) -> tuple[Box | None, bool]:
+def face_detector():
     import cv2
 
     # read by us: OpenCV cannot open a file when its folder has letters such as "ş" on Windows
@@ -141,6 +141,11 @@ def cam_by_face(grays) -> tuple[Box | None, bool]:
     store = cv2.FileStorage(faces_file, cv2.FILE_STORAGE_READ | cv2.FILE_STORAGE_MEMORY)
     detector = cv2.CascadeClassifier()
     detector.read(store.getFirstTopLevelNode())
+    return detector
+
+
+def cam_by_face(grays) -> tuple[Box | None, bool]:
+    detector = face_detector()
     frames = []
     for gray in grays:
         found = detector.detectMultiScale(gray, 1.1, 6, minSize=(FACE_MIN, FACE_MIN), maxSize=(FACE_MAX, FACE_MAX))

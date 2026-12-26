@@ -19,9 +19,9 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
-from . import __version__, captions, config, fonts, models, notify, sources, speech
+from . import __version__, captions, config, cover, fonts, models, notify, sources, speech
 from .follow import Follower
-from .media import NO_WINDOW, MediaError, duration_of
+from .media import NO_WINDOW, Context, MediaError, duration_of
 from .render import save_sound, sound_file
 from .spelling import correct
 from .store import Store
@@ -118,6 +118,14 @@ class ClipPatch(BaseModel):
     title: str | None = Field(None, max_length=100)
     description: str | None = Field(None, max_length=5000)  # sent as null: the panel writes it
     edit: EditIn | None = None
+
+
+class CoverIn(BaseModel):
+    """What the streamer chose for the cover. None: ClipChaser chooses."""
+
+    text: str | None = Field(None, max_length=80)
+    face: str | None = Field(None, pattern=r"^([0-9a-f]{12}|clip|none)$")
+    at: float | None = Field(None, ge=0)  # seconds of the source
 
 
 def create_app(start_worker: bool = True) -> FastAPI:
@@ -311,6 +319,26 @@ def create_app(start_worker: bool = True) -> FastAPI:
     def delete_avatar():
         config.avatar_path().unlink(missing_ok=True)
         return profile_view()
+
+    # ---------- portraits for the covers ----------
+    @app.get("/api/faces")
+    def list_faces():
+        return cover.portraits()
+
+    @app.get("/api/faces/{id}")
+    def get_face(id: str):
+        if id not in cover.portraits():
+            raise HTTPException(404, "not_found")
+        return FileResponse(cover.folder() / f"{id}.png", headers={"Cache-Control": "max-age=86400"})
+
+    @app.post("/api/faces", status_code=201)
+    async def add_face(request: Request):
+        return {"id": await asyncio.to_thread(cover.add_portrait, await small_file(request))}
+
+    @app.delete("/api/faces/{id}", status_code=204)
+    def delete_face(id: str):
+        if id in cover.portraits():
+            (cover.folder() / f"{id}.png").unlink(missing_ok=True)
 
     # ---------- fonts ----------
     @app.get("/api/fonts")
@@ -539,12 +567,35 @@ def create_app(start_worker: bool = True) -> FastAPI:
     def clip_poster(id: str):
         return FileResponse(clip_file(id, "poster.jpg"), media_type="image/jpeg")
 
+    def file_name(clip: dict) -> str:
+        name = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", clip["title"] or clip["edit"]["hook"]).strip()[:80]
+        return name or f"clip-{clip['start']}"
+
+    @app.get("/api/clips/{id}/cover")
+    def clip_cover(id: str, download: bool = False):
+        clip = need("clips", id)
+        if not clip["ready"]:
+            raise HTTPException(409, "not_ready")
+        if not clip.get("cover_at") or clip.get("cover_revision") != clip["revision"]:
+            worker.make_cover(id, Context())
+        return FileResponse(clip_file(id, "cover.jpg"), media_type="image/jpeg", headers={"Cache-Control": "no-cache"},
+                            filename=f"{file_name(clip)}.jpg" if download else None)
+
+    @app.put("/api/clips/{id}/cover")
+    def choose_cover(id: str, chosen: CoverIn):
+        clip = need("clips", id)
+        if not clip["ready"]:
+            raise HTTPException(409, "not_ready")
+        if chosen.at is not None and chosen.at > clip["src_length"]:
+            raise HTTPException(422, "clip_length")
+        store.update("clips", id, cover=chosen.model_dump())
+        worker.make_cover(id, Context())
+        return clip_view(need("clips", id))
+
     @app.get("/api/clips/{id}/output")
     def clip_output(id: str, download: bool = False):
         path = clip_file(id, "clip.mp4")
-        clip = need("clips", id)
-        name = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", clip["title"] or clip["edit"]["hook"]).strip()[:80]
-        name = name or f"clip-{clip['start']}"
+        name = file_name(need("clips", id))
         return FileResponse(path, media_type="video/mp4", filename=f"{name}.mp4" if download else None,
                             headers={"Cache-Control": "no-cache"})
 

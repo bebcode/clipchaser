@@ -12,7 +12,7 @@ from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
-from . import config, moments, notify, sources
+from . import config, cover, moments, notify, sources
 from .camera import alike, cam_by_size, find_cam, overlap, sample, usual_frame
 from .captions import HEATED
 from .footage import not_theirs
@@ -42,6 +42,7 @@ class Worker:
         self.publish = publish
         self.queues = {lane: queue.Queue() for lane, _ in LANES.values()}
         self.running: dict[str, Context] = {}
+        self.covering = threading.Lock()
         self.addresses: dict[str, tuple[float, sources.Vod]] = {}
         self.lock = threading.Lock()
         self.closing = False
@@ -218,7 +219,7 @@ class Worker:
         clip = self.store.add("clips", {
             "stream_id": stream["id"], "start": start, "end": end, "score": score, "chat": chat,
             "laughter": laughter, "heard": heard, "state": "new", "title": "", "description": None,
-            "ready": False, "transcribed": False, "cam": None, "framed": False,
+            "ready": False, "transcribed": False, "cam": None, "framed": False, "cover": None,
             "edit": new_edit(0, end - start), "revision": 0, "output": None})
         self.publish({"type": "clip", "id": clip["id"], "stream_id": stream["id"]})
         self.enqueue("fetch", stream["id"], clip["id"])
@@ -231,7 +232,8 @@ class Worker:
         clips = self.store.list("clips", clip["stream_id"])
         version = 1 + max(c.get("version", 1) for c in clips if c["start"] == clip["start"])
         new = self.store.add("clips", {
-            **same, "version": version, "state": "kept", "output": None, "revision": 0, "ready": False})
+            **same, "version": version, "state": "kept", "output": None, "revision": 0, "ready": False,
+            "cover_at": None})
         folder = self.folder(clip["stream_id"], new["id"])
         for name in ("src.mp4", "poster.jpg"):
             try:
@@ -435,6 +437,15 @@ class Worker:
             raise Cancelled
         self._words(clip, ctx)
 
+    def make_cover(self, clip_id: str, ctx: Context) -> None:
+        with self.covering:  # one at a time, and the last choice wins
+            clip = self.store.get("clips", clip_id)
+            if not clip:
+                raise Cancelled
+            folder = self.folder(clip["stream_id"], clip_id)
+            cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx)
+            self._clip(clip_id, cover_at=time.time(), cover_revision=clip["revision"])
+
     def _render(self, task: dict, ctx: Context) -> None:
         clip = self.store.get("clips", task["clip_id"])
         if not clip or not clip["ready"]:
@@ -445,6 +456,12 @@ class Worker:
         out = folder / "clip.mp4"
         render(folder / "src.mp4", out, folder / "work", clip["edit"], config.load_profile(), config.avatar_path(), ctx)
         shutil.rmtree(folder / "work", ignore_errors=True)
+        try:
+            self.make_cover(clip["id"], ctx)
+        except Cancelled:
+            raise
+        except Exception:  # the video matters more
+            log.exception("no cover for %s", clip["id"])
         self._clip(clip["id"], output={"at": time.time(), "size": out.stat().st_size, "duration": duration_of(out),
                                        "revision": clip["revision"]})
 

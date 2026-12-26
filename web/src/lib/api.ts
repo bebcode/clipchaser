@@ -149,12 +149,24 @@ export type Clip = {
   cam: Box | null
   edit: Edit
   revision: number
+  /** what the streamer chose for the cover; null in it: ClipChaser chooses */
+  cover?: Cover | null
+  /** when the cover was made */
+  cover_at?: number | null
   output: {
     at: number
     size: number
     duration: number
     revision: number
   } | null
+}
+
+export type Cover = {
+  text: string | null
+  /** a portrait of the streamer, "clip": from the webcam, "none" */
+  face: string | null
+  /** second of the source */
+  at: number | null
 }
 
 export type ClipDetail = Clip & {
