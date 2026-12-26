@@ -30,6 +30,7 @@ SAMPLE_GAME_X = 0.66  # beside the webcam
 PAD = 15  # seconds fetched around a moment, so it can still be made longer in the editor
 LANES = {"scan": ("scan", 1), "fetch": ("fetch", 2), "transcribe": ("heavy", 1), "check": ("heavy", 1),
          "render": ("heavy", 1)}
+PART_FILE = "src.part.mp4"  # a video that is still coming in
 ROOM = 1_000_000_000  # bytes that have to be free before a video is downloaded or made
 ADDRESS_LIFE = 1200  # stream addresses are signed and expire
 
@@ -118,44 +119,51 @@ class Worker:
             task_id = self.queues[lane].get()
             if self.closing:
                 return
-            ctx = Context()
-            with self.lock:
-                task = self.store.get("tasks", task_id)
-                if not task or task["state"] != "queued":
-                    continue
-                self.running[task_id] = ctx
-            sent = kept = 0.0
-
-            def report(value: float, message: str, task=task) -> None:
-                nonlocal sent, kept
-                if time.monotonic() - kept > 3:  # for a panel opened in the middle of the task
-                    kept = time.monotonic()
-                    self.store.update("tasks", task["id"], progress=value, message=message)
-                if time.monotonic() - sent > 0.4:
-                    sent = time.monotonic()
-                    self.publish({"type": "task", "task": {**task, "state": "running", "progress": value, "message": message}})
-
-            ctx._report = report
-            self._set(task_id, state="running", progress=0, error="")
             try:
-                if task["kind"] in ("fetch", "render") and shutil.disk_usage(config.DATA).free < ROOM:
-                    raise MediaError("disk_full")
-                getattr(self, f"_{task['kind']}")(task, ctx)
-                self._set(task_id, state="done", progress=1, message="")
-            except Cancelled:
+                self._run(task_id)
+            except Exception:  # also around the task nothing may stop the lane: every later one would wait for ever
                 if not self.closing:
-                    self._set(task_id, state="cancelled")
-            except (sources.SourceError, MediaError) as e:
-                self._set(task_id, state="failed", error=str(e))
-            except Exception as e:  # a bug in one task must not stop the lane
-                log.exception("task %s failed", task["kind"])
-                self._set(task_id, state="failed", error=f"{type(e).__name__}: {e}"[:300])
-            finally:
-                self.running.pop(task_id, None)
-            if task["kind"] == "scan":
-                self._tell(task_id)
-            if task["kind"] in ("scan", "transcribe"):
-                self._check_new(task["stream_id"], after_scan=task["kind"] == "scan")
+                    log.exception("the %s lane goes on after an error", lane)
+
+    def _run(self, task_id: str) -> None:
+        ctx = Context()
+        with self.lock:
+            task = self.store.get("tasks", task_id)
+            if not task or task["state"] != "queued":
+                return
+            self.running[task_id] = ctx
+        sent = kept = 0.0
+
+        def report(value: float, message: str, task=task) -> None:
+            nonlocal sent, kept
+            if time.monotonic() - kept > 3:  # for a panel opened in the middle of the task
+                kept = time.monotonic()
+                self.store.update("tasks", task["id"], progress=value, message=message)
+            if time.monotonic() - sent > 0.4:
+                sent = time.monotonic()
+                self.publish({"type": "task", "task": {**task, "state": "running", "progress": value, "message": message}})
+
+        ctx._report = report
+        self._set(task_id, state="running", progress=0, error="")
+        try:
+            if task["kind"] in ("fetch", "render") and shutil.disk_usage(config.DATA).free < ROOM:
+                raise MediaError("disk_full")
+            getattr(self, f"_{task['kind']}")(task, ctx)
+            self._set(task_id, state="done", progress=1, message="")
+        except Cancelled:
+            if not self.closing:
+                self._set(task_id, state="cancelled")
+        except (sources.SourceError, MediaError) as e:
+            self._set(task_id, state="failed", error=str(e))
+        except Exception as e:  # a bug in one task must not stop the lane
+            log.exception("task %s failed", task["kind"])
+            self._set(task_id, state="failed", error=f"{type(e).__name__}: {e}"[:300])
+        finally:
+            self.running.pop(task_id, None)
+        if task["kind"] == "scan":
+            self._tell(task_id)
+        if task["kind"] in ("scan", "transcribe"):
+            self._check_new(task["stream_id"], after_scan=task["kind"] == "scan")
 
     def _tell(self, task_id: str) -> None:
         task = self.store.get("tasks", task_id)
@@ -264,8 +272,7 @@ class Worker:
         clips = self.store.list("clips", clip["stream_id"])
         version = 1 + max(c.get("version", 1) for c in clips if c["start"] == clip["start"])
         new = self.store.add("clips", {
-            **same, "version": version, "state": "kept", "output": None, "revision": 0, "ready": False,
-            "cover_at": None})
+            **same, "version": version, "state": "kept", "output": None, "ready": False, "cover_at": None})
         folder = self.folder(clip["stream_id"], new["id"])
         for name in ("src.mp4", "poster.jpg"):
             try:
@@ -373,12 +380,19 @@ class Worker:
             return []
 
     def _fetch(self, task: dict, ctx: Context) -> None:
+        try:
+            self._bring(task, ctx)
+        finally:
+            with contextlib.suppress(OSError):  # left by a failure or a stop
+                (config.DATA / "streams" / task["stream_id"] / task["clip_id"] / PART_FILE).unlink(missing_ok=True)
+
+    def _bring(self, task: dict, ctx: Context) -> None:
         clip, stream = self.store.get("clips", task["clip_id"]), self.store.get("streams", task["stream_id"])
         if not clip or not stream:
             raise Cancelled
         folder = self.folder(stream["id"], clip["id"])
         first, last = max(0, clip["start"] - PAD), min(stream["duration"], clip["end"] + PAD)
-        src, part = folder / "src.mp4", folder / "src.part.mp4"
+        src, part = folder / "src.mp4", folder / PART_FILE
         copy = ["-c", "copy"]
         if stream["platform"] == "file":
             where, media = [], stream["file"]
@@ -416,7 +430,7 @@ class Worker:
         if stream.get("sample"):
             edit["game_x"] = SAMPLE_GAME_X
         self._clip(clip["id"], ready=True, emptied=False, src_start=first, src_length=length, cam=cam, framed=framed,
-                   problems=None, edit=edit, **shows)
+                   problems=None, edit=edit, revision=0, **shows)
         if framed and not stream.get("sample"):
             self._agree_on_frame(stream["id"], clip["id"], cam)
         # captions are part of watching a clip; without a graphics card they take too long to make for every candidate
@@ -529,8 +543,10 @@ class Worker:
             clip = self._words(clip, ctx)
         folder = self.folder(clip["stream_id"], clip["id"])
         out = folder / "clip.mp4"
-        render(folder / "src.mp4", out, folder / "work", clip["edit"], config.load_profile(), config.avatar_path(), ctx)
-        shutil.rmtree(folder / "work", ignore_errors=True)
+        try:
+            render(folder / "src.mp4", out, folder / "work", clip["edit"], config.load_profile(), config.avatar_path(), ctx)
+        finally:
+            shutil.rmtree(folder / "work", ignore_errors=True)
         try:
             self.make_cover(clip["id"], ctx)
         except Cancelled:
