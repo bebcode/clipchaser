@@ -149,7 +149,7 @@ def render(src: Path, out: Path, work: Path, edit: dict, profile: Profile, avata
         cues.append((file, 0, opening.volume))
     if profile.outro:
         cues += [(SOUNDS / f"{name}.flac", length + at, volume)
-                 for name, at, volume in (("click", CLICK_SUBSCRIBE, 0.5), ("click", CLICK_BELL, 0.5), ("bell", CLICK_BELL, 0.3))]
+                 for name, at, volume in (("click", CLICK_SUBSCRIBE, 0.5), ("bell", CLICK_BELL, 0.3))]
     for i, (file, at, volume) in enumerate(cues):
         inputs += ["-i", file]
         mix.append(f"[{n + use_avatar + i}:a]{STEREO},volume={volume},adelay={int(at * 1000)}:all=1")
