@@ -80,7 +80,7 @@ Kick kanalının linki yapıştırıldığında her yayının yanında tahmini s
 
 ## Kurulum
 
-**Windows:** [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) (32 MB) dosyasını indirip çalıştır. Yönetici izni gerekmez. ClipChaser kendi penceresinde açılır. Pencereyi kapatınca, süren iş varsa bitirip kendiliğinden kapanır.
+**Windows:** [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) (26 MB) dosyasını indirip çalıştır. Yönetici izni gerekmez. ClipChaser kendi penceresinde açılır. Pencereyi kapatınca, süren iş varsa bitirip kendiliğinden kapanır.
 
 > Kurulum dosyası henüz imzalı değildir, Windows "Bilgisayarınızı korudu" uyarısı gösterebilir. Dosyayı bu sayfadan indirdiysen **Ek bilgi** ve **Yine de çalıştır** adımlarıyla devam edebilirsin.
 

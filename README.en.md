@@ -80,7 +80,7 @@ Paste the link of a Kick channel to see an estimate next to every stream; the ti
 
 ## Install
 
-**Windows:** download and run [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) (32 MB). No administrator rights needed. ClipChaser opens in its own window. Close it and ClipChaser finishes what it is doing, then ends by itself.
+**Windows:** download and run [ClipChaser-Setup.exe](../../releases/latest/download/ClipChaser-Setup.exe) (26 MB). No administrator rights needed. ClipChaser opens in its own window. Close it and ClipChaser finishes what it is doing, then ends by itself.
 
 > The setup file is not signed yet, so Windows may show a "protected your PC" warning. If you downloaded it from this page, continue with **More info** and **Run anyway**.
 
