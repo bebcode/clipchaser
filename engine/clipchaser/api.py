@@ -731,7 +731,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
         folders = [save_videos(stream, clips) for stream in store.list("streams")
                    if (clips := [c for c in waiting if c["stream_id"] == stream["id"]])]
         if not folders:
-            raise HTTPException(404, "not_found")
+            raise HTTPException(404, "gone")
         out = folders[0] if len(folders) == 1 else folders[0].parent
         show_folder(out)
         return {"folder": str(out), "saved": len(waiting)}
