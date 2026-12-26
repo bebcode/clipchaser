@@ -53,3 +53,21 @@ def test_a_site_that_does_not_answer_is_asked_again_later(channel, monkeypatch):
     monkeypatch.setattr(sources, "list_channel", down)
     follower.check()
     assert follower.now() == before
+
+
+def test_an_answer_nobody_expected_does_not_end_the_following(channel, monkeypatch):
+    follower, asked = follow.Follower(lambda v: None), []
+    follower.follow("kick.com/name")
+
+    def changed(url):
+        asked.append(url)
+        raise KeyError("a site that was rebuilt")
+
+    monkeypatch.setattr(sources, "list_channel", changed)
+    monkeypatch.setattr(follow, "EVERY", 0.01)
+    follower.start()
+    end = time.monotonic() + 5
+    while len(asked) < 2 and time.monotonic() < end:
+        time.sleep(0.01)
+    follower.pause()
+    assert len(asked) >= 2
