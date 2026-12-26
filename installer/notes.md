@@ -2,6 +2,10 @@
 
 Kick ya da Twitch sohbetinin koptuğu anları bulup altyazılı dikey kliplere çeviren ücretsiz ve açık kaynak uygulama. Kendi bilgisayarında çalışır: hesap yok, reklam yok, bize hiçbir şey yüklenmez.
 
+**1.2.4 ile gelenler**
+
+- Kurulumun ve güncellemenin "Kalan parçalar inmedi" diye durması düzeltildi. Neden internet değil, kurulum programının bir korumasıydı.
+
 **1.2.3 ile gelenler**
 
 - Yeni düzen: **Ana sayfa**, **Yayınlar** ve **Ayarlar** ayrı sayfalar oldu. Ana sayfada yalnızca link kutusu var.
@@ -43,6 +47,10 @@ Kurulum gerisini indirir (macOS ve Linux'ta ilk açılış): diskte yaklaşık 8
 **Drop a stream link. We chase the clips.**
 
 A free, open-source app that finds the moments a Kick or Twitch chat went wild and turns them into vertical clips with captions. It runs on your own computer: no account, no ads, nothing is uploaded to us.
+
+**New in 1.2.4**
+
+- Fixed setups and updates that stopped with "The rest could not be downloaded". The cause was a protection of the setup program, not the internet.
 
 **New in 1.2.3**
 
