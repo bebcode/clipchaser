@@ -189,6 +189,11 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   bulamazsa ses çıkarmaz. Düğme, kurulum dosyasını indirir, GitHub'ın verdiği SHA-256 ile karşılaştırır, pencereyi ve programı kapatır,
   kurulumu `/SILENT /REOPEN=1` ile başlatır; kurulum bitince ClipChaser'ı yeniden açar. Süren iş varken başlamaz.
   Yalnızca kurulum programıyla kurulan kopya kendini yeniler; zip ya da kaynak kopyada düğme indirme sayfasını açar.
+- Sürüm numarası (kullanıcı kararı, 27 Aralık 2026): küçük işler son haneyi artırır (1.2.1), orta hane yalnızca büyük bir özellikte artar.
+- Bozuk ya da daha yeni bir sürümden kalma `profile.json` programı durdurmaz: okunamayan alan varsayılana döner, eski dosya `profile.broken.json` olur.
+- Klip indirmeden ve video hazırlamadan önce 1 GB boş yer aranır. İş sürerken Windows uykuya geçmez, ekran kapanabilir.
+- "Hepsini indir" dosyaları motor kopyalar (`İndirilenler/ClipChaser/<yayın>`): pencere her indirmede yer sorar.
+- Kaldırma programı veri klasörünü sorar, varsayılan cevap Hayır. `CLIPCHASER_DATA` ile seçilen klasöre hiç dokunmaz.
 - Açılışta `uv` çalışmaz, bu yüzden internet gerekmez. Parçaları kurulum programı ya da `ClipChaser.bat` indirir.
 
 ## Arayüz kalıbı

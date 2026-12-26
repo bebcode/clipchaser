@@ -102,3 +102,15 @@ def test_offline_nothing_happens(app, monkeypatch):
 
 def test_versions_are_compared_as_numbers():
     assert updates.number("1.10.0") > updates.number("1.9.3") > updates.number("nightly")
+
+
+def test_the_button_asks_at_once(app, github, monkeypatch):
+    client = TestClient(app, base_url="http://localhost")
+    client.get("/api/version")
+    assert client.post("/api/version/look").json()["newest"] == "99.0.0" and len(github[1]) == 2
+
+    def offline(*args, **kwargs):
+        raise OSError
+
+    monkeypatch.setattr(updates.urllib.request, "urlopen", offline)
+    assert client.post("/api/version/look").json()["detail"] == "no_news"

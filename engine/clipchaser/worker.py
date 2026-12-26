@@ -1,11 +1,13 @@
 """The task queue: scan -> fetch -> transcribe -> check -> render, in three lanes."""
 
 import contextlib
+import ctypes
 import json
 import logging
 import os
 import queue
 import shutil
+import sys
 import threading
 import time
 from collections.abc import Callable
@@ -28,6 +30,7 @@ SAMPLE_GAME_X = 0.66  # beside the webcam
 PAD = 15  # seconds fetched around a moment, so it can still be made longer in the editor
 LANES = {"scan": ("scan", 1), "fetch": ("fetch", 2), "transcribe": ("heavy", 1), "check": ("heavy", 1),
          "render": ("heavy", 1)}
+ROOM = 1_000_000_000  # bytes that have to be free before a video is downloaded or made
 ADDRESS_LIFE = 1200  # stream addresses are signed and expire
 
 
@@ -59,6 +62,15 @@ class Worker:
                 self.queues[LANES[task["kind"]][0]].put(task["id"])
         for stream in self.store.list("streams"):  # clips made before there was a check
             self._check_new(stream["id"])
+        if sys.platform == "win32":
+            threading.Thread(target=self._stay_awake, daemon=True, name="clipchaser-awake").start()
+
+    def _stay_awake(self) -> None:
+        """A long scan must not end because nobody touched the computer. The screen may still go dark."""
+        while not self.closing:
+            if self.running:
+                ctypes.windll.kernel32.SetThreadExecutionState(0x1)  # ES_SYSTEM_REQUIRED: starts the idle time anew
+            time.sleep(30)
 
     def close(self) -> None:
         self.closing = True  # tasks stay "running" in the store and are queued again on the next start
@@ -126,6 +138,8 @@ class Worker:
             ctx._report = report
             self._set(task_id, state="running", progress=0, error="")
             try:
+                if task["kind"] in ("fetch", "render") and shutil.disk_usage(config.DATA).free < ROOM:
+                    raise MediaError("disk_full")
                 getattr(self, f"_{task['kind']}")(task, ctx)
                 self._set(task_id, state="done", progress=1, message="")
             except Cancelled:

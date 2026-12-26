@@ -53,19 +53,22 @@ class Updates:
         self.lock = threading.Lock()
         self.found: dict = {}
         self.next = 0.0
+        self.reached = False
         self.progress: float | None = None
         self.failed = False
         shutil.rmtree(self.folder, ignore_errors=True)  # of the last update
 
-    def look(self) -> dict:
+    def look(self, now: bool = False) -> dict:
         with self.lock:
-            if time.monotonic() >= self.next:
+            if now or time.monotonic() >= self.next:
                 self.next = time.monotonic() + RETRY
                 try:
                     self.found = latest()
                     self.next += AGAIN - RETRY
+                    self.reached = True
                 except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:  # offline: everything else goes on
                     log.info("no news about versions: %r", e)
+                    self.reached = False
         new = number(self.found.get("version", "")) > number(__version__)
         return {"current": __version__, "newest": self.found["version"] if new else None, "page": PAGE,
                 "one_click": bool(new and self.found["setup"] and self.hand_over and installed()),

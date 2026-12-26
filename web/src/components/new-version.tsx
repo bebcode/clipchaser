@@ -54,6 +54,28 @@ export function InstallButton({ version }: { version: Version }) {
   )
 }
 
+/** For the settings: asks now, whatever was asked before. */
+export function LookButton() {
+  const look = useMutation({
+    mutationFn: () => api<Version>("/version/look", { method: "POST" }),
+    onSuccess: (now) => {
+      queryClient.setQueryData(query.queryKey, now)
+      if (!now.newest) toast.success(t("newest"))
+    },
+    onError: (e) => toast.error(errorText(e)),
+  })
+  return (
+    <Button
+      variant="secondary"
+      disabled={look.isPending}
+      onClick={() => look.mutate()}
+    >
+      {look.isPending && <LoaderCircle className="animate-spin" />}
+      {t("lookNew")}
+    </Button>
+  )
+}
+
 /** Above every page but the editor, for as long as a newer version is out. */
 export function NewVersion() {
   const { data } = useVersion()

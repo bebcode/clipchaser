@@ -1,11 +1,13 @@
 """Paths and the streamer profile."""
 
+import json
+import logging
 import os
 from pathlib import Path
 from typing import Literal, get_args
 
 from platformdirs import user_data_path
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 DATA = Path(os.environ.get("CLIPCHASER_DATA") or user_data_path("clipchaser", appauthor=False))
 # Hugging Face only hands out the speech models: no usage statistics, and not the account someone is signed in with
@@ -131,7 +133,21 @@ def first_run(accept_language: str | None) -> None:
 
 def load_profile() -> Profile:
     path = DATA / "profile.json"
-    return Profile.model_validate_json(path.read_text("utf-8")) if path.exists() else Profile()
+    if not path.exists():
+        return Profile()
+    try:
+        data = json.loads(path.read_text("utf-8"))
+        return Profile.model_validate(data)
+    except ValidationError as e:  # from a newer version, or edited by hand: only what cannot be read is left out
+        bad = {error["loc"][0] for error in e.errors() if error["loc"]}
+        data = {k: v for k, v in data.items() if k not in bad} if isinstance(data, dict) else {}
+    except ValueError:  # cut off, for example when the power went
+        data = {}
+    path.replace(path.with_suffix(".broken.json"))
+    logging.getLogger("clipchaser").warning("some settings could not be read; the old file is profile.broken.json")
+    profile = Profile.model_validate(data)
+    save_profile(profile)
+    return profile
 
 
 def save_profile(profile: Profile) -> None:

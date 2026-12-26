@@ -33,6 +33,8 @@ Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
 [CustomMessages]
 en.Downloading=Downloading the rest. This takes a few minutes, longer with an NVIDIA card.
 tr.Downloading=Kalan parçalar iniyor. Birkaç dakika sürer, NVIDIA kartı varsa daha uzun.
+en.DeleteData=Delete your streams, clips and settings too? They stay for a new installation if you say no. Videos you saved to other folders stay in any case.
+tr.DeleteData=Yayınların, kliplerin ve ayarların da silinsin mi? Hayır dersen yeniden kurduğunda yerinde olurlar. Başka klasörlere kaydettiğin videolar her durumda kalır.
 en.NotReady=The rest could not be downloaded. Check your internet connection and run this setup again.
 tr.NotReady=Kalan parçalar inmedi. İnternet bağlantını kontrol edip bu kurulumu yeniden çalıştır.
 
@@ -61,7 +63,7 @@ Root: HKCU; Subkey: "Software\Classes\clipchaser"; Flags: dontcreatekey uninsdel
 Root: HKCU; Subkey: "Software\Classes\AppUserModelId\BEBCODE.ClipChaser"; Flags: dontcreatekey uninsdeletekey
 
 [UninstallDelete]
-; downloaded by the setup. The clips and settings live elsewhere and stay
+; downloaded by the setup. The clips and settings live elsewhere: CurUninstallStepChanged asks about them
 Type: filesandordirs; Name: "{app}\.uv"
 Type: filesandordirs; Name: "{app}\engine"
 Type: dirifempty; Name: "{app}"
@@ -73,6 +75,16 @@ var
 function Ready: Boolean;
 begin
   Result := Done;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Data: String;
+begin
+  Data := ExpandConstant('{localappdata}\clipchaser');  // config.py: DATA
+  if (CurUninstallStep = usPostUninstall) and not UninstallSilent and (GetEnv('CLIPCHASER_DATA') = '') and DirExists(Data) then
+    if MsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      DelTree(Data, True, True, True);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

@@ -28,13 +28,13 @@ import {
   Tv,
   UserPlus,
 } from "lucide-react"
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import { Link } from "wouter"
 
 import { Dictionary } from "@/components/dictionary"
 import { OpeningSoundPicker } from "@/components/opening-style"
-import { InstallButton, useVersion } from "@/components/new-version"
+import { InstallButton, LookButton, useVersion } from "@/components/new-version"
 import { Row } from "@/components/row"
 import { SpeechModels } from "@/components/speech-models"
 import {
@@ -160,8 +160,15 @@ function ProfileForm({ profile }: { profile: Profile }) {
   const [form, setForm] = useState(profile)
   const [words, setWords] = useState(profile.censor_words.join(", "))
   const picker = useRef<HTMLInputElement>(null)
-  const set = <K extends keyof Profile>(key: K, value: Profile[K]) =>
+  // what was changed and is not saved yet; only this is sent, the rest may have changed elsewhere
+  const changed = useRef<Partial<Profile>>({})
+  const timer = useRef<number>(undefined)
+  const set = <K extends keyof Profile>(key: K, value: Profile[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
+    changed.current = { ...changed.current, [key]: value }
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => save.mutate(), 500)
+  }
   const done = (saved: Profile) => {
     queryClient.setQueryData(["/profile"], saved)
     // captions depend on the language and the censor list
@@ -170,32 +177,31 @@ function ProfileForm({ profile }: { profile: Profile }) {
     })
   }
   const save = useMutation({
-    mutationFn: () => {
-      const censor_words = words
-        .split(",")
-        .map((w) => w.trim())
-        .filter(Boolean)
-      return api<Profile>("/profile", {
-        method: "PUT",
-        // these are changed in their own lists and saved there
-        json: {
-          ...form,
-          model: profile.model,
-          presets: profile.presets,
-          dictionary: profile.dictionary,
-          agreed: profile.agreed,
-          notify: profile.notify,
-          avatar: undefined,
-          censor_words,
-        },
-      })
+    mutationFn: async () => {
+      const change = changed.current
+      changed.current = {}
+      try {
+        return await saveProfile(() => change)
+      } catch (e) {
+        changed.current = { ...change, ...changed.current } // goes along with the next change
+        throw e
+      }
     },
-    onSuccess: (saved) => {
-      done(saved)
-      toast.success(t("saved"))
-    },
+    scope: { id: "profile" }, // one after the other
+    onSuccess: done,
     onError: (e) => toast.error(errorText(e)),
   })
+  const flush = useRef(save.mutate)
+  useEffect(() => {
+    flush.current = save.mutate
+  })
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+      if (Object.keys(changed.current).length) flush.current()
+    },
+    []
+  )
   const avatar = useMutation({
     mutationFn: (file: File | null) =>
       api<Profile>(
@@ -226,6 +232,9 @@ function ProfileForm({ profile }: { profile: Profile }) {
         save.mutate()
       }}
     >
+      <p role="status" className="mt-1 text-sm text-muted-foreground">
+        {t(save.isPending ? "saving" : save.isSuccess ? "saved" : "autoSave")}
+      </p>
       <Section title={t("channel")}>
         <Row icon={Tv} label={t("channelName")} id="name">
           <Input
@@ -388,7 +397,16 @@ function ProfileForm({ profile }: { profile: Profile }) {
               rows={2}
               className="w-full"
               value={words}
-              onChange={(e) => setWords(e.target.value)}
+              onChange={(e) => {
+                setWords(e.target.value)
+                set(
+                  "censor_words",
+                  e.target.value
+                    .split(",")
+                    .map((w) => w.trim())
+                    .filter(Boolean)
+                )
+              }}
             />
           </Row>
         )}
@@ -431,14 +449,6 @@ function ProfileForm({ profile }: { profile: Profile }) {
           </details>
         )}
       </Section>
-      <Button
-        type="submit"
-        className="mt-5 h-10 px-5"
-        disabled={save.isPending}
-      >
-        {save.isPending && <LoaderCircle className="animate-spin" />}
-        {t("save")}
-      </Button>
     </form>
   )
 }
@@ -451,6 +461,10 @@ function AppSettings() {
   const notify = useMutation({
     mutationFn: (on: boolean) =>
       saveProfile(() => ({ notify: on ? locale : "" })),
+    onError: (e) => toast.error(errorText(e)),
+  })
+  const folder = useMutation({
+    mutationFn: () => api("/folder", { method: "POST" }),
     onError: (e) => toast.error(errorText(e)),
   })
   const update = useMutation({
@@ -485,7 +499,11 @@ function AppSettings() {
               {version.current}
               {!version.newest && ` · ${t("newest")}`}
             </span>
-            <InstallButton version={version} />
+            {version.newest ? (
+              <InstallButton version={version} />
+            ) : (
+              <LookButton />
+            )}
           </div>
         </Row>
       )}
@@ -505,9 +523,14 @@ function AppSettings() {
         </div>
       </Row>
       <Row icon={HardDrive} label={t("storage")} hint={data?.data}>
-        <span className="text-sm tabular-nums">
-          {data && gigabytes(data.free, locale)}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm tabular-nums">
+            {data && gigabytes(data.free, locale)}
+          </span>
+          <Button variant="secondary" onClick={() => folder.mutate()}>
+            {t("openFolder")}
+          </Button>
+        </div>
       </Row>
       <StorageUse />
     </Section>
