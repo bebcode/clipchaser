@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Bell, LoaderCircle, X } from "lucide-react"
+import { Bell, BellRing, LoaderCircle, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { toastError } from "@/components/error-note"
 import { Button } from "@/components/ui/button"
 import { api, get, queryClient, type Follow } from "@/lib/api"
 import { t } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 
 const query = get<Follow>("/follow")
 
@@ -24,16 +25,21 @@ const useFollow = () =>
   })
 
 export function FollowButton({ url }: { url: string }) {
+  const { data } = useQuery(query)
   const follow = useFollow()
+  const name = url.toLowerCase().match(/(kick\.com|twitch\.tv)\/[\w-]+/)?.[0]
+  const on = !!data && data.channel === name
+  const Icon = follow.isPending ? LoaderCircle : on ? BellRing : Bell
   return (
     <Button
       variant="secondary"
-      title={t("followHint")}
+      title={t(on ? "unfollow" : "followHint")}
+      aria-pressed={on}
       disabled={follow.isPending}
-      onClick={() => follow.mutate(url)}
+      onClick={() => follow.mutate(on ? null : url)}
     >
-      {follow.isPending ? <LoaderCircle className="animate-spin" /> : <Bell />}
-      {t("follow")}
+      <Icon className={cn(follow.isPending && "animate-spin")} />
+      {t(on ? "followed" : "follow")}
     </Button>
   )
 }

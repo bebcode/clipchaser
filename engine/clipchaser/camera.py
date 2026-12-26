@@ -225,5 +225,6 @@ def measure_cam_box(grays, guess: Box, face) -> Box | None:
         if not (0.25 < ((ft + fb) / 2 - t) / h < 0.8 and 0.15 < ((fl + fr) / 2 - le) / w < 0.85):
             continue  # a webcam frames the head near the middle, not at an edge
         if sl + sr + st + sb > best_score:
-            best, best_score = (max(0, x0 + le), max(0, y0 + t), w, h), sl + sr + st + sb
+            left, top = max(0, x0 + le), max(0, y0 + t)
+            best, best_score = (left, top, min(w, 1920 - left), min(h, 1080 - top)), sl + sr + st + sb
     return best and tuple(int(v) for v in best)

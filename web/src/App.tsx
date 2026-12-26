@@ -25,6 +25,7 @@ import { Home } from "@/pages/home"
 import { SettingsPage } from "@/pages/settings"
 import { StreamPage } from "@/pages/stream"
 import { StreamsPage } from "@/pages/streams"
+import { VideosPage } from "@/pages/videos"
 
 const SETTINGS = "/ayarlar"
 
@@ -96,6 +97,7 @@ function Shell() {
             <Route path="/yayin/:id">
               {({ id }) => <StreamPage key={id} id={id} />}
             </Route>
+            <Route path="/videolar" component={VideosPage} />
             <Route path="/klip/:id">{({ id }) => <EditorPage id={id} />}</Route>
             <Route path="/ayarlar/:section?">
               {({ section }) => <SettingsPage section={section} />}
@@ -111,7 +113,7 @@ function Shell() {
       <Welcome />
       <ReportDialog />
       <WindowBar />
-      <Toaster position="bottom-center" />
+      <Toaster position="bottom-center" offset={{ top: 72, bottom: 24 }} />
     </>
   )
 }

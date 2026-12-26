@@ -1,7 +1,7 @@
-import { RotateCw, X } from "lucide-react"
+import { Download, RotateCw, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
-import { ErrorNote } from "@/components/error-note"
+import { ErrorNote, toastError } from "@/components/error-note"
 import { Button } from "@/components/ui/button"
 import { active, api, type Task } from "@/lib/api"
 import { t, type Key } from "@/lib/i18n"
@@ -31,7 +31,7 @@ export function TaskStatus({
   className,
 }: {
   task: Task
-  onRetry?: () => void
+  onRetry?: () => Promise<unknown>
   className?: string
 }) {
   const left = useMinutesLeft(task)
@@ -76,13 +76,21 @@ export function TaskStatus({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => api(`/tasks/${task.id}/cancel`, { method: "POST" })}
+            onClick={() =>
+              api(`/tasks/${task.id}/cancel`, { method: "POST" }).catch((e) =>
+                toastError(e)
+              )
+            }
           >
             <X /> {t("stop")}
           </Button>
         )}
         {!running && onRetry && (
-          <Button variant="secondary" size="sm" onClick={onRetry}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => onRetry().catch((e) => toastError(e))}
+          >
             <RotateCw />{" "}
             {task.kind === "scan" && task.progress > 0
               ? t("resume")
@@ -98,6 +106,25 @@ export function TaskStatus({
           />
         </div>
       )}
+    </div>
+  )
+}
+
+/** For a clip whose video was deleted to make room. */
+export function FetchAgain({ id }: { id: string }) {
+  return (
+    <div className="grid size-full place-content-center justify-items-center gap-3 p-4 text-center text-sm">
+      <p className="text-muted-foreground">{t("emptied")}</p>
+      <Button
+        variant="secondary"
+        onClick={() =>
+          api(`/clips/${id}/fetch`, { method: "POST" }).catch((e) =>
+            toastError(e)
+          )
+        }
+      >
+        <Download /> {t("fetchAgain")}
+      </Button>
     </div>
   )
 }

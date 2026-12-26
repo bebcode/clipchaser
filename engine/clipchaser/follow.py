@@ -1,6 +1,7 @@
 """While ClipChaser is open: look for new streams of one channel, so their clips are ready when the streamer sits down."""
 
 import json
+import logging
 import threading
 import time
 from collections.abc import Callable
@@ -71,7 +72,10 @@ class Follower:
 
         def loop():
             while not closing.is_set():
-                self.check()
+                try:
+                    self.check()
+                except Exception:  # an answer nobody expected must not end the following
+                    logging.getLogger("clipchaser").exception("could not look for new streams")
                 closing.wait(EVERY)
 
         threading.Thread(target=loop, daemon=True, name="clipchaser-follow").start()

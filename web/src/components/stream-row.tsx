@@ -54,11 +54,13 @@ export function StreamRow({ stream: s }: { stream: Stream }) {
               ? t("scanFailed")
               : s.scan?.state === "cancelled" && !s.clips
                 ? t("scanCancelled")
-                : s.rendered
-                  ? t("renderedCount", { n: s.rendered })
-                  : s.kept
-                    ? t("keptCount", { n: s.kept })
-                    : t("clipsCount", { n: s.clips })}
+                : [
+                    t("clipsCount", { n: s.clips }),
+                    s.kept && t("keptCount", { n: s.kept }),
+                    s.rendered && t("renderedCount", { n: s.rendered }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
         </span>
       </span>
     </Link>

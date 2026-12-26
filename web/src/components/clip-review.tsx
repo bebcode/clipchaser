@@ -18,7 +18,7 @@ import { Link, useLocation } from "wouter"
 
 import { toastError } from "@/components/error-note"
 import { ClipPlayer } from "@/components/clip-player"
-import { TaskStatus } from "@/components/task-status"
+import { FetchAgain, TaskStatus } from "@/components/task-status"
 import { Appear } from "@/components/ui/appear"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -307,19 +307,7 @@ export function ClipReview({
               }
             />
           ) : current.emptied && !active(status) ? (
-            <div className="grid size-full place-content-center justify-items-center gap-3 p-4 text-center text-sm">
-              <p className="text-muted-foreground">{t("emptied")}</p>
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  api(`/clips/${current.id}/fetch`, { method: "POST" }).catch(
-                    (e) => toastError(e)
-                  )
-                }
-              >
-                <Download /> {t("fetchAgain")}
-              </Button>
-            </div>
+            <FetchAgain id={current.id} />
           ) : (
             <Skeleton className="size-full rounded-none" />
           )}

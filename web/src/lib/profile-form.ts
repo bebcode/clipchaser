@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 
 import { toastError } from "@/components/error-note"
-import { queryClient, saveProfile, type Profile } from "@/lib/api"
+import { ApiError, queryClient, saveProfile, type Profile } from "@/lib/api"
 
 /** Puts a saved profile in place, and what depends on it: captions follow the language and the censor list. */
 export function putProfile(saved: Profile) {
@@ -25,7 +25,9 @@ export function useProfileForm(profile: Profile | undefined) {
       try {
         return await saveProfile(() => change)
       } catch (e) {
-        changed.current = { ...change, ...changed.current } // goes along with the next change
+        // goes along with the next change, unless the engine will never take it
+        if (!(e instanceof ApiError && e.message === "invalid"))
+          changed.current = { ...change, ...changed.current }
         throw e
       }
     },
