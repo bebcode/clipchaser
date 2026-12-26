@@ -8,7 +8,7 @@
 
 Kick ya da Twitch sohbetinin koptuğu anları bulup altyazılı dikey kliplere çeviren<br>ücretsiz ve açık kaynak uygulama. Kendi bilgisayarında çalışır.<br>Yayıncılar, editörler ve izinli klip kanalları için.
 
-[**Windows için indir**](../../releases/latest/download/ClipChaser-Setup.exe) · [Tanıtım sayfası](https://clipchaser.vercel.app) · [macOS ve Linux](#kurulum) · [English](README.en.md)
+[**Windows için indir**](../../releases/latest/download/ClipChaser-Setup.exe) · [Tanıtım sayfası](https://clipchaser.app) · [macOS ve Linux](#kurulum) · [English](README.en.md)
 
 <img src="docs/images/tour-tr.gif" width="800" alt="Örneği açma, klip seçme, açılış yazısını yazma ve altyazı stilini değiştirme">
 

@@ -390,9 +390,9 @@ def test_the_sample_needs_no_model_and_no_network(client, monkeypatch):
         return now["scan"]["state"] == "done" and all(c["transcribed"] for c in now["items"]) and now["items"]
 
     clips = wait(finished)
-    assert len(clips) >= 2 and all(c["edit"]["words"] and c["laughter"] for c in clips)
-    ride = client.get(f"/api/clips/{clips[0]['id']}").json()
-    assert ride["censored"]
+    assert len(clips) >= 2 and all(c["edit"]["words"] and c["laughter"] and c["edit"]["layout"] == "cam" for c in clips)
+    first = client.get(f"/api/clips/{clips[0]['id']}").json()
+    assert first["censored"]
     assert client.delete(f"/api/streams/{stream['id']}").status_code == 204
     assert (config.ASSETS / "sample" / "video.mp4").exists()
 

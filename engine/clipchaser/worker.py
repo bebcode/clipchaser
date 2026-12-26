@@ -23,6 +23,8 @@ from .spelling import correct
 from .store import Store
 
 log = logging.getLogger("clipchaser")
+SAMPLE_CAM = (36, 684, 639, 360)  # its streamer is a drawing, which face detection does not see
+SAMPLE_GAME_X = 0.66  # beside the webcam
 PAD = 15  # seconds fetched around a moment, so it can still be made longer in the editor
 LANES = {"scan": ("scan", 1), "fetch": ("fetch", 2), "transcribe": ("heavy", 1), "render": ("heavy", 1)}
 ADDRESS_LIFE = 1200  # stream addresses are signed and expire
@@ -370,12 +372,15 @@ class Worker:
         part.replace(src)
         ctx.progress(0.85, "camera")
         start, end = max(0, round(clip["start"] - first, 2)), min(clip["end"] - first, length)
-        known = [tuple(c["cam"]) for c in self.store.list("clips", stream["id"]) if c.get("framed")]
+        known = ([SAMPLE_CAM] if stream.get("sample") else
+                 [tuple(c["cam"]) for c in self.store.list("clips", stream["id"]) if c.get("framed")])
         cam, framed = find_cam(src, start, end, known)
         ffmpeg(["-ss", (start + end) / 2, "-i", src, "-frames:v", 1, "-vf", "scale=640:-2", "-q:v", 4, folder / "poster.jpg"],
                ctx)
         foreign = not stream.get("sample") and not_theirs(src, start, end)
         edit = {**new_edit(start, end), "layout": "cam" if framed else "blur", "cam": cam}
+        if stream.get("sample"):
+            edit["game_x"] = SAMPLE_GAME_X
         self._clip(clip["id"], ready=True, emptied=False, src_start=first, src_length=length, cam=cam, framed=framed,
                    foreign=foreign, edit=edit)
         if framed and not known:

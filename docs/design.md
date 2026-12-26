@@ -23,7 +23,7 @@ Otomatik YouTube/TikTok yükleme, üyelik, ödeme, barındırılan sürüm, abon
 
 - `engine/`: Python, FastAPI, SQLite. Kaynak okuma, an bulma, yazıya dökme, render, iş kuyruğu. Derlenmiş paneli de sunar.
 - `web/`: React, Vite, Tailwind, shadcn/ui. Yalnızca `/api` ile konuşur.
-- Tanıtım sayfası ayrı repodadır: `burakemrebasturk/clipchaser-site` (https://clipchaser.vercel.app). Yeni sürümde oradaki `downloads/index.html` da güncellenir.
+- Tanıtım sayfası ayrı repodadır: `burakemrebasturk/clipchaser-site` (https://clipchaser.app). Yeni sürümde oradaki `downloads/index.html` da güncellenir.
 
 ## Akış ve kuyruk
 
@@ -83,10 +83,9 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   hiç yokmuş gibi yapılır: tutmayan tahmin fazladan klip olur, iyi bir anın yerini almaz. Tek yayının (6 sa 53 dk) kayıtlı sohbetiyle 4 ayarda
   denendi: ilk klip taramanın %13 ile %21'inde geldi, erken gösterilen 46 anın 40'ı son seçimde de vardı, okunan sayfa %5 arttı.
 
-- Örnek yayın (`assets/sample`, 18 MB): kendi yaptığımız kısa bir yayın (kullanıcı kararı, 24 Aralık 2026). Sohbeti ve sözleri
-  yanında gelir, bu yüzden model indirmeden ve internetsiz çalışır; tıklayınca iki klip 5 saniyede hazır oldu. Yalnızca hiç yayın yokken önerilir.
-  Aynı yayının TV programı izlenen bölümü telifli olduğu için, ekranda oyuncu sohbeti ve telefon mesajı görünen yerler kişisel bilgi
-  yüzünden alınmadı. Ham sohbette gerçek ad soyad vardı: yalnızca zaman, numaralı kişi, emote ve gülme kaldı (test eder).
+- Örnek yayın (`assets/sample`): 2 dakikalık, bizim yaptığımız bir yayın (26 Aralık 2026). Oyun ve yayıncı 3 boyutlu çizim, ses yapay,
+  sohbet uydurma. Gerçek kimse, oyun ya da kanal görünmez, bu yüzden izin gerekmez. Sohbeti ve sözleri yanında gelir: model indirmeden ve
+  internetsiz çalışır. Yalnızca hiç yayın yokken önerilir.
 - Anlar arasındaki en az süre 90 sn; 4,5 dakikadan kısa videoda 60 sn'ye kadar iner, yoksa kısa videodan tek an çıkıyordu.
 
 - "Telifli olabilir" (`footage.py`): CLIP her klibin 5 karesine bakar, ortanca 0,70'i geçerse işaret koyar. 24 Aralık 2026'da ölçüldü:

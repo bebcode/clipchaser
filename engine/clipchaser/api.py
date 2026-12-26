@@ -423,7 +423,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
     @app.post("/api/sample", status_code=201)
     def add_sample(request: Request):
-        """A few minutes of a real stream, to try everything without a link."""
+        """Two minutes of a made-up stream, to try everything without a link."""
         config.first_run(request.headers.get("accept-language"))
         known = next((s for s in store.list("streams") if s.get("sample")), None)
         if known:
