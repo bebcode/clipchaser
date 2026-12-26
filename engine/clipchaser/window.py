@@ -17,8 +17,8 @@ BACKGROUND = "#0c0c0c"  # --background in index.css, until the page is there
 user32 = ctypes.WinDLL("user32") if sys.platform == "win32" else None
 
 
-def raise_open() -> bool:
-    """Brings the window that is already open to the front."""
+def find() -> wintypes.HWND | None:
+    """Our window, when it is open."""
     found = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -28,11 +28,17 @@ def raise_open() -> bool:
         return not found
 
     user32.EnumWindows(look, 0)
-    if found:
-        if user32.IsIconic(found[0]):
-            user32.ShowWindow(found[0], 9)  # SW_RESTORE
-        user32.SetForegroundWindow(found[0])
-    return bool(found)
+    return found[0] if found else None
+
+
+def raise_open() -> bool:
+    """Brings the window that is already open to the front."""
+    window = find()
+    if window:
+        if user32.IsIconic(window):
+            user32.ShowWindow(window, 9)  # SW_RESTORE
+        user32.SetForegroundWindow(window)
+    return bool(window)
 
 
 def own_title_bar(hwnd: int):

@@ -72,6 +72,13 @@ export function StreamPage({ id }: { id: string }) {
     mutationFn: () => api(`${key}/render`, { method: "POST" }),
     onError: (e) => toast.error(errorText(e)),
   })
+  const saveAll = useMutation({
+    mutationFn: () =>
+      api<{ folder: string; saved: number }>(`${key}/save`, { method: "POST" }),
+    onSuccess: ({ folder, saved }) =>
+      toast.success(t("savedAll", { n: saved }), { description: folder }),
+    onError: (e) => toast.error(errorText(e)),
+  })
   const remove = useMutation({
     mutationFn: () => api(key, { method: "DELETE" }),
     onSuccess: () => {
@@ -158,7 +165,8 @@ export function StreamPage({ id }: { id: string }) {
           <Button
             className="rise"
             variant="secondary"
-            onClick={() => downloadAll(finished)}
+            disabled={saveAll.isPending}
+            onClick={() => saveAll.mutate()}
           >
             <Download /> {t("downloadReady", { n: finished.length })}
           </Button>
@@ -279,15 +287,4 @@ export function StreamPage({ id }: { id: string }) {
       )}
     </div>
   )
-}
-
-/** Spaced out, because browsers drop downloads that start together. */
-async function downloadAll(clips: Clip[]) {
-  for (const clip of clips) {
-    const link = document.createElement("a")
-    link.href = `/api/clips/${clip.id}/output?download=1`
-    link.download = ""
-    link.click()
-    await new Promise((done) => setTimeout(done, 500))
-  }
 }

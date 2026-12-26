@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import filecmp
 import json
 import os
 import re
@@ -17,9 +18,10 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from platformdirs import user_downloads_path
 from pydantic import BaseModel, Field, model_validator
 
-from . import __version__, captions, config, cover, fonts, models, notify, review, sources, speech
+from . import __version__, captions, config, cover, fonts, models, notify, review, sources, speech, updates
 from .follow import Follower
 from .media import NO_WINDOW, Context, MediaError, duration_of
 from .render import save_sound, sound_file
@@ -165,8 +167,10 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
     app = FastAPI(title="ClipChaser", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store, app.state.worker = store, worker
+    app.state.updates = news = updates.Updates()
     # a panel is open, or something is still being made
-    app.state.in_use = lambda: bool(events.clients or worker.busy() or any(m["progress"] is not None for m in models.every()))
+    app.state.in_use = lambda: bool(events.clients or worker.busy() or news.progress is not None
+                                    or any(m["progress"] is not None for m in models.every()))
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -212,6 +216,32 @@ def create_app(start_worker: bool = True) -> FastAPI:
         free = shutil.disk_usage(config.DATA).free
         return {"version": __version__, "ytdlp": yt_dlp.version.__version__, "device": speech.device(), "free": free,
                 "data": str(config.DATA), "can_notify": notify.possible()}
+
+    @app.get("/api/version")
+    def version():
+        return news.look()
+
+    @app.post("/api/version/look")
+    def look_for_version():
+        """Asks at once, because the streamer pressed the button."""
+        now = news.look(now=True)
+        if not news.reached:
+            raise HTTPException(503, "no_news")
+        return now
+
+    @app.post("/api/folder", status_code=204)
+    def open_data():
+        show_folder(config.DATA)
+
+    @app.post("/api/version", status_code=202)
+    def install_version():
+        """Downloads the newest version, ends ClipChaser and starts the new one."""
+        if not news.look()["one_click"]:
+            raise HTTPException(409, "update_failed")
+        if worker.busy() or any(m["progress"] is not None for m in models.every()):
+            raise HTTPException(409, "update_waits")
+        if not news.start():
+            raise HTTPException(409, "busy")
 
     updating = threading.Lock()
 
@@ -496,6 +526,21 @@ def create_app(start_worker: bool = True) -> FastAPI:
                 if c["state"] == "kept" and c["ready"] and c["id"] not in busy
                 and (not c["output"] or c["output"]["revision"] != c["revision"])]
 
+    @app.post("/api/streams/{id}/save")
+    def save_finished(id: str):
+        """All finished videos with their covers into one folder: the window would ask for a place for every file."""
+        stream = need("streams", id)
+        out = user_downloads_path() / "ClipChaser" / (clean(stream["title"]) or id)
+        done = [c for c in sorted(store.list("clips", id), key=lambda c: c["start"]) if c["state"] == "kept" and c["output"]]
+        out.mkdir(parents=True, exist_ok=True)
+        for clip in done:
+            source = config.DATA / "streams" / id / clip["id"]
+            for file in ("clip.mp4", "cover.jpg"):
+                if (source / file).exists():
+                    copy_beside(source / file, out, file_name(clip))
+        show_folder(out)
+        return {"folder": str(out), "saved": len(done)}
+
     @app.delete("/api/streams/{id}", status_code=204)
     def delete_stream(id: str):
         need("streams", id)
@@ -580,8 +625,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
         return FileResponse(clip_file(id, "poster.jpg"), media_type="image/jpeg")
 
     def file_name(clip: dict) -> str:
-        name = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", clip["title"] or clip["edit"]["hook"]).strip()[:80]
-        return name or f"clip-{clip['start']}"
+        return clean(clip["title"] or clip["edit"]["hook"]) or f"clip-{clip['start']}"
 
     @app.get("/api/clips/{id}/cover")
     def clip_cover(id: str, download: bool = False):
@@ -631,6 +675,31 @@ def create_app(start_worker: bool = True) -> FastAPI:
             return FileResponse(config.WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
     return app
+
+
+def clean(name: str) -> str:
+    """A name that every system takes for a file or a folder."""
+    return re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", name)[:80].strip(" .")
+
+
+def copy_beside(source: Path, folder: Path, name: str) -> None:
+    """Never over another file: a second one with this name gets a number. The same file is not copied twice."""
+    n, target = 1, folder / f"{name}{source.suffix}"
+    while target.exists():
+        if filecmp.cmp(source, target):  # size and time: copy2 keeps both
+            return
+        n += 1
+        target = folder / f"{name} ({n}){source.suffix}"
+    shutil.copy2(source, target)
+
+
+def show_folder(folder: Path) -> None:
+    if sys.platform == "win32":
+        os.startfile(folder)
+    else:
+        with contextlib.suppress(OSError):  # a server without a desktop
+            subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(folder)],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 async def small_file(request: Request) -> bytes:

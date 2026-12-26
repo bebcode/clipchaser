@@ -49,6 +49,30 @@ if (Select-String $log -Pattern 'no cover for' -Quiet) { Get-Content $log; throw
 # the cache of uv holds the same files once more, as links that take no room
 "installed: $([int]((Get-ChildItem $app -Recurse -Force -File | Where-Object FullName -notlike '*\.uv\cache\*' | Measure-Object Length -Sum).Sum / 1MB)) MB"
 
+# the button that updates: ClipChaser ends, the setup runs over it, the new ClipChaser opens
+Get-Process pythonw -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 3
+$script = (Resolve-Path installer/check_update.py).Path
+$newer = (Resolve-Path dist/ClipChaser-Setup.exe).Path
+Start-Process $link.Path "`"$script`" `"$newer`" --app" -WorkingDirectory $link.WorkingDirectory
+for ($i = 0; $i -lt 90; $i++) {
+  try { $news = Invoke-RestMethod "$url/version"; break } catch { Start-Sleep 2 }
+}
+if (-not $news.one_click) { Get-Content $log; throw "no button to update: $($news | ConvertTo-Json)" }
+Start-Sleep 10  # its window
+$before = (Get-NetTCPConnection -LocalPort 4747 -State Listen).OwningProcess
+"window open before the update: $([bool](Get-Process | Where-Object MainWindowTitle -eq 'ClipChaser'))"
+$from = Get-Date
+Invoke-RestMethod "$url/version" -Method Post | Out-Null
+while ($true) {
+  Start-Sleep 2
+  $after = (Get-NetTCPConnection -LocalPort 4747 -State Listen -ErrorAction SilentlyContinue).OwningProcess
+  if ($after -and $after -ne $before) { break }
+  if (((Get-Date) - $from).TotalMinutes -gt 5) { Get-Content $log; Get-Process | Out-String; throw 'did not come back after the update' }
+}
+"update: $([int]((Get-Date) - $from).TotalSeconds) s"
+if (-not (Invoke-RestMethod "$url/streams").Count) { throw 'the streams are gone after the update' }
+
 $remove = Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait -PassThru
 if (-not $remove.ExitCode) { throw 'was removed while it was open' }
 Get-Process pythonw, uv -ErrorAction SilentlyContinue | Stop-Process -Force

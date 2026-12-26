@@ -2,6 +2,15 @@
 
 Kick ya da Twitch sohbetinin koptuğu anları bulup altyazılı dikey kliplere çeviren ücretsiz ve açık kaynak uygulama. Kendi bilgisayarında çalışır: hesap yok, reklam yok, bize hiçbir şey yüklenmez.
 
+**1.2.1 ile gelenler**
+
+- Yeni sürüm çıkınca ClipChaser haber verir. **Şimdi güncelle** yeni sürümü indirir, kurar ve ClipChaser'ı yeniden açar. Ayarlar'da **Kontrol et** düğmesi de var. Kliplerin ve ayarların yerinde kalır.
+- Bu düğme 1.2.1 ile geldiği için 1.2.1'i bir kez elle kurman gerekir: aşağıdaki `ClipChaser-Setup.exe`'yi indirip aç.
+- Ayarlar kendiliğinden kaydedilir, Kaydet'e basmayı unutunca kaybolmaz.
+- **Hepsini indir** her video için ayrı yer sormaz: hepsini kapaklarıyla İndirilenler'de tek klasöre koyar ve klasörü açar.
+- İş sürerken bilgisayar uykuya dalmaz. Disk dolunca neden durduğu yazar.
+- ClipChaser'ı kaldırırken kliplerin de silinsin mi diye sorar.
+
 **1.2 ile gelenler**
 
 - ClipChaser artık klipleri senin yerine kontrol eder: bipsiz kalmış küfür, eksik ya da şüpheli altyazı, çok karanlık görüntü, ekranda web sayfası ve sohbetin gülmediği anlar listede nedeniyle görünür.
@@ -21,6 +30,15 @@ Kurulum gerisini indirir (macOS ve Linux'ta ilk açılış): diskte yaklaşık 8
 **Drop a stream link. We chase the clips.**
 
 A free, open-source app that finds the moments a Kick or Twitch chat went wild and turns them into vertical clips with captions. It runs on your own computer: no account, no ads, nothing is uploaded to us.
+
+**New in 1.2.1**
+
+- ClipChaser tells you when there is a new version. **Update now** downloads it, installs it and opens ClipChaser again. Settings have a **Check** button too. Your clips and settings stay.
+- The button is new in 1.2.1, so 1.2.1 itself has to be installed by hand once: download `ClipChaser-Setup.exe` below and open it.
+- Settings are saved by themselves, nothing is lost without pressing Save.
+- **Download all** no longer asks for a place for every video: it puts them all with their covers into one folder in Downloads and opens it.
+- The computer does not fall asleep while there is work. When the disk is full, it says so.
+- Removing ClipChaser asks whether your clips should go too.
 
 **New in 1.2**
 

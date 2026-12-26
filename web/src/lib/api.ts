@@ -266,6 +266,18 @@ export type Health = {
   can_notify: boolean
 }
 
+export type Version = {
+  current: string
+  /** null: this is the newest one */
+  newest: string | null
+  page: string
+  /** installed by the setup program, which can also renew it */
+  one_click: boolean
+  /** of the download; null: none is running */
+  progress: number | null
+  failed: boolean
+}
+
 /** The message is a code that i18n turns into text. */
 export class ApiError extends Error {}
 
