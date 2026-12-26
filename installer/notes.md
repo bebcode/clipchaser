@@ -2,6 +2,12 @@
 
 Kick ya da Twitch sohbetinin koptuğu anları bulup altyazılı dikey kliplere çeviren ücretsiz ve açık kaynak uygulama. Kendi bilgisayarında çalışır: hesap yok, reklam yok, bize hiçbir şey yüklenmez.
 
+**1.2.2 ile gelenler**
+
+- **Bilgisayarla birlikte açılsın mı?** ClipChaser bir kez sorar, Ayarlar'dan değişir. Açılırsa pencere açmadan başlar ve takip ettiğin kanalın yeni yayınını sen bakmadan tarar. Saatin yanındaki simgesinden açar ya da kapatırsın. (Windows)
+- **Ayarlar > Boş alan > Taşı** yayınlarını, kliplerini ve ayarlarını başka bir klasöre ya da diske taşır. Eski kopya, yenisi açıldıktan sonra silinir.
+- **Ayarlar > Sorun bildir** raporu hazırlar. Göndermeden önce görürsün; adın ve linkler çıkarılır.
+
 **1.2.1 ile gelenler**
 
 - Yeni sürüm çıkınca ClipChaser haber verir. **Şimdi güncelle** yeni sürümü indirir, kurar ve ClipChaser'ı yeniden açar. Ayarlar'da **Kontrol et** düğmesi de var. Kliplerin ve ayarların yerinde kalır.
@@ -30,6 +36,12 @@ Kurulum gerisini indirir (macOS ve Linux'ta ilk açılış): diskte yaklaşık 8
 **Drop a stream link. We chase the clips.**
 
 A free, open-source app that finds the moments a Kick or Twitch chat went wild and turns them into vertical clips with captions. It runs on your own computer: no account, no ads, nothing is uploaded to us.
+
+**New in 1.2.2**
+
+- **Open with the computer?** ClipChaser asks once, and Settings change it. If you say yes, it starts without a window and scans new streams of the channel you follow on its own. Open or quit it from its icon next to the clock. (Windows)
+- **Settings > Free space > Move** takes your streams, clips and settings to another folder or disk. The old copy is deleted after the new one has opened.
+- **Settings > Report a problem** prepares a report. You see it before you send it, without your name and links.
 
 **New in 1.2.1**
 

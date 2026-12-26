@@ -49,21 +49,29 @@ class Follower:
         new = sorted((v for v in videos if v["started"] > channel["since"] and v["started"] + v["duration"] < done),
                      key=lambda v: v["started"])
         with self.lock:
-            if not new or self.now() != channel:  # stopped, or another channel, while the site was asked
+            # stopped, or another channel, or the data is being moved, while the site was asked
+            if not new or self.now() != channel or self.closing.is_set():
                 return
             self._save({**channel, "since": new[-1]["started"]})
-        for video in new[-MOST:]:
-            self.add(video)
+            for video in new[-MOST:]:
+                self.add(video)
 
     def _save(self, channel: dict) -> None:
         part = self.path.with_suffix(".part")
         part.write_text(json.dumps(channel), "utf-8")
         part.replace(self.path)
 
+    def pause(self) -> None:
+        """After this nothing is added any more, until start()."""
+        with self.lock:
+            self.closing.set()
+
     def start(self) -> None:
+        self.closing = closing = threading.Event()
+
         def loop():
-            while not self.closing.is_set():
+            while not closing.is_set():
                 self.check()
-                self.closing.wait(EVERY)
+                closing.wait(EVERY)
 
         threading.Thread(target=loop, daemon=True, name="clipchaser-follow").start()

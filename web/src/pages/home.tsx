@@ -12,6 +12,7 @@ import { toast } from "sonner"
 import { Link, useLocation } from "wouter"
 
 import { Sparkline } from "@/components/hype-graph"
+import { StartupQuestion } from "@/components/startup"
 import { Appear } from "@/components/ui/appear"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -292,6 +293,8 @@ export function Home() {
           </ul>
         </section>
       </Appear>
+
+      <StartupQuestion />
 
       <section className="mt-14">
         <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4">

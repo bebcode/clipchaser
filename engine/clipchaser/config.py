@@ -9,7 +9,20 @@ from typing import Literal, get_args
 from platformdirs import user_data_path
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
-DATA = Path(os.environ.get("CLIPCHASER_DATA") or user_data_path("clipchaser", appauthor=False))
+LOCATION = "location.txt"
+FIXED = bool(os.environ.get("CLIPCHASER_DATA"))  # whoever set this decides, not the panel
+BASE = Path(os.environ.get("CLIPCHASER_DATA") or user_data_path("clipchaser", appauthor=False))
+
+
+def _chosen() -> Path:
+    """The folder that the streamer moved everything to (place.py)."""
+    try:
+        return Path((BASE / LOCATION).read_text("utf-8-sig").splitlines()[0])
+    except (OSError, ValueError, IndexError):
+        return BASE
+
+
+DATA = BASE if FIXED else _chosen()
 # Hugging Face only hands out the speech models: no usage statistics, and not the account someone is signed in with
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
@@ -99,6 +112,7 @@ class Profile(BaseModel):
     model: Literal["small", "medium", "large-v3-turbo", "large-v3"] = "large-v3-turbo"  # hears the speech
     presets: list[Preset] = Field(default_factory=list, max_length=20)
     dictionary: list[Fix] = Field(default_factory=list, max_length=300)
+    startup_asked: bool = False  # whether to open with the computer; the answer itself is in Windows (startup.py)
     listen: bool = True  # also look for moments in what is said; needs a graphics card
     auto: bool = False  # clips in which the check finds nothing are prepared without asking
     clip_count: int | None = Field(None, ge=1, le=20)  # None: by the length of the stream

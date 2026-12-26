@@ -73,9 +73,54 @@ while ($true) {
 "update: $([int]((Get-Date) - $from).TotalSeconds) s"
 if (-not (Invoke-RestMethod "$url/streams").Count) { throw 'the streams are gone after the update' }
 
+# another folder for everything: ClipChaser ends, starts again from there and empties the old one
+$python = "$app\engine\.venv\Scripts\python.exe"
+& $python -c "import tkinter; tkinter.Tcl()"
+if ($LASTEXITCODE) { throw 'the window that asks for a folder cannot open' }
+Get-Process pythonw -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 3
+$usual = "$env:LOCALAPPDATA\clipchaser"
+$data = $env:CLIPCHASER_DATA
+Remove-Item Env:CLIPCHASER_DATA
+New-Item $usual -ItemType Directory -Force | Out-Null
+Copy-Item "$data\*" $usual -Recurse -Force
+$disk = "$env:TEMP\Öteki disk"
+New-Item $disk -ItemType Directory -Force | Out-Null
+function Wait-Up { for ($i = 0; $i -lt 60; $i++) { try { return Invoke-RestMethod "$url/health" } catch { Start-Sleep 2 } }; Get-Content "$usual\clipchaser.log"; throw 'did not start' }
+Start-Process $link.Path $link.Arguments -WorkingDirectory $link.WorkingDirectory
+Wait-Up | Out-Null
+Start-Sleep 10  # its window
+$body = [Text.Encoding]::UTF8.GetBytes((@{ path = $disk } | ConvertTo-Json))
+Invoke-RestMethod "$url/place" -Method Post -Body $body -ContentType 'application/json' | Out-Null
+for ($i = 0; $i -lt 60; $i++) {
+  Start-Sleep 2
+  try { $now = (Invoke-RestMethod "$url/health").data } catch { $now = '' }
+  if ($now -and $now -ne $usual) { break }
+}
+"moved to: $now"
+if (-not (Test-Path "$disk\ClipChaser\clipchaser.db") -or (Test-Path "$usual\streams")) { Get-Content "$usual\clipchaser.log"; throw 'the data was not moved' }
+if (-not (Invoke-RestMethod "$url/streams").Count) { throw 'the streams are gone after the move' }
+
 $remove = Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait -PassThru
 if (-not $remove.ExitCode) { throw 'was removed while it was open' }
-Get-Process pythonw, uv -ErrorAction SilentlyContinue | Stop-Process -Force
+
+# opened by Windows, without a window: it stays open, and makes way for the setup and the uninstaller
+Invoke-RestMethod "$url/startup" -Method Put -Body '{"on":true}' -ContentType 'application/json' | Out-Null
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$command = (Get-ItemProperty $run).ClipChaser
+"with the computer: $command"
+Get-Process pythonw -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 3
+Start-Process ($command -split '"')[1] ($command -split '"')[2].Trim() -WorkingDirectory $env:SystemRoot
+Wait-Up | Out-Null
+Start-Sleep 30
+if (-not (Wait-Up).starts) { throw 'does not know that it opens with the computer' }
+if (Get-Process | Where-Object MainWindowTitle -eq 'ClipChaser') { throw 'opened a window by itself' }
+if (Select-String "$usual\clipchaser.log" -Pattern 'no icon next to the clock' -Quiet) { Get-Content "$usual\clipchaser.log"; throw 'no icon next to the clock' }
+$over = Start-Process dist/ClipChaser-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$app`"" -Wait -PassThru
+if ($over.ExitCode) { throw "the setup did not go over ClipChaser in the background: $($over.ExitCode)" }
+Start-Process ($command -split '"')[1] ($command -split '"')[2].Trim() -WorkingDirectory $env:SystemRoot
+Wait-Up | Out-Null
 $keys = 'HKCU:\Software\Classes\clipchaser', 'HKCU:\Software\Classes\AppUserModelId\BEBCODE.ClipChaser'
 $keys | ForEach-Object { New-Item $_ -Force | Out-Null }  # as notify.py leaves them
 Start-Sleep 3
@@ -83,5 +128,6 @@ Start-Process "$app\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES' -Wait
 Start-Sleep 3
 if (Test-Path $app) { Get-ChildItem $app -Recurse -Force | Select-Object -First 20 FullName; throw 'something stayed behind' }
 if ($keys | Where-Object { Test-Path $_ }) { throw 'the notification keys stayed behind' }
-if (-not (Test-Path $env:CLIPCHASER_DATA)) { throw 'the data of the user is gone' }
+if ((Get-ItemProperty $run).ClipChaser) { throw 'it would still open with the computer' }
+if (-not (Test-Path "$disk\ClipChaser\clipchaser.db")) { throw 'the data of the user is gone' }
 'removed, the data stayed'
