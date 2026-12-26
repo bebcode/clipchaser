@@ -185,10 +185,17 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   boyutlandırma, yapıştırma ve gölge ondan gelir. Pencere ayrı programdır, kapanınca tarama sürer. WebView2 yoksa Edge ya da Chrome'un
   `--app` penceresi açılır. Electron/Tauri eklenmedi: 100 MB ve ikinci bir derleme ister.
 - Pencere kapanınca, süren iş yoksa 20 sn sonra kapanır (`end_alone`). Açılmazsa ileti kutusu çıkar, ayrıntı veri klasöründeki `clipchaser.log`'da.
-- Yeni sürüm (`updates.py`; kullanıcı kararı, 27 Aralık 2026: "hızlı bir buton olması lazım"): panel açıkken en çok 6 saatte bir GitHub'daki son sürüme bakar,
-  bulamazsa ses çıkarmaz. Düğme, kurulum dosyasını indirir, GitHub'ın verdiği SHA-256 ile karşılaştırır, pencereyi ve programı kapatır,
-  kurulumu `/SILENT /REOPEN=1` ile başlatır; kurulum bitince ClipChaser'ı yeniden açar. Süren iş varken başlamaz.
+- Yeni sürüm (`updates.py`; kullanıcı kararı, 27 Aralık 2026: "her zaman kurulum ekranı çıkmasın", "hızlıca güncellensin"): en çok 6 saatte bir
+  GitHub'daki son sürüme bakılır. Zip (~16 MB) arka planda iner, SHA-256 ile karşılaştırılır, `.uv/next` içinde açılır. Parçalar orada hazırlanır:
+  uv önbelleği ortaktır, bu yüzden yalnızca değişen parça iner. Yeni sürüm orada bir kez yüklenebiliyorsa "hazır" olur, yüklenemiyorsa hiç kurulmaz.
+- Hazır sürümü zip'teki `update.exe` kurar (aynı `.iss`, `/DUpdate`), ekran göstermeden: düğmeyle, ClipChaser kapanınca ya da arka planda 10 dakika
+  boş durunca. Süren iş varken başlamaz. Ayarlar'dan kapatılabilir (`auto_update`); o zaman yalnızca haber verir.
   Yalnızca kurulum programıyla kurulan kopya kendini yeniler; zip ya da kaynak kopyada düğme indirme sayfasını açar.
+- Yarıda kalan güncelleme `update-failed.txt` bırakır ve o sürüm kendiliğinden bir daha denenmez. `setup.log` neyin olduğunu, `setup.code` hata kodunu saklar,
+  ikisi de Sorun bildir raporuna girer. Parçaları eksik kalan kurulum, ClipChaser açılınca bir kez kendiliğinden tamamlanır (`repair`).
+- `ClipChaser-Setup.exe` ilk kurulum içindir ve 1.2.1-1.2.3 kopyaları güncellemeyi onunla yapar (`/SILENT /REOPEN=1`): bu anahtarlar kaldırılamaz.
+  `installer/check_old.ps1` her sürümde gerçek 1.2.2'den geçişi dener.
+- Hazır güncelleme aracı (Velopack, MSIX) alınmadı: Python parçaları zaten ayrı ayrı iniyor, geçiş ise kurulu kopyaları koparırdı.
 - Sürüm numarası (kullanıcı kararı, 27 Aralık 2026): küçük işler son haneyi artırır (1.2.1), orta hane yalnızca büyük bir özellikte artar.
 - Bozuk ya da daha yeni bir sürümden kalma `profile.json` programı durdurmaz: okunamayan alan varsayılana döner, eski dosya `profile.broken.json` olur.
 - Klip indirmeden ve video hazırlamadan önce 1 GB boş yer aranır. İş sürerken Windows uykuya geçmez, ekran kapanabilir.
@@ -201,6 +208,7 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   Seçilen yer, alışılmış klasördeki `location.txt`'te durur. Orada zaten ClipChaser yayınları varsa taşıma yapılmaz, onlar açılır. Seçilen klasör
   bulunamazsa (disk takılı değil) program boş başlamaz, bunu söyler. `CLIPCHASER_DATA` verilmişse taşıma kapalıdır.
 - Sorun bildir (`report.py`): rapor yalnızca metindir, kullanıcı görür ve kendi e-posta programıyla yollar. Kullanıcı adı ve linkler çıkarılır.
+  Beklenmeyen her hatanın yanında "Sorun bildir" durur, rapor o hatanın koduyla açılır.
 - Yayınlama kendiliğindendir (kullanıcı kararı, 27 Aralık 2026): `__init__.py`'deki numara değişip main'e girince, testler geçerse CI etiketi ve sürümü oluşturur.
 - Açılışta `uv` çalışmaz, bu yüzden internet gerekmez. Parçaları kurulum programı ya da `ClipChaser.bat` indirir.
 
@@ -226,6 +234,15 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 Editörün düzeni için Mobbin'de Krea, Canva ve Dropbox ekranlarına bakıldı (23 Aralık 2026).
 
 Eksik bir şey varken basılan düğme cevap verir: ilgili alan titrer, kızarır, ne eksik yazar (`web/src/lib/nudge.ts`).
+
+## Hata mesajı
+
+1. Her hatanın bir kodu (`CC-nnn`), bir metni ve bir sonraki adımı vardır. Liste: `docs/hata-kodlari.md`.
+2. Neden bilinmiyorsa metin bilmediğini söyler. İnternet, ancak gerçekten bağlantı koptuysa suçlanır.
+3. Kullanıcı suçlanmaz, teknik kelime geçmez, yazdığı kaybolmaz.
+4. Hata, olduğu yerde görünür (`ErrorNote`); yeri yoksa bildirim olur (`toastError`). Düz `toast.error` kullanılmaz.
+5. Kullanıcının çözemeyeceği hatada "Sorun bildir" vardır. Yanlış link gibi kendi düzeltebileceğinde yoktur.
+6. Yeni hata: motorda kısa ad, `i18n.ts`'de iki dilde `err_<ad>`, `errors.ts`'de yeni numara, listede yeni satır. Eski numara yeniden kullanılmaz.
 
 ## Güvenlik
 

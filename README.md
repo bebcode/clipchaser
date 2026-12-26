@@ -93,6 +93,8 @@ Gerekli bileşenler kurulum sırasında, macOS ve Linux'ta ilk açılışta indi
 
 - **Ekran kartı gerekli mi?** Hayır. NVIDIA ekran kartı altyazıyı yaklaşık 13 kat hızlandırır: bir dakikalık klip 44 saniye yerine 3 saniye.
 - **Yayın açılmıyor.** Kick ve Twitch sitelerinde değişiklik yapmış olabilir. Ayarlar'dan video indiriciyi güncelle. Aboneye özel yayınlar desteklenmez.
+- **Nasıl güncellenir?** Kendiliğinden: yeni sürüm arka planda iner, ClipChaser'ı kapatınca ekran göstermeden kurulur. Ayarlar'dan kapatabilirsin. (Windows)
+- **Bir hata kodu gördüm.** Anlamı [hata kodları](docs/hata-kodlari.md) listesinde. Mesajdaki **Sorun bildir** raporu kodla birlikte hazırlar.
 - **Hangi yayınlar kullanılabilir?** Yalnızca kendi yayınların ya da izin aldığın yayınlar. ClipChaser'ın Kick ya da Twitch ile bağlantısı yoktur.
 
 <details>
@@ -100,7 +102,7 @@ Gerekli bileşenler kurulum sırasında, macOS ve Linux'ta ilk açılışta indi
 
 - Hesap, reklam ve kullanım takibi yok. Videoların, sohbet kayıtların ve ayarların kendi bilgisayarında durur, bize hiçbir şey gelmez.
 - Panel yalnızca senin bilgisayarından açılır. Başka siteler onu okuyamaz, kendi içinde gösteremez.
-- İnternete şunlar için bağlanır: yayın ve sohbet (Kick, Twitch), konuşma ve görüntü modelleri (Hugging Face), programın parçaları (Astral, PyPI, GitHub) ve yeni sürüm çıktı mı kontrolü (GitHub). Bu siteler, tarayıcıyla girdiğinde olduğu gibi IP adresini görür.
+- İnternete şunlar için bağlanır: yayın ve sohbet (Kick, Twitch), konuşma ve görüntü modelleri (Hugging Face), programın parçaları (Astral, PyPI, GitHub) ve yeni sürümü aramak ile indirmek (GitHub). Bu siteler, tarayıcıyla girdiğinde olduğu gibi IP adresini görür.
 - Sohbetten mesajlar okunur, izleyici adları alınmaz. Tarama bitince izleyicilerin hesap numaraları sıra numarasına çevrilir. Mesajların metni, yayını silene kadar kalır.
 - Bir yayını silince videosu, sohbeti ve klipleri de silinir. Dosya o an kullanılıyorsa bir sonraki açılışta silinir.
 - Hepsini kaldırmak için ClipChaser'ı Windows Ayarlar'dan kaldır (zip kullandıysan klasörünü sil), sonra ClipChaser'da **Ayarlar > Depolama** altında yazan veri klasörünü sil. Kliplerin orada durduğu için kaldırma ona dokunmaz. Konuşma modellerini önce Ayarlar'dan sil; kullanılan model `.cache/huggingface/hub` klasöründe kalır.

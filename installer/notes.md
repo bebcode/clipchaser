@@ -2,6 +2,13 @@
 
 Kick ya da Twitch sohbetinin koptuğu anları bulup altyazılı dikey kliplere çeviren ücretsiz ve açık kaynak uygulama. Kendi bilgisayarında çalışır: hesap yok, reklam yok, bize hiçbir şey yüklenmez.
 
+**1.2.4 ile gelenler**
+
+- **Güncellemede kurulum ekranı yok.** Yeni sürüm arka planda iner, yalnızca değişen parçalar indirilir ve ClipChaser'ı kapatınca kurulur. Beklemek istemezsen **Yeniden başlat** de. Ayarlar'dan kapatabilirsin. 1.2.3 ve öncesinden bu sürüme geçerken kurulum penceresini son bir kez görürsün.
+- Yeni sürüm kurulmadan önce bilgisayarında denenir. Çalışmazsa kurulmaz, elindeki sürüm kalır.
+- **Her hatanın bir kodu var**, ne olduğunu ve ne yapacağını yazar. Beklenmeyen hatada **Sorun bildir** raporu kodla birlikte hazırlar.
+- Kurulum her sorunda interneti suçlamaz: bağlantı, dolu disk ve kilitli dosya ayrı ayrı söylenir.
+
 **1.2.3 ile gelenler**
 
 - Yeni düzen: **Ana sayfa**, **Yayınlar** ve **Ayarlar** ayrı sayfalar oldu. Ana sayfada yalnızca link kutusu var.
@@ -43,6 +50,13 @@ Kurulum gerisini indirir (macOS ve Linux'ta ilk açılış): diskte yaklaşık 8
 **Drop a stream link. We chase the clips.**
 
 A free, open-source app that finds the moments a Kick or Twitch chat went wild and turns them into vertical clips with captions. It runs on your own computer: no account, no ads, nothing is uploaded to us.
+
+**New in 1.2.4**
+
+- **No setup window for updates.** A new version is downloaded in the background, only the parts that changed, and installed when you close ClipChaser. Press **Restart** if you do not want to wait. Settings can turn this off. Coming from 1.2.3 or older, you see the setup window one last time.
+- A new version is tried out on your computer before it is installed. If it does not work, you keep the one you have.
+- **Every error has a code** and says what happened and what to do. For an unexpected one, **Report a problem** prepares a report with the code.
+- The setup no longer blames the internet for everything: the connection, a full disk and a locked file each have their own message.
 
 **New in 1.2.3**
 
