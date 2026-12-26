@@ -1,3 +1,6 @@
+import shutil
+from pathlib import Path
+
 import cv2
 import numpy as np
 import pytest
@@ -5,6 +8,7 @@ from fastapi.testclient import TestClient
 from test_api import client, video  # noqa: F401
 
 from clipchaser import config, cover
+from clipchaser.camera import face_detector
 from clipchaser.config import Profile
 from clipchaser.media import Context, MediaError
 from clipchaser.worker import new_edit
@@ -81,6 +85,8 @@ def test_a_cover_is_made_chosen_and_kept_up_to_date(client: TestClient, video): 
     client.patch(url, json={"edit": edit})
     picture()
     assert client.get(url).json()["cover_at"] > saved["cover_at"]  # the edit moved the game
+    end = client.get(url).json()["src_length"]
+    assert client.put(f"{url}/cover", json={"at": end}).status_code == 200
     assert client.put(f"{url}/cover", json={"at": 9999}).status_code == 422
     assert client.put(f"{url}/cover", json={"look": 9999}).status_code == 422
     assert client.put(f"{url}/cover", json={"kind": "poster"}).status_code == 422
@@ -128,3 +134,12 @@ def test_a_desktop_that_replaced_the_webcam_is_not_the_streamer(monkeypatch):
     room = cv2.resize(rng.integers(0, 90, (9, 16, 3), np.uint8), (486, 254))
     desktop = cv2.resize(rng.integers(0, 255, (54, 96, 3), np.uint8), (486, 254), interpolation=cv2.INTER_NEAREST)
     assert cover.best_look([desktop, room, room, room], None)[0] is room
+
+
+def test_detectors_open_in_a_folder_with_turkish_letters(tmp_path, monkeypatch):
+    for kind in ("frontalface_default", "smile"):
+        there = tmp_path / "Kanal Şık"
+        there.mkdir(exist_ok=True)
+        shutil.copy(Path(cv2.data.haarcascades, f"haarcascade_{kind}.xml"), there)
+    monkeypatch.setattr(cv2.data, "haarcascades", f"{there}/")
+    assert not face_detector().empty() and not face_detector("smile").empty()

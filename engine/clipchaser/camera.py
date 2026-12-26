@@ -133,11 +133,11 @@ def cam_by_size(grays, known: list[Box]) -> Box | None:
     return best
 
 
-def face_detector():
+def face_detector(kind: str = "frontalface_default"):
     import cv2
 
     # read by us: OpenCV cannot open a file when its folder has letters such as "ş" on Windows
-    faces_file = Path(cv2.data.haarcascades, "haarcascade_frontalface_default.xml").read_text("utf-8")
+    faces_file = Path(cv2.data.haarcascades, f"haarcascade_{kind}.xml").read_text("utf-8")
     store = cv2.FileStorage(faces_file, cv2.FILE_STORAGE_READ | cv2.FILE_STORAGE_MEMORY)
     detector = cv2.CascadeClassifier()
     detector.read(store.getFirstTopLevelNode())

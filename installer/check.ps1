@@ -43,6 +43,9 @@ for ($i = 0; $i -lt 90; $i++) {
 }
 if (-not $made) { Get-Content $log; throw 'the clip was not rendered' }
 "finished video: $([int]($made.size / 1MB)) MB"
+Invoke-WebRequest "$url/clips/$clip/cover" -OutFile "$env:TEMP\cover.jpg" -UseBasicParsing
+"cover: $([int]((Get-Item "$env:TEMP\cover.jpg").Length / 1KB)) KB"
+if (Select-String $log -Pattern 'no cover for' -Quiet) { Get-Content $log; throw 'the cover was not made' }
 # the cache of uv holds the same files once more, as links that take no room
 "installed: $([int]((Get-ChildItem $app -Recurse -Force -File | Where-Object FullName -notlike '*\.uv\cache\*' | Measure-Object Length -Sum).Sum / 1MB)) MB"
 

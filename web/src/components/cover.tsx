@@ -16,7 +16,7 @@ import {
   UserRound,
   Wand2,
 } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -38,7 +38,7 @@ const AUTO: Cover = {
   colour: null,
   y: null,
 }
-const TYPED = 700 // ms after the last letter
+const REST = 500 // ms after the last letter or movement
 const KINDS = [
   ["auto", "coverAuto", Sparkles],
   ["split", "coverSplit", PanelBottom],
@@ -67,11 +67,10 @@ export function CoverMenu({
 }) {
   const { data: faces = [] } = useQuery(get<string[]>("/faces"))
   const chosen = { ...AUTO, ...clip.cover }
-  const [typed, setTyped] = useState<string | null>(null)
   const [moved, setMoved] = useState<Partial<Cover>>({}) // shown at once, sent when the hand rests
   const picker = useRef<HTMLInputElement>(null)
   const timer = useRef(0)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const waiting = useRef<Partial<Cover>>({})
 
   const choose = useMutation({
     mutationFn: async (part: Partial<Cover>) => {
@@ -108,14 +107,20 @@ export function CoverMenu({
     },
     onError: (e) => toast.error(errorText(e)),
   })
-  /** Colour and place are dragged: only the last value is made. */
+  const { mutate } = choose
+  const send = useCallback(() => {
+    window.clearTimeout(timer.current)
+    const part = waiting.current
+    waiting.current = {}
+    if (Object.keys(part).length) mutate(part)
+  }, [mutate])
+  useEffect(() => send, [send]) // leaving the tab right after a change
+  /** Words, colour and place change quickly: only the last value is made. */
   const drag = (part: Partial<Cover>) => {
     setMoved((m) => ({ ...m, ...part }))
+    waiting.current = { ...waiting.current, ...part }
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(
-      () => choose.mutate({ ...moved, ...part }),
-      TYPED / 2
-    )
+    timer.current = window.setTimeout(send, REST)
   }
   const busy = choose.isPending || add.isPending || remove.isPending
   const face =
@@ -148,15 +153,10 @@ export function CoverMenu({
             rows={2}
             maxLength={80}
             className="min-h-0 resize-none"
-            value={typed ?? chosen.text ?? hook}
+            value={moved.text ?? chosen.text ?? hook}
             onChange={(e) => {
               const text = e.target.value.split("\n").slice(0, 2).join("\n")
-              setTyped(text)
-              window.clearTimeout(timer.current)
-              timer.current = window.setTimeout(
-                () => choose.mutate({ text: text === hook ? null : text }),
-                TYPED
-              )
+              drag({ text })
             }}
           />
           <Button
@@ -293,7 +293,7 @@ export function CoverMenu({
               disabled={busy}
               onClick={() => {
                 window.clearTimeout(timer.current)
-                setTyped(null)
+                waiting.current = {}
                 setMoved({})
                 choose.mutate(AUTO)
               }}

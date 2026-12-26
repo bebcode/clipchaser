@@ -207,7 +207,7 @@ class Worker:
                 now = self.store.get("clips", clip["id"])
                 if not now or now["state"] != "rejected" or not now["ready"]:
                     continue
-                self._clip(clip["id"], ready=False, emptied=True, transcribed=False, output=None)
+                self._clip(clip["id"], ready=False, emptied=True, transcribed=False, output=None, cover_at=None)
             for task in self.store.list("tasks", clip["stream_id"]):
                 if task["clip_id"] == clip["id"]:
                     self.cancel(task["id"])

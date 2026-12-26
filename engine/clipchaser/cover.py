@@ -267,7 +267,7 @@ def best_look(pictures: list, detector):
     # the webcam goes away at times, and an icon on the desktop has a face too
     pictures = [p for p, s in zip(pictures, small, strict=True) if np.corrcoef(s.ravel(), usual.ravel())[0, 1] > ALIKE]
 
-    mouths = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_smile.xml")
+    mouths = face_detector("smile")
     best, most = None, -1.0
     for picture in pictures:
         face = biggest_face(picture, detector)
@@ -353,6 +353,9 @@ def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn:
 
     edit, chosen = clip["edit"], clip.get("cover") or {}
 
+    def moment(key: str) -> list[float]:
+        return [min(chosen[key], max(0, clip.get("src_length", chosen[key]) - 0.2))]  # there is no picture at the very end
+
     def spread(edit: dict, n: int = SAMPLES) -> list[float]:
         return [edit["start"] + (edit["end"] - edit["start"]) * (i + 0.5) / n for i in range(n)]
 
@@ -365,7 +368,7 @@ def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn:
         look = in_a_room(cut, profile.accent)
     elif who != "none":
         if edit["layout"] == "cam" and edit["cam"]:
-            seen = [webcam(f, edit) for f in frames(src, [chosen["look"]])] if chosen.get("look") is not None else []
+            seen = [webcam(f, edit) for f in frames(src, moment("look"))] if chosen.get("look") is not None else []
             look = (seen and best_look(seen, detector)) or best_look([webcam(f, edit) for f in sampled], detector)
         if others and not look:
             at = turn % len(others)
@@ -380,7 +383,7 @@ def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn:
         kind = kind if cut is not None else "card"
     high = {"split": SEAM, "close": H - SEAM, "front": SCENE_H}.get(kind, H)
     if chosen.get("at") is not None:
-        frame = frames(src, [chosen["at"]])[0]
+        frame = frames(src, moment("at"))[0]
     else:
         frame = max(sampled, key=lambda f: liveliness(game(f, edit, high), detector))
     ctx.check()
