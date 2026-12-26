@@ -260,6 +260,8 @@ def best_look(pictures: list, detector):
     import cv2
     import numpy as np
 
+    if not pictures:
+        return None
     small = [cv2.cvtColor(cv2.resize(p, (64, 36), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY) for p in pictures]
     usual = np.median(small, axis=0)
     # the webcam goes away at times, and an icon on the desktop has a face too
@@ -361,10 +363,11 @@ def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn:
         if edit["layout"] == "cam" and edit["cam"]:
             seen = [webcam(f, edit) for f in frames(src, [chosen["look"]])] if chosen.get("look") is not None else []
             look = (seen and best_look(seen, detector)) or best_look([webcam(f, edit) for f in sampled], detector)
-        for path, other in (*others[turn % len(others):], *others[:turn % len(others)])[:3] if others and not look else ():
-            look = best_look([webcam(f, other) for f in frames(path, spread(other))], detector)
-            if look:
-                break
+        if others and not look:
+            at = turn % len(others)
+            near = [best_look([webcam(f, other) for f in frames(path, spread(other))], detector)
+                    for path, other in (others[at:] + others[:at])[:2]]
+            look = best_look([found[0] for found in near if found], detector)  # the better of two
     kind = chosen.get("kind") or TURNS[turn % len(TURNS)]
     if not look:
         kind = "scene"
@@ -384,7 +387,7 @@ def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn:
     else:
         picture = panels(kind, frame, edit, look, up)
     colour = chosen.get("colour") or (YELLOW if turn % 2 else profile.accent)
-    middle = MIDDLE[kind] if chosen.get("y") is None else round(chosen["y"] * H)
+    middle = MIDDLE[kind] + (110 if up and kind == "close" else 0) if chosen.get("y") is None else round(chosen["y"] * H)
     work = out.parent / f"cover-{uuid.uuid4().hex[:8]}"
     (work / "fonts").mkdir(parents=True)
     try:
