@@ -16,11 +16,13 @@ import {
   HardDrive,
   Languages,
   Layers,
+  LifeBuoy,
   LoaderCircle,
   MessageSquareText,
   MicOff,
   Music,
   Palette,
+  Power,
   RefreshCw,
   Share2,
   Stamp,
@@ -35,8 +37,11 @@ import { Link } from "wouter"
 import { Dictionary } from "@/components/dictionary"
 import { OpeningSoundPicker } from "@/components/opening-style"
 import { InstallButton, LookButton, useVersion } from "@/components/new-version"
+import { PlaceButton } from "@/components/place"
+import { ReportButton } from "@/components/report"
 import { Row } from "@/components/row"
 import { SpeechModels } from "@/components/speech-models"
+import { useStartup } from "@/components/startup"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -463,6 +468,7 @@ function AppSettings() {
       saveProfile(() => ({ notify: on ? locale : "" })),
     onError: (e) => toast.error(errorText(e)),
   })
+  const startup = useStartup()
   const folder = useMutation({
     mutationFn: () => api("/folder", { method: "POST" }),
     onError: (e) => toast.error(errorText(e)),
@@ -489,6 +495,21 @@ function AppSettings() {
             checked={!!profile.notify}
             disabled={notify.isPending}
             onCheckedChange={(on) => notify.mutate(on)}
+          />
+        </Row>
+      )}
+      {data?.can_start && (
+        <Row
+          icon={Power}
+          label={t("startup")}
+          hint={t("startupHint")}
+          id="startup"
+        >
+          <Switch
+            id="startup"
+            checked={data.starts}
+            disabled={startup.isPending}
+            onCheckedChange={(on) => startup.mutate(on)}
           />
         </Row>
       )}
@@ -530,9 +551,13 @@ function AppSettings() {
           <Button variant="secondary" onClick={() => folder.mutate()}>
             {t("openFolder")}
           </Button>
+          {data?.can_move && <PlaceButton />}
         </div>
       </Row>
       <StorageUse />
+      <Row icon={LifeBuoy} label={t("problem")} hint={t("problemHint")}>
+        <ReportButton />
+      </Row>
     </Section>
   )
 }

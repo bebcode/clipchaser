@@ -33,8 +33,8 @@ Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
 [CustomMessages]
 en.Downloading=Downloading the rest. This takes a few minutes, longer with an NVIDIA card.
 tr.Downloading=Kalan parçalar iniyor. Birkaç dakika sürer, NVIDIA kartı varsa daha uzun.
-en.DeleteData=Delete your streams, clips and settings too? They stay for a new installation if you say no. Videos you saved to other folders stay in any case.
-tr.DeleteData=Yayınların, kliplerin ve ayarların da silinsin mi? Hayır dersen yeniden kurduğunda yerinde olurlar. Başka klasörlere kaydettiğin videolar her durumda kalır.
+en.DeleteData=Delete your streams, clips and settings too? (%1)%n%n They stay for a new installation if you say no. Videos you saved to other folders stay in any case.
+tr.DeleteData=Yayınların, kliplerin ve ayarların da silinsin mi? (%1)%n%n Hayır dersen yeniden kurduğunda yerinde olurlar. Başka klasörlere kaydettiğin videolar her durumda kalır.
 en.NotReady=The rest could not be downloaded. Check your internet connection and run this setup again.
 tr.NotReady=Kalan parçalar inmedi. İnternet bağlantını kontrol edip bu kurulumu yeniden çalıştır.
 
@@ -62,6 +62,9 @@ Filename: "{#Start}"; Parameters: "-m clipchaser --app"; WorkingDir: "{app}"; De
 Root: HKCU; Subkey: "Software\Classes\clipchaser"; Flags: dontcreatekey uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\AppUserModelId\BEBCODE.ClipChaser"; Flags: dontcreatekey uninsdeletekey
 
+; startup.py: opening with the computer
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "ClipChaser"; Flags: dontcreatekey uninsdeletevalue
+
 [UninstallDelete]
 ; downloaded by the setup. The clips and settings live elsewhere: CurUninstallStepChanged asks about them
 Type: filesandordirs; Name: "{app}\.uv"
@@ -77,14 +80,55 @@ begin
   Result := Done;
 end;
 
+// Open without a window there is nothing that the user could close. api.py refuses while a panel is open or something is being made.
+procedure QuitBackground;
+var
+  Http: Variant;
+  I: Integer;
+begin
+  if not CheckForMutexes('ClipChaser') then exit;
+  try
+    Http := CreateOleObject('WinHttp.WinHttpRequest.5.1');
+    Http.SetTimeouts(2000, 2000, 5000, 5000);
+    Http.Open('POST', 'http://127.0.0.1:4747/api/quit', False);
+    Http.Send('');
+    if Http.Status <> 204 then exit;
+  except
+    exit;
+  end;
+  for I := 1 to 60 do begin
+    if not CheckForMutexes('ClipChaser') then exit;
+    Sleep(250);
+  end;
+end;
+
+function InitializeSetup: Boolean;
+begin
+  QuitBackground;
+  Result := True;
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  QuitBackground;
+  Result := True;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  Data: String;
+  Usual, Data: String;
+  Lines: TArrayOfString;
 begin
-  Data := ExpandConstant('{localappdata}\clipchaser');  // config.py: DATA
-  if (CurUninstallStep = usPostUninstall) and not UninstallSilent and (GetEnv('CLIPCHASER_DATA') = '') and DirExists(Data) then
-    if MsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
-      DelTree(Data, True, True, True);
+  if (CurUninstallStep <> usPostUninstall) or UninstallSilent or (GetEnv('CLIPCHASER_DATA') <> '') then exit;
+  Usual := ExpandConstant('{localappdata}\clipchaser');  // config.py: BASE
+  Data := Usual;
+  if LoadStringsFromFile(Usual + '\location.txt', Lines) and (GetArrayLength(Lines) > 0) then
+    Data := Lines[0];  // place.py: the folder that was chosen
+  if not FileExists(Data + '\clipchaser.db') then exit;
+  if MsgBox(FmtMessage(CustomMessage('DeleteData'), [Data]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then begin
+    DelTree(Data, True, True, True);
+    DelTree(Usual, True, True, True);
+  end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

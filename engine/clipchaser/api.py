@@ -21,7 +21,22 @@ from fastapi.staticfiles import StaticFiles
 from platformdirs import user_downloads_path
 from pydantic import BaseModel, Field, model_validator
 
-from . import __version__, captions, config, cover, fonts, models, notify, review, sources, speech, updates
+from . import (
+    __version__,
+    captions,
+    config,
+    cover,
+    fonts,
+    models,
+    notify,
+    place,
+    report,
+    review,
+    sources,
+    speech,
+    startup,
+    updates,
+)
 from .follow import Follower
 from .media import NO_WINDOW, Context, MediaError, duration_of
 from .render import save_sound, sound_file
@@ -122,6 +137,14 @@ class ClipPatch(BaseModel):
     edit: EditIn | None = None
 
 
+class Switch(BaseModel):
+    on: bool
+
+
+class PlaceIn(BaseModel):
+    path: str = Field(max_length=1000)
+
+
 class CoverIn(BaseModel):
     """What the streamer chose for the cover. None: ClipChaser chooses."""
 
@@ -139,6 +162,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
     for left in (config.DATA / "streams").glob(f"*/{DELETED}"):
         shutil.rmtree(left.parent, ignore_errors=True)
     store = Store(config.DATA / "clipchaser.db")
+    place.empty_old()
     events = Events()
     worker = Worker(store, events.publish)
 
@@ -154,23 +178,33 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
     follower = Follower(lambda video: add_link(video["url"], title=video["title"], started=video["started"]))
 
+    def follow_again() -> None:
+        if start_worker:
+            follower.start()
+
     @contextlib.asynccontextmanager
     async def lifespan(_):
         events.loop = asyncio.get_running_loop()
         if start_worker:
             worker.start()
-            follower.start()
+        follow_again()
         yield
-        follower.closing.set()
+        follower.pause()
         worker.close()
         models.close()
 
     app = FastAPI(title="ClipChaser", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store, app.state.worker = store, worker
     app.state.updates = news = updates.Updates()
+    app.state.move = move = place.Move()
+    app.state.end = lambda: None  # __main__ ends the program with this
+    writing = set()  # requests that may change something
     # a panel is open, or something is still being made
-    app.state.in_use = lambda: bool(events.clients or worker.busy() or news.progress is not None
-                                    or any(m["progress"] is not None for m in models.every()))
+    app.state.in_use = lambda: bool(events.clients or occupied())
+
+    def occupied() -> bool:
+        return (worker.busy() or news.progress is not None or move.progress is not None
+                or any(m["progress"] is not None for m in models.every()))
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -183,12 +217,21 @@ def create_app(start_worker: bool = True) -> FastAPI:
             return JSONResponse({"detail": "forbidden"}, 403)
         if request.headers.get("sec-fetch-site") == "cross-site" and request.headers.get("sec-fetch-dest") != "document":
             return JSONResponse({"detail": "forbidden"}, 403)
-        response = await call_next(request)
+        writes = request.method not in ("GET", "HEAD")
+        if writes and move.progress is not None:  # it would be lost with the old folder
+            return JSONResponse({"detail": "moving"}, 409)
+        if writes:
+            writing.add(request)
+        try:
+            response = await call_next(request)
+        finally:
+            writing.discard(request)
         response.headers.update(SAFE)
         return response
 
     @app.exception_handler(sources.SourceError)
     @app.exception_handler(MediaError)
+    @app.exception_handler(place.PlaceError)
     async def readable(_, error):
         return JSONResponse({"detail": str(error)}, 422)
 
@@ -215,7 +258,8 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
         free = shutil.disk_usage(config.DATA).free
         return {"version": __version__, "ytdlp": yt_dlp.version.__version__, "device": speech.device(), "free": free,
-                "data": str(config.DATA), "can_notify": notify.possible()}
+                "data": str(config.DATA), "can_notify": notify.possible(),
+                "can_start": startup.possible(), "starts": startup.on(), "can_move": not config.FIXED}
 
     @app.get("/api/version")
     def version():
@@ -233,12 +277,71 @@ def create_app(start_worker: bool = True) -> FastAPI:
     def open_data():
         show_folder(config.DATA)
 
+    @app.put("/api/startup", status_code=204)
+    def open_with_computer(body: Switch):
+        if not startup.possible():
+            raise HTTPException(409, "invalid")
+        startup.switch(body.on)
+        config.save_profile(config.load_profile().model_copy(update={"startup_asked": True}))
+
+    @app.post("/api/quit", status_code=204)
+    def quit():
+        """For the setup and the uninstaller (clipchaser.iss), when ClipChaser is only open in the background."""
+        if events.clients or occupied():
+            raise HTTPException(409, "busy")
+        app.state.end()
+
+    @app.get("/api/report")
+    def problem_report():
+        return {"text": report.text(store)}
+
+    # ---------- where everything is kept ----------
+    picking = threading.Lock()
+
+    @app.post("/api/place/pick")
+    def pick_folder():
+        """The page may not know a path, so the system asks for it. Empty: nothing was chosen."""
+        if not picking.acquire(blocking=False):
+            raise HTTPException(409, "busy")
+        try:
+            done = subprocess.run([sys.executable, "-m", "clipchaser.pick"], capture_output=True, creationflags=NO_WINDOW)
+        finally:
+            picking.release()
+        if done.returncode:
+            raise HTTPException(501, "no_picker")
+        return {"path": done.stdout.decode("utf-8")}
+
+    @app.get("/api/place")
+    def moving():
+        return {"progress": move.progress, "error": move.error}
+
+    @app.post("/api/place/look")
+    def look_at_place(body: PlaceIn):
+        return place.look(body.path)
+
+    @app.post("/api/place", status_code=202)
+    async def move_data(body: PlaceIn):
+        """Copies everything there, and starts ClipChaser again from the new folder. Then the old one is emptied."""
+        if not move.hand_over:
+            raise HTTPException(409, "place_failed")
+        plan = await asyncio.to_thread(place.look, body.path)
+        # no await from here on: nothing can begin to write in between
+        if len(writing) > 1 or move.progress is not None or occupied():
+            raise HTTPException(409, "update_waits")
+        follower.pause()
+        if worker.busy():  # the follower has just found a stream
+            follow_again()
+            raise HTTPException(409, "update_waits")
+        place.start_moving(move, plan, follow_again)
+
     @app.post("/api/version", status_code=202)
     def install_version():
         """Downloads the newest version, ends ClipChaser and starts the new one."""
         if not news.look()["one_click"]:
             raise HTTPException(409, "update_failed")
-        if worker.busy() or any(m["progress"] is not None for m in models.every()):
+        if news.progress is not None:
+            raise HTTPException(409, "busy")
+        if occupied():
             raise HTTPException(409, "update_waits")
         if not news.start():
             raise HTTPException(409, "busy")

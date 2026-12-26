@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -70,7 +69,8 @@ jobs:
           path: dist/ClipChaser-Setup.exe
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # a new number in __init__.py on main is a new version: it comes out when everything above has passed
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: [engine, panel, installer]
     runs-on: ubuntu-latest
     permissions:
@@ -78,6 +78,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-      - run: gh release create "$GITHUB_REF_NAME" ClipChaser/*.zip ClipChaser-Setup/*.exe --repo "$GITHUB_REPOSITORY" --notes-file installer/notes.md
+      - run: |
+          tag="v$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' engine/clipchaser/__init__.py)"
+          [[ $tag =~ ^v[0-9]+(\.[0-9]+)+$ ]]
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then echo "$tag is out already"; exit 0; fi
+          gh release create "$tag" ClipChaser/*.zip ClipChaser-Setup/*.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --notes-file installer/notes.md
         env:
           GH_TOKEN: ${{ github.token }}

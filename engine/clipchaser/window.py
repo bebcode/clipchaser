@@ -130,7 +130,7 @@ def main(url: str) -> None:
     size = min(1320, int(area.Width / scale * 0.95)), min(900, int(area.Height / scale * 0.95))
     webview.create_window("ClipChaser", url, width=size[0], height=size[1], min_size=(480, 560), shadow=False,
                           background_color=BACKGROUND)
-    webview.start(gui="edgechromium", private_mode=False, storage_path=str(config.DATA / "window"),
+    webview.start(gui="edgechromium", private_mode=False, storage_path=str(config.BASE / "window"),
                   icon=str(config.ASSETS / "clipchaser.ico"))
 
 

@@ -45,15 +45,12 @@ def claim(port: int) -> bool:
     return ctypes.get_last_error() != 183  # ERROR_ALREADY_EXISTS
 
 
-def renew(setup) -> None:
-    """Hands over to the setup of a newer version. It does not start while ClipChaser looks open."""
+def unclaim() -> None:
+    """For the setup of a newer version, or for our own next start: neither goes on while ClipChaser looks open."""
     import ctypes
-
-    from . import updates
 
     while claims:
         ctypes.WinDLL("kernel32").CloseHandle(ctypes.c_void_p(claims.pop()))
-    updates.run_setup(setup)
 
 
 def browser() -> str | None:
@@ -106,8 +103,8 @@ def end_alone(server, in_use) -> None:
 
 def main() -> None:
     if sys.stdout is None:  # pythonw: nobody sees what is printed
-        config.DATA.mkdir(parents=True, exist_ok=True)
-        log = config.DATA / "clipchaser.log"
+        config.BASE.mkdir(parents=True, exist_ok=True)
+        log = config.BASE / "clipchaser.log"
         try:
             mode = "w" if log.exists() and log.stat().st_size > 1_000_000 else "a"
             sys.stdout = sys.stderr = log.open(mode, encoding="utf-8", buffering=1)
@@ -130,11 +127,19 @@ def start() -> None:
     ap.add_argument("--port", type=int, default=4747)
     ap.add_argument("--no-browser", action="store_true", help="do not open the panel")
     ap.add_argument("--app", action="store_true", help="show the panel in its own window and end when that is closed")
+    ap.add_argument("--background", action="store_true", help="open no window; Windows starts it so with the computer")
+    ap.add_argument("--again", action="store_true", help=argparse.SUPPRESS)  # place.py: the panel is open already
     args = ap.parse_args()
+    quiet = args.no_browser or args.background or args.again
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     url = f"http://localhost:{args.port}"
+    if not config.DATA.is_dir() and config.DATA != config.BASE:  # an empty new one would look as if all clips were gone
+        sys.exit(f"Kliplerinin klasörü bulunamadı: {config.DATA}\nDisk takılı mı? Takıp yeniden aç. Klasör artık yoksa ve "
+                 f"baştan başlamak istersen şu dosyayı sil: {config.BASE / config.LOCATION}\n\n"
+                 f"The folder with your clips was not found: {config.DATA}\nIs the disk connected? Connect it and try again. "
+                 f"If the folder is gone and you want to start anew, delete this file: {config.BASE / config.LOCATION}")
     if not config.WEB.exists():
         sys.exit("The panel is not built. Download a release, or run `pnpm install && pnpm build` in web/.")
     if not claim(args.port) and free(args.port):  # clicked twice: the other one is still starting
@@ -144,31 +149,39 @@ def start() -> None:
                 return  # and shows its window itself
     if not free(args.port) and running(url):  # show the one that is already open
         print(f"ClipChaser is already open: {url}")
-        if not args.no_browser:
+        if not quiet:
             show(url, args.app)
         return
     import uvicorn
 
+    from . import startup, tray, updates
     from .api import create_app
 
     print(f"ClipChaser: {url}")
     app = create_app()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, log_level="warning",
                                            timeout_graceful_shutdown=3))
-    setups = []
+    then = []
 
-    def hand_over(setup) -> None:
-        setups.append(setup)
+    def end(what=None) -> None:
+        then.append(what)
         server.should_exit = True
 
-    app.state.updates.hand_over = hand_over
-    if not args.no_browser:
+    app.state.end = app.state.move.hand_over = end
+    app.state.updates.hand_over = lambda setup: end(lambda: updates.run_setup(setup))
+    if not quiet:
         threading.Thread(target=when_up, args=(server, url, args.app), daemon=True).start()
+    no_icon = lambda: None  # noqa: E731
     if args.app and not args.no_browser:
-        threading.Thread(target=end_alone, args=(server, app.state.in_use), daemon=True).start()
+        threading.Thread(target=end_alone, args=(server, lambda: startup.on() or app.state.in_use()), daemon=True).start()
+        if startup.possible():
+            no_icon = tray.start(lambda: show(url, True), end)
     server.run()
-    if setups:
-        renew(setups[0])
+    no_icon()
+    if then and then[0]:
+        app.state.store.close()  # the next ClipChaser may have to delete it
+        unclaim()
+        then[0]()
 
 
 if __name__ == "__main__":

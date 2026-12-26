@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Bell, EyeOff, Globe, LoaderCircle } from "lucide-react"
+import { Bell, EyeOff, Globe, LoaderCircle, Power } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { Row } from "@/components/row"
+import { switchStartup } from "@/components/startup"
 import {
   AlertDialog,
   AlertDialogContent,
@@ -41,11 +42,15 @@ export function Welcome() {
   // agreed in another browser before: only the language is open
   const agreed = agree ?? !!profile?.agreed
   const notify = tell ?? !!profile?.notify
+  const [starts, setStarts] = useState<boolean>()
+  const startup = starts ?? !!health?.starts
   const [missed, setMissed] = useState(false) // pressed Start without agreeing
   const consent = useRef<HTMLLabelElement>(null)
   const start = useMutation({
-    mutationFn: () =>
-      saveProfile(() => ({ agreed: true, notify: notify ? locale : "" })),
+    mutationFn: async () => {
+      if (health?.can_start) await switchStartup(startup)
+      return saveProfile(() => ({ agreed: true, notify: notify ? locale : "" }))
+    },
     onSuccess: () => {
       setLocale(locale)
       setAsked(false)
@@ -106,6 +111,20 @@ export function Welcome() {
                 id="welcome-notify"
                 checked={notify}
                 onCheckedChange={setNotify}
+              />
+            </Row>
+          )}
+          {health?.can_start && (
+            <Row
+              icon={Power}
+              label={t("startup")}
+              hint={t("startupHint")}
+              id="welcome-startup"
+            >
+              <Switch
+                id="welcome-startup"
+                checked={startup}
+                onCheckedChange={setStarts}
               />
             </Row>
           )}

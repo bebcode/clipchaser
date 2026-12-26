@@ -194,6 +194,14 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 - Klip indirmeden ve video hazırlamadan önce 1 GB boş yer aranır. İş sürerken Windows uykuya geçmez, ekran kapanabilir.
 - "Hepsini indir" dosyaları motor kopyalar (`İndirilenler/ClipChaser/<yayın>`): pencere her indirmede yer sorar.
 - Kaldırma programı veri klasörünü sorar, varsayılan cevap Hayır. `CLIPCHASER_DATA` ile seçilen klasöre hiç dokunmaz.
+- Bilgisayarla açılma (`startup.py`; kullanıcı kararı, 27 Aralık 2026: "kullanıcıya sorsun"): ilk açılışta ya da ana sayfada bir kez sorulur, kapalı gelir.
+  Açıksa pencere kapanınca da çalışır, bu yüzden saatin yanında simgesi durur (`tray.py`). Arka planda boşta duran ClipChaser, kurulum ve
+  kaldırma programı isteyince kapanır (`/api/quit`); panel açıkken ya da iş sürerken kapanmaz.
+- Veriyi taşımak (`place.py`): her şey seçilen yerdeki `ClipChaser` klasörüne kopyalanır, program oradan yeniden başlar, eski kopya ancak o zaman silinir.
+  Seçilen yer, alışılmış klasördeki `location.txt`'te durur. Orada zaten ClipChaser yayınları varsa taşıma yapılmaz, onlar açılır. Seçilen klasör
+  bulunamazsa (disk takılı değil) program boş başlamaz, bunu söyler. `CLIPCHASER_DATA` verilmişse taşıma kapalıdır.
+- Sorun bildir (`report.py`): rapor yalnızca metindir, kullanıcı görür ve kendi e-posta programıyla yollar. Kullanıcı adı ve linkler çıkarılır.
+- Yayınlama kendiliğindendir (kullanıcı kararı, 27 Aralık 2026): `__init__.py`'deki numara değişip main'e girince, testler geçerse CI etiketi ve sürümü oluşturur.
 - Açılışta `uv` çalışmaz, bu yüzden internet gerekmez. Parçaları kurulum programı ya da `ClipChaser.bat` indirir.
 
 ## Arayüz kalıbı

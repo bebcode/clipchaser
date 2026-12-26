@@ -252,6 +252,7 @@ export type Profile = {
   censor_builtin: Record<string, string[]>
   clip_count: number | null
   agreed: boolean
+  startup_asked: boolean
   /** the language of the notifications; empty: none */
   notify: string
   avatar: number | null
@@ -264,6 +265,19 @@ export type Health = {
   free: number
   data: string
   can_notify: boolean
+  /** Windows can open it with the computer, and does */
+  can_start: boolean
+  starts: boolean
+  can_move: boolean
+}
+
+/** What would happen with a folder that was chosen for the data. */
+export type Plan = {
+  target: string
+  /** it has streams already: they are opened, nothing is moved */
+  there: boolean
+  need: number
+  free: number
 }
 
 export type Version = {
