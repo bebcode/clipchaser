@@ -47,6 +47,7 @@ from .worker import Worker, new_edit
 LOCAL = {"127.0.0.1", "localhost", "::1"}
 VIDEO_TYPES = {".mp4", ".mkv", ".mov", ".webm", ".flv", ".ts", ".avi", ".m4v"}
 MIN_CLIP, MAX_CLIP = 3, 180
+HAIR = 0.01  # 3.1 - 0.1 is a hair less than 3 for a computer
 DELETED = ".deleted"  # marks a folder that could not be emptied yet
 SAFE = {
     # the browser itself refuses to let the panel talk to any other address
@@ -119,10 +120,14 @@ class EditIn(BaseModel):
 
     @model_validator(mode="after")
     def valid(self):
-        if not MIN_CLIP <= self.end - self.start <= MAX_CLIP:
+        if not MIN_CLIP - HAIR <= self.end - self.start <= MAX_CLIP + HAIR:
             raise ValueError("clip_length")
         if any(b <= a for a, b in self.cuts):
             raise ValueError("cuts")
+        if self.cam:  # one measured by an older version may reach a few pixels past the picture
+            x, y, w, h = self.cam
+            if x + w <= 1925 and y + h <= 1085:
+                self.cam = [x, y, min(w, 1920 - x), min(h, 1080 - y)]
         for x, y, w, h in [*([self.cam] if self.cam else []), *self.hide]:
             if x < 0 or y < 0 or w < 64 or h < 36 or x + w > 1920 or y + h > 1080:
                 raise ValueError("cam_box")
@@ -166,14 +171,18 @@ def create_app(start_worker: bool = True) -> FastAPI:
     events = Events()
     worker = Worker(store, events.publish)
 
+    adding = threading.Lock()  # a double click must not add a stream twice
+
     def add_link(url: str, **known) -> dict:
         platform, url = sources.normalise(url)
-        stream = next((s for s in store.list("streams") if s["url"] == url), None)
-        if not stream:
+        with adding:
+            stream = next((s for s in store.list("streams") if s["url"] == url), None)
+            if stream:
+                return stream
             stream = store.add("streams", {"platform": platform, "url": url, "title": "", "channel": "", "duration": 0,
                                            "started": 0, "hype": [], **known})
-            worker.enqueue("scan", stream["id"])
-            events.publish({"type": "stream", "id": stream["id"]})
+        worker.enqueue("scan", stream["id"])
+        events.publish({"type": "stream", "id": stream["id"]})
         return stream
 
     follower = Follower(lambda video: add_link(video["url"], title=video["title"], started=video["started"]))
@@ -282,7 +291,8 @@ def create_app(start_worker: bool = True) -> FastAPI:
         if not startup.possible():
             raise HTTPException(409, "invalid")
         startup.switch(body.on)
-        config.save_profile(config.load_profile().model_copy(update={"startup_asked": True}))
+        with config.LOCK:
+            config.save_profile(config.load_profile().model_copy(update={"startup_asked": True}))
 
     @app.post("/api/quit", status_code=204)
     def quit():
@@ -371,10 +381,9 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
     @app.get("/api/events")
     async def stream_events(request: Request):
-        q: asyncio.Queue = asyncio.Queue()
-        events.clients.add(q)
-
         async def body():
+            q: asyncio.Queue = asyncio.Queue()
+            events.clients.add(q)  # not earlier: a client that is already gone never gets here, and would stay counted
             try:
                 yield "retry: 1000\n\n"
                 while not worker.closing and not await request.is_disconnected():
@@ -407,10 +416,11 @@ def create_app(start_worker: bool = True) -> FastAPI:
     @app.post("/api/profile/dictionary")
     def add_fix(fix: config.Fix):
         """One more line, without sending the whole profile."""
-        profile = config.load_profile()
-        same = captions.fold(fix.heard or fix.write, profile.language)
-        others = [f for f in profile.dictionary if captions.fold(f.heard or f.write, profile.language) != same]
-        config.save_profile(config.Profile.model_validate({**profile.model_dump(), "dictionary": [*others, fix]}))
+        with config.LOCK:
+            profile = config.load_profile()
+            same = captions.fold(fix.heard or fix.write, profile.language)
+            others = [f for f in profile.dictionary if captions.fold(f.heard or f.write, profile.language) != same]
+            config.save_profile(config.Profile.model_validate({**profile.model_dump(), "dictionary": [*others, fix]}))
         return profile_view()
 
     @app.post("/api/profile/dictionary/apply")
@@ -681,7 +691,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
                 if not clip["ready"] or patch.edit.end > clip["src_length"] + 0.1:
                     raise HTTPException(422, "clip_length")
                 edit = patch.edit.model_dump(mode="json")
-                if sum(b - a for a, b in captions.kept_parts(edit)) < MIN_CLIP:
+                if sum(b - a for a, b in captions.kept_parts(edit)) < MIN_CLIP - HAIR:
                     raise HTTPException(422, "clip_length")
                 before = {**new_edit(0, 0), **clip["edit"], "words": [{"censor": None, **w} for w in clip["edit"]["words"]]}
                 if edit != before:

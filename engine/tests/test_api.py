@@ -150,7 +150,12 @@ def test_edit_limits(client):
     assert client.patch(url, json={"edit": {**edit, "end": 1}}).status_code == 422
     assert client.patch(url, json={"edit": {**edit, "cam": [1900, 0, 100, 100]}}).status_code == 422
     assert client.patch(url, json={"edit": edit}).json()["revision"] == 0
-    assert client.patch(url, json={"edit": {**edit, "hook": "x"}}).json()["revision"] == 1
+    for start, end in ((0.1, 3.1), (16.1, 19.1)):  # 3 seconds, but not in binary
+        assert client.patch(url, json={"edit": {**edit, "start": start, "end": end}}).status_code == 200
+        assert client.patch(url, json={"edit": {**edit, "end": end + 1, "cuts": [[start, start + end - 2]]}}).status_code == 200
+    past = client.patch(url, json={"edit": {**edit, "cam": [1500, 860, 422, 223]}}).json()  # as measured before 1.2.4
+    assert past["edit"]["cam"] == [1500, 860, 420, 220]
+    assert client.patch(url, json={"edit": {**edit, "hook": "x"}}).json()["revision"] == past["revision"] + 1
     assert client.patch(url, json={"edit": {**edit, "cuts": [[0, 28]]}}).status_code == 422
     assert client.patch(url, json={"edit": {**edit, "style": {"look": "x"}}}).status_code == 422
 
@@ -212,6 +217,7 @@ def test_a_lost_connection_is_tried_again(tmp_path, monkeypatch, drops):
     def download(args, ctx, *rest, **options):
         if "-t" in args:
             tries.append(args)
+            args[-1].write_bytes(b"half")
             if len(tries) <= drops:
                 raise MediaError("Connection timed out")
             args[-1].write_bytes(b"video")
@@ -231,6 +237,7 @@ def test_a_lost_connection_is_tried_again(tmp_path, monkeypatch, drops):
             w._fetch(task, ctx)
     else:
         w._fetch(task, ctx)
+    assert not list(tmp_path.rglob("*.part.mp4"))
     assert len(tries) == min(drops + 1, 3) and store.get("clips", clip["id"])["ready"] == (drops == 1)
     store.close()
 
