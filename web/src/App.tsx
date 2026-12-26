@@ -106,7 +106,7 @@ function Shell() {
       </main>
       <Welcome />
       <WindowBar />
-      <Toaster position="bottom-center" />
+      <Toaster position="bottom-center" offset={{ top: 72, bottom: 24 }} />
     </>
   )
 }

@@ -82,13 +82,18 @@ export function HypeGraph({
           onPointerMove={(e) => setHover(at(e))}
           onPointerLeave={() => setHover(null)}
           onClick={(e) => {
+            if (e.detail === 0) {
+              // from the keyboard there is no pointer: start in the middle, then take what the arrows chose
+              if (chosen !== null) onAdd(chosen)
+              setChosen(chosen === null ? duration / 2 : null)
+              return
+            }
             const box = e.currentTarget.getBoundingClientRect()
-            // from the keyboard there is no pointer: start in the middle
-            const second =
-              e.detail === 0
-                ? duration / 2
-                : Math.max(0, ((e.clientX - box.left) / box.width) * duration)
-            const clip = e.detail === 0 ? undefined : clipAt(second)
+            const second = Math.max(
+              0,
+              ((e.clientX - box.left) / box.width) * duration
+            )
+            const clip = clipAt(second)
             setChosen(clip ? null : second)
             if (clip) onPick(clip)
           }}
