@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Check, Download, SlidersHorizontal, X } from "lucide-react"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { Link } from "wouter"
 
 import { ResultPlayer } from "@/components/clip-player"
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils"
 
 /** The finished video, and beside it everything an upload page asks for. */
 export function VideoDialog({
-  video,
+  video: open,
   onClose,
   onMark,
 }: {
@@ -32,8 +32,11 @@ export function VideoDialog({
   onMark: (shared: boolean) => void
 }) {
   const player = useRef<HTMLVideoElement>(null)
+  // stays in the window while that fades away
+  const [video, setVideo] = useState(open)
+  if (open && open !== video) setVideo(open)
   return (
-    <Dialog open={!!video} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={!!open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="flex max-h-[92svh] w-[min(56rem,calc(100vw-1.5rem))] gap-5 overflow-hidden p-4 max-md:flex-col max-md:overflow-y-auto">
         {video && (
           <>

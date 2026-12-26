@@ -816,9 +816,10 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
         @app.get("/{path:path}", include_in_schema=False)
         def page(path: str):
-            file = (config.WEB / path).resolve()
-            if path and file.is_file() and file.is_relative_to(config.WEB.resolve()):
-                return FileResponse(file)
+            with contextlib.suppress(OSError, ValueError):  # no system has a file with such a name
+                file = (config.WEB / path).resolve()
+                if path and file.is_file() and file.is_relative_to(config.WEB.resolve()):
+                    return FileResponse(file)
             return FileResponse(config.WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
     return app
