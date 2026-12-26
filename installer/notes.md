@@ -54,8 +54,8 @@ A free, open-source app that finds the moments a Kick or Twitch chat went wild a
 **New in 1.2.2**
 
 - **Open with the computer?** ClipChaser asks once, and Settings change it. If you say yes, it starts without a window and scans new streams of the channel you follow on its own. Open or quit it from its icon next to the clock. (Windows)
-- **Settings > Free space > Move** takes your streams, clips and settings to another folder or disk. The old copy is deleted after the new one has opened.
-- **Settings > Report a problem** prepares a report. You see it before you send it, without your name and links.
+- **Settings > Storage > Move** takes your streams, clips and settings to another folder or disk. The old copy is deleted after the new one has opened.
+- **Settings > App > Report a problem** prepares a report. You see it before you send it, without your name and links.
 
 **New in 1.2.1**
 
