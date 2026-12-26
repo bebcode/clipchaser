@@ -1,8 +1,7 @@
-"""The cover (thumbnail) of a clip: the moment on top, the streamer large in front of it, a few big words across the chest."""
+"""The cover (thumbnail) of a clip: the moment, the streamer as the webcam showed them that day, and a few big words."""
 
 import shutil
 import uuid
-import zlib
 from pathlib import Path
 
 from . import config, fonts
@@ -17,6 +16,13 @@ PORTRAIT_H = 1160
 WORDS_END = 1790  # lower edge of the words; the upload pages write over what is below
 LONG = 12  # letters; a longer second line is broken once more, so that it stays big
 SAMPLES = 16
+KINDS = ("split", "card", "close", "front", "scene")
+TURNS = KINDS[:3]  # taken in turn, so that covers next to each other differ; these show the webcam picture uncut
+MIDDLE = {"split": 1080, "card": 1650, "close": 1120, "front": 1600, "scene": 1540}  # where the words are, their middle
+TILT = {"split": 3, "close": -3}
+SEAM = 1080  # between the two pictures of "split" and "close"
+YELLOW = "#FFE11A"  # every second cover, the streamer's colour on the others
+ALIKE = 0.3  # measured 2026-12-26 on 12 clips: the same room 0.43 and more, a desktop or a game 0.14 and less
 WORK_W = 640  # cutting out does not get better above this, only slower
 
 
@@ -222,59 +228,169 @@ def cover_lines(text: str, language: str) -> list[str]:
     return [*lines[:-1], *halves(lines[-1])] if len(lines) == 2 and len(lines[1]) > LONG else lines
 
 
-def words_ass(text: str, profile: Profile) -> str:
+def words_ass(text: str, profile: Profile, colour: str = "", middle: int = 1600, tilt: float = 0) -> str:
     lines = [escape(line) for line in cover_lines(text, profile.language)]
-    out, y = head(profile.accent, CaptionStyle()), WORDS_END
-    ink = "#FFFFFF" if ink_on(profile.accent) == "#FFFFFF" or profile.accent[5:].upper() > "C0" else "#111111"
+    colour = colour or profile.accent
+    ink = ink_on(colour)
+    if colour == profile.accent and colour[5:].upper() > "C0":
+        ink = "#FFFFFF"  # on blue and purple white is what people know
     boxed = min((fit(line, 176, 10) for line in lines[1:] or lines), default=0)
+    plain = fit(lines[0], 176, 10) if len(lines) > 1 else 0
+    high = round(plain * 0.96) + round(boxed * 0.98) * len(lines[1:] or lines)
+    middle = min(max(middle, 140 + high // 2), WORDS_END - high // 2)
+    turn, y = rf"\org({W // 2},{middle})\frz{tilt}", middle + high // 2
+    out = head(colour, CaptionStyle())
     for line in reversed(lines[1:] or lines):
         y -= round(boxed * 0.98)
-        out += event(1, 0, 9, rf"\an5\pos({W // 2},{y + boxed // 2})\fs{boxed}\1c&H{bgr(ink)}&", line, "Hook")
-    if len(lines) > 1:
-        size = fit(lines[0], 176, 10)
-        out += event(2, 0, 9, rf"\an5\pos({W // 2},{y - round(size * 0.48)})\fn{FONT}\fs{size}\bord12\3c&H000000&", lines[0])
+        out += event(1, 0, 9, rf"\an5\pos({W // 2},{y + boxed // 2}){turn}\fs{boxed}\1c&H{bgr(ink)}&", line, "Hook")
+    if plain:
+        tags = rf"\an5\pos({W // 2},{y - round(plain * 0.48)}){turn}\fn{FONT}\fs{plain}\bord12\3c&H000000&"
+        out += event(2, 0, 9, tags, lines[0])
     return out
 
 
-def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context) -> None:
-    """Everything the streamer did not choose is chosen here."""
+def webcam(frame, edit: dict):
+    x, y, w, h = edit["cam"]
+    high = round(min(h, w * 9 / 16) * 0.92)  # the first line of the chat is often measured with it
+    return frame[y:y + high, x + 2:x + w - 2]
+
+
+def best_look(pictures: list, detector):
+    """The webcam picture that says most, and the face in it: sharp, large and with an open mouth."""
+    import cv2
+    import numpy as np
+
+    small = [cv2.cvtColor(cv2.resize(p, (64, 36), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY) for p in pictures]
+    usual = np.median(small, axis=0)
+    # the webcam goes away at times, and an icon on the desktop has a face too
+    pictures = [p for p, s in zip(pictures, small, strict=True) if np.corrcoef(s.ravel(), usual.ravel())[0, 1] > ALIKE]
+
+    eyes = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye.xml")
+    best, most = None, 0.0
+    for picture in pictures:
+        face = biggest_face(picture, detector)
+        if not face:
+            continue
+        x, y, w, h = face
+        grey = cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY)[y:y + h, x:x + w]
+        value = grey[int(h * 0.62):, w // 4:w - w // 4].std() + 0.5 * cv2.Laplacian(grey, cv2.CV_64F).std()
+        value *= 1 + 0.25 * min(2, len(eyes.detectMultiScale(cv2.resize(grey[:h // 2], None, fx=2, fy=2), 1.05, 4)))
+        if value > most:
+            best, most = (picture, face), value
+    return best
+
+
+def around(image, face, w: int, h: int, zoom: float, low: float):
+    """A w x h picture with the face in it: `zoom` face heights tall, the face `low` of the way down."""
+    import cv2
+
+    high, wide = image.shape[:2]
+    tall = min(high, wide * h / w, face[3] * zoom)
+    broad = tall * w / h
+    x = min(max(face[0] + face[2] / 2 - broad / 2, 0), wide - broad)
+    y = min(max(face[1] + face[3] / 2 - tall * low, 0), high - tall)
+    part = image[round(y):round(y + tall), round(x):round(x + broad)]
+    grown = cv2.resize(part, (w, h), interpolation=cv2.INTER_LANCZOS4)
+    calm = cv2.bilateralFilter(grown, 7, 18, 5)  # no squares of the video when it is this large
+    return cv2.convertScaleAbs(cv2.addWeighted(calm, 1.7, cv2.GaussianBlur(calm, (0, 0), 3), -0.7, 0), alpha=1.1, beta=10)
+
+
+def in_a_room(cut, accent: str):
+    """An added photo in front of the streamer's colour, for the covers that show a whole picture."""
+    import cv2
+    import numpy as np
+
+    colour = np.float32([int(accent[i:i + 2], 16) for i in (5, 3, 1)])
+    y, x = np.mgrid[:PORTRAIT_H, :W].astype(np.float32)
+    light = np.clip(1.1 - np.hypot(x - FACE_X, y - FACE_Y) / 900, 0.15, 1)[..., None]
+    alpha = cut[..., 3:].astype(np.float32) / 255
+    room = cut[..., :3] * alpha + colour * light * (1 - alpha)
+    face = (FACE_X - FACE_W // 2, FACE_Y - FACE_W // 2, FACE_W, FACE_W)
+    return cv2.GaussianBlur(room, (0, 0), 0.8).astype(np.uint8), face
+
+
+def panels(kind: str, frame, edit: dict, look, up: int = 0):
+    """Every kind but "front". `look`: a picture of the streamer and the face in it. `up`: as in compose()."""
+    import cv2
+    import numpy as np
+
+    rows = np.arange(H, dtype=np.float32)[:, None, None]
+    if kind in ("split", "close"):
+        top, rest = SEAM, H - SEAM
+        above = kind == "close"
+        scene = cv2.resize(bright(game(frame, edit, rest if above else top)), (W, rest if above else top),
+                           interpolation=cv2.INTER_CUBIC)
+        person = around(*look, W, top if above else rest, *((1.9, 0.4) if above else (2.4, 0.62)))
+        picture = np.vstack([person, scene] if above else [scene, person])
+        picture[SEAM - 7:SEAM + 7] = 255
+        return picture
+    picture = cv2.resize(bright(game(frame, edit, H)), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32)
+    dark = np.clip((rows - (1250 if kind == "scene" else 1100)) / 500, 0, 1) * 0.75
+    picture *= 1 - dark
+    if kind == "card":
+        w, h, edge = 760, 570, 14
+        card = cv2.copyMakeBorder(around(*look, w, h, 2.3, 0.5), edge, edge, edge, edge, cv2.BORDER_CONSTANT, value=(255,) * 3)
+        turn = cv2.getRotationMatrix2D((card.shape[1] / 2, card.shape[0] / 2), 4, 1)
+        turn[:, 2] += (W / 2 - card.shape[1] / 2, 1200 - up - card.shape[0] / 2)
+        there = cv2.warpAffine(np.ones(card.shape[:2], np.float32), turn, (W, H), flags=cv2.INTER_LINEAR)[..., None]
+        shadow = cv2.GaussianBlur(np.roll(there[..., 0], 18, 0), (0, 0), 22)[..., None]
+        picture *= 1 - 0.6 * shadow
+        picture = picture * (1 - there) + cv2.warpAffine(card, turn, (W, H), flags=cv2.INTER_CUBIC) * there
+    return np.clip(picture, 0, 255).astype(np.uint8)
+
+
+def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn: int = 0, others: tuple = ()) -> None:
+    """Everything the streamer did not choose is chosen here. `turn`: how many clips of the stream come before this one.
+    `others`: (footage, edit) of the stream's clips that show the webcam, for clips that do not."""
     import cv2
     import numpy as np
 
     edit, chosen = clip["edit"], clip.get("cover") or {}
-    start, end = edit["start"], edit["end"]
-    spread = [start + (end - start) * (i + 0.5) / SAMPLES for i in range(SAMPLES)]
-    sampled = frames(src, spread)
-    known = portraits()
-    who = chosen.get("face")
-    if who not in (*known, "clip", "none"):
-        # the same picture every time, but not the same one for every clip
-        who = known[zlib.crc32(clip["id"].encode()) % len(known)] if known else "clip"
-    cut, detector = None, face_detector()
-    if who == "clip" and edit["layout"] == "cam" and edit["cam"]:
-        x, y, w, h = edit["cam"]
-        looks = [f[y:y + h, x:x + w] for f in sampled]
-        faces = [(biggest_face(cv2.resize(p, (WORK_W, round(h * WORK_W / w))), detector), p) for p in looks]
-        seen = [(f, p) for f, p in faces if f]
-        if seen:
-            best = max(seen, key=lambda s: cv2.Laplacian(cv2.cvtColor(s[1], cv2.COLOR_BGR2GRAY), cv2.CV_64F).var())[1]
-            cut = portrait(best, detector)
-    elif who in known:
+
+    def spread(edit: dict, n: int = SAMPLES) -> list[float]:
+        return [edit["start"] + (edit["end"] - edit["start"]) * (i + 0.5) / n for i in range(n)]
+
+    sampled, detector, known = frames(src, spread(edit)), face_detector(), portraits()
+    who, look, cut = chosen.get("face"), None, None
+    if who is None and chosen.get("kind") == "front" and known:  # a webcam picture is too small to be cut out well
+        who = known[turn % len(known)]
+    if who in known:
         cut = cv2.imdecode(np.frombuffer((folder() / f"{who}.png").read_bytes(), np.uint8), cv2.IMREAD_UNCHANGED)
-    high = SCENE_H if cut is not None else H
+        look = in_a_room(cut, profile.accent)
+    elif who != "none":
+        if edit["layout"] == "cam" and edit["cam"]:
+            seen = [webcam(f, edit) for f in frames(src, [chosen["look"]])] if chosen.get("look") is not None else []
+            look = (seen and best_look(seen, detector)) or best_look([webcam(f, edit) for f in sampled], detector)
+        for path, other in (*others[turn % len(others):], *others[:turn % len(others)])[:3] if others and not look else ():
+            look = best_look([webcam(f, other) for f in frames(path, spread(other))], detector)
+            if look:
+                break
+    kind = chosen.get("kind") or TURNS[turn % len(TURNS)]
+    if not look:
+        kind = "scene"
+    if kind == "front" and cut is None:
+        cut = portrait(look[0], detector)
+        kind = kind if cut is not None else "card"
+    high = {"split": SEAM, "close": H - SEAM, "front": SCENE_H}.get(kind, H)
     if chosen.get("at") is not None:
-        scene = game(frames(src, [chosen["at"]])[0], edit, high)
+        frame = frames(src, [chosen["at"]])[0]
     else:
-        scene = max((game(f, edit, high) for f in sampled), key=lambda view: liveliness(view, detector))
+        frame = max(sampled, key=lambda f: liveliness(game(f, edit, high), detector))
     ctx.check()
+    text = edit["hook"] if chosen.get("text") is None else chosen["text"]
+    up = 170 if len(cover_lines(text, profile.language)) > 2 else 0
+    if kind == "front":
+        picture = compose(game(frame, edit, high), cut, profile.accent, up)
+    else:
+        picture = panels(kind, frame, edit, look, up)
+    colour = chosen.get("colour") or (YELLOW if turn % 2 else profile.accent)
+    middle = MIDDLE[kind] if chosen.get("y") is None else round(chosen["y"] * H)
     work = out.parent / f"cover-{uuid.uuid4().hex[:8]}"
     (work / "fonts").mkdir(parents=True)
     try:
         shutil.copy(fonts.get("black")["path"], work / "fonts")
-        text = edit["hook"] if chosen.get("text") is None else chosen["text"]
-        up = 170 if len(cover_lines(text, profile.language)) > 2 else 0
-        (work / "picture.png").write_bytes(cv2.imencode(".png", compose(scene, cut, profile.accent, up))[1].tobytes())
-        (work / "words.ass").write_text(words_ass(text, profile), "utf-8")
+        (work / "picture.png").write_bytes(cv2.imencode(".png", picture)[1].tobytes())
+        (work / "words.ass").write_text(words_ass(text, profile, colour, middle, TILT.get(kind, 0)), "utf-8")
         # drawn on rgb, white comes out grey
         ffmpeg(["-i", "picture.png", "-vf", "format=yuv444p,ass=words.ass:fontsdir=fonts", "-frames:v", 1, "cover.png"],
                ctx, cwd=work)

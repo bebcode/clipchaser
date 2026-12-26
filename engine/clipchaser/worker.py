@@ -443,7 +443,11 @@ class Worker:
             if not clip:
                 raise Cancelled
             folder = self.folder(clip["stream_id"], clip_id)
-            cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx)
+            clips = sorted(self.store.list("clips", clip["stream_id"]), key=lambda c: c["start"])
+            turn = sum(c["start"] < clip["start"] and c["state"] != "rejected" for c in clips)
+            others = tuple((src, c["edit"]) for c in clips if c["id"] != clip_id and c["ready"] and c.get("framed")
+                           and c["edit"]["cam"] and (src := self.folder(c["stream_id"], c["id"]) / "src.mp4").exists())
+            cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx, turn, others)
             self._clip(clip_id, cover_at=time.time(), cover_revision=clip["revision"])
 
     def _render(self, task: dict, ctx: Context) -> None:

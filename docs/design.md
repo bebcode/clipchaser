@@ -117,9 +117,10 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   Beş ses var: whoosh, whoosh + vuruş, bas vuruş, pop, bildirim. Freesound'da en çok indirilen CC0 sesler arasından seçildi, vuruş ilk 0,2 sn'de gelir (test eder).
 - Kapanış kartı (26 Aralık 2026): kart, yazılar ve logo aynı eğriyle birlikte gelir, buton iki durumda da aynı genişliktedir. Önceki kartta logo sonradan beliriyor, buton tıklanınca genişliyordu. Tık ve zil, Freesound'un çok indirilen CC0 kayıtlarıdır; zil, abone olunca değil zile basılınca çalar ve orada tık sesi yoktur.
   Bas vuruşa 300 Hz üstü bir vuruş eklendi: telefon hoparlörü yalnız bası çalamaz.
-- Kapak (`cover.py`, 26 Aralık 2026): her videoyla birlikte hazırlanır, hazırlanamazsa video yine çıkar. Kalıp: yayıncı büyük ve ortada, arkasında klibin en canlı anı, göğsünde açılış yazısı.
-  Küçük kameradan kesilen yüz bulanık ve yarım çıktığı için yayıncı kendi net fotoğraflarını ekler (`faces/`, arka plan GrabCut ile atılır, ek model inmez). Fotoğraf yoksa klipteki kamera kullanılır.
-  Seçim `clip.cover` içinde: `text`, `face`, `at`. Boş olanı program seçer. Klip değişirse kapak istenince yenilenir (`cover_revision`).
+- Kapak (`cover.py`, 26 Aralık 2026): her videoyla birlikte hazırlanır, hazırlanamazsa video yine çıkar. Yayıncı klibin kendi kamerasından gelir ve kesilmez: o günkü kıyafeti ve odası görünür. Kamera yoksa yayının başka klibinden alınır.
+  Üç tip (`split`, `card`, `close`) ve iki renk sırayla gelir, yan yana kapaklar birbirine benzemesin. `front` (GrabCut ile kesilmiş fotoğraf, ek model inmez) elle seçilir; kesik omuzlar yapmacık duruyor. Kimse yoksa `scene`.
+  Kamera kutusunda bazen masaüstü olur ve ikonlar yüz sanılır: klibin olağan kamera görüntüsüne benzemeyen kare atılır (`ALIKE`, 12 klipte ölçüldü). Yayında tam ekran kamera aramak denendi: üç yayından birinde vardı ve 2-3 dakika sürdü, eklenmedi.
+  Seçim `clip.cover` içinde: `kind`, `text`, `colour`, `y`, `face`, `look`, `at`. Boş olanı program seçer. Klip değişirse kapak istenince yenilenir (`cover_revision`).
 - Ekran kartı varsa altyazı kesit iner inmez çıkarılır, yoksa beğenince ya da editör açılınca. Bu, yayıncının düzenlemesi sayılmaz (`revision` artmaz).
 - Önizleme (`components/stage.tsx`) bitmiş videoyla aynı görünür ve duyulur: altyazı, açılış yazısı ve sesi, sansür bibi. Kapanış kartı yalnızca hazır videoda.
 - Yüklenen açılış sesinin başındaki sessizlik atılır. Üçüncü taraf sesleri (Discord vb.) repoya girmez, herkes kendi dosyasını yükler.

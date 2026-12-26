@@ -3,41 +3,72 @@ import {
   Ban,
   Camera,
   Download,
+  Image,
   ImagePlus,
+  MoveVertical,
+  PanelBottom,
+  PanelTop,
+  PictureInPicture2,
+  RotateCcw,
+  ScanFace,
   Sparkles,
   Trash2,
+  UserRound,
   Wand2,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Colour } from "@/components/ui/colour"
 import { Label } from "@/components/ui/label"
+import { Scale } from "@/components/caption-style"
 import { Textarea } from "@/components/ui/textarea"
 import { Tiles } from "@/components/ui/tiles"
 import { api, get, queryClient, type ClipDetail, type Cover } from "@/lib/api"
 import { errorText, t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
-const AUTO: Cover = { text: null, face: null, at: null }
+const AUTO: Cover = {
+  text: null,
+  face: null,
+  at: null,
+  look: null,
+  kind: null,
+  colour: null,
+  y: null,
+}
 const TYPED = 700 // ms after the last letter
+const KINDS = [
+  ["auto", "coverAuto", Sparkles],
+  ["split", "coverSplit", PanelBottom],
+  ["close", "coverClose", PanelTop],
+  ["card", "coverCard", PictureInPicture2],
+  ["front", "coverFront", UserRound],
+  ["scene", "coverScene", Image],
+] as const
+/** Middle of the words when nobody moved them. */
+const MIDDLE = 0.6
 
 /** The picture that stands for the clip on YouTube. The engine makes it; here the streamer can choose differently. */
 export function CoverMenu({
   clip,
   hook,
+  accent,
   onSave,
   now,
 }: {
   clip: ClipDetail
   hook: string
+  accent: string
   /** false: could not be saved */
   onSave: () => Promise<boolean>
   now: () => number
 }) {
   const { data: faces = [] } = useQuery(get<string[]>("/faces"))
-  const chosen = clip.cover ?? AUTO
+  const chosen = { ...AUTO, ...clip.cover }
   const [typed, setTyped] = useState<string | null>(null)
+  const [moved, setMoved] = useState<Partial<Cover>>({}) // shown at once, sent when the hand rests
   const picker = useRef<HTMLInputElement>(null)
   const timer = useRef(0)
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -77,6 +108,15 @@ export function CoverMenu({
     },
     onError: (e) => toast.error(errorText(e)),
   })
+  /** Colour and place are dragged: only the last value is made. */
+  const drag = (part: Partial<Cover>) => {
+    setMoved((m) => ({ ...m, ...part }))
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(
+      () => choose.mutate({ ...moved, ...part }),
+      TYPED / 2
+    )
+  }
   const busy = choose.isPending || add.isPending || remove.isPending
   const face =
     chosen.face && ["clip", "none", ...faces].includes(chosen.face)
@@ -139,6 +179,24 @@ export function CoverMenu({
               <Wand2 /> {t("coverMomentAuto")}
             </Button>
           )}
+          {clip.edit.cam && clip.edit.layout === "cam" && (
+            <Button
+              size="sm"
+              variant={chosen.look === null ? "secondary" : "ghost"}
+              className="w-full"
+              disabled={busy}
+              onClick={() =>
+                choose.mutate(
+                  chosen.look === null
+                    ? { look: Math.round(now() * 100) / 100, face: null }
+                    : { look: null }
+                )
+              }
+            >
+              <ScanFace />{" "}
+              {t(chosen.look === null ? "coverLook" : "coverLookAuto")}
+            </Button>
+          )}
           <a
             href={`${picture}?download=1`}
             className={cn(
@@ -149,6 +207,41 @@ export function CoverMenu({
             <Download /> {t("coverDownload")}
           </a>
         </div>
+      </div>
+      <div className="space-y-2">
+        <p className="text-sm font-medium">{t("coverKind")}</p>
+        <Tiles
+          label={t("coverKind")}
+          value={chosen.kind ?? "auto"}
+          onPick={(v) => choose.mutate({ kind: v === "auto" ? null : v })}
+          options={KINDS.map(([value, label, Icon]) => ({
+            value,
+            label: t(label),
+            icon: <Icon />,
+          }))}
+        />
+      </div>
+      <div className="space-y-1">
+        <div className="flex h-10 items-center justify-between">
+          <Label htmlFor="cover-colour">{t("coverColour")}</Label>
+          <Colour
+            id="cover-colour"
+            value={moved.colour ?? chosen.colour ?? accent}
+            onChange={(colour) => drag({ colour })}
+          />
+        </div>
+        <Scale
+          icon={MoveVertical}
+          label={t("coverHeight")}
+          shown={t("percent", {
+            n: Math.round((moved.y ?? chosen.y ?? MIDDLE) * 100),
+          })}
+          min={0.1}
+          max={0.9}
+          step={0.01}
+          value={moved.y ?? chosen.y ?? MIDDLE}
+          onChange={(y) => drag({ y })}
+        />
       </div>
       <div className="space-y-2">
         <p className="text-sm font-medium">{t("coverFace")}</p>
@@ -191,6 +284,21 @@ export function CoverMenu({
               onClick={() => remove.mutate(face)}
             >
               <Trash2 /> {t("coverRemove")}
+            </Button>
+          )}
+          {JSON.stringify(chosen) !== JSON.stringify(AUTO) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                window.clearTimeout(timer.current)
+                setTyped(null)
+                setMoved({})
+                choose.mutate(AUTO)
+              }}
+            >
+              <RotateCcw /> {t("coverReset")}
             </Button>
           )}
           <input

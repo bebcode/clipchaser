@@ -126,6 +126,10 @@ class CoverIn(BaseModel):
     text: str | None = Field(None, max_length=80)
     face: str | None = Field(None, pattern=r"^([0-9a-f]{12}|clip|none)$")
     at: float | None = Field(None, ge=0)  # seconds of the source
+    look: float | None = Field(None, ge=0)  # the same for the webcam picture
+    kind: Literal["split", "card", "close", "front", "scene"] | None = None
+    colour: str | None = Field(None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    y: float | None = Field(None, ge=0, le=1)  # middle of the words, down the cover
 
 
 def create_app(start_worker: bool = True) -> FastAPI:
@@ -586,7 +590,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
         clip = need("clips", id)
         if not clip["ready"]:
             raise HTTPException(409, "not_ready")
-        if chosen.at is not None and chosen.at > clip["src_length"]:
+        if max(chosen.at or 0, chosen.look or 0) > clip["src_length"]:
             raise HTTPException(422, "clip_length")
         store.update("clips", id, cover=chosen.model_dump())
         worker.make_cover(id, Context())

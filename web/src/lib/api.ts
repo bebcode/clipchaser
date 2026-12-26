@@ -167,6 +167,12 @@ export type Cover = {
   face: string | null
   /** second of the source */
   at: number | null
+  /** second of the source, for the webcam picture */
+  look: number | null
+  kind: "split" | "card" | "close" | "front" | "scene" | null
+  colour: string | null
+  /** middle of the words, 0 to 1 down the cover */
+  y: number | null
 }
 
 export type ClipDetail = Clip & {

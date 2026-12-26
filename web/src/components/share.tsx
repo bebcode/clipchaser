@@ -220,7 +220,13 @@ export function Share({
           </Link>
         </p>
       </div>
-      <CoverMenu clip={clip} hook={edit.hook} onSave={onSave} now={now} />
+      <CoverMenu
+        clip={clip}
+        hook={edit.hook}
+        accent={profile.accent}
+        onSave={onSave}
+        now={now}
+      />
       <ToYouTube clip={clip} text={shown} onSave={onSave} />
       <p className="flex gap-2 text-muted-foreground">
         <Copyright aria-hidden className="mt-0.5 size-4 shrink-0" />
