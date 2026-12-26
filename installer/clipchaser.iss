@@ -11,6 +11,9 @@ AppPublisher=BEBCODE
 VersionInfoVersion={#Version}
 DefaultDirName={autopf}\ClipChaser
 PrivilegesRequired=lowest
+; uv reaches Python through a folder link that the user's own account made. The guard, on by default,
+; is handed down to uv and refuses such links (os error 448), so the setup could not finish. It protects setups that run as admin.
+RedirectionGuard=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
