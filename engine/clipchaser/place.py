@@ -11,7 +11,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
-from contextlib import closing
+from contextlib import closing, suppress
 from pathlib import Path
 
 from . import config
@@ -129,6 +129,14 @@ def again() -> None:
         os.execv(sys.executable, command)
 
 
+def _delete(item: Path) -> None:
+    """Windows keeps what a program has open: that must not stop the start."""
+    if item.is_dir():
+        return shutil.rmtree(item, ignore_errors=True)
+    with suppress(OSError):
+        item.unlink(missing_ok=True)
+
+
 def empty_old() -> None:
     """After a start from the new folder: the old copy is not needed any more. What is in use waits for the next start."""
     try:
@@ -140,9 +148,9 @@ def empty_old() -> None:
     left = []
     if old.is_dir():
         for item in sorted(_items(old), key=lambda p: p.name == DB):  # the database last: it says whose folder this is
-            shutil.rmtree(item, ignore_errors=True) if item.is_dir() else item.unlink(missing_ok=True)
+            _delete(item)
         for name in (f"{DB}-wal", f"{DB}-shm"):
-            (old / name).unlink(missing_ok=True)
+            _delete(old / name)
         left = _items(old)
         if old != config.BASE and not any(old.iterdir()):
             old.rmdir()

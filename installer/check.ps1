@@ -98,6 +98,7 @@ for ($i = 0; $i -lt 60; $i++) {
   if ($now -and $now -ne $usual) { break }
 }
 "moved to: $now"
+if (-not $now) { Get-Content "$usual\clipchaser.log"; throw 'did not start from the new folder' }
 if (-not (Test-Path "$disk\ClipChaser\clipchaser.db") -or (Test-Path "$usual\streams")) { Get-Content "$usual\clipchaser.log"; throw 'the data was not moved' }
 if (-not (Invoke-RestMethod "$url/streams").Count) { throw 'the streams are gone after the move' }
 

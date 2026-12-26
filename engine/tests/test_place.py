@@ -86,6 +86,23 @@ def test_a_move_that_fails_changes_nothing(app, usual, tmp_path, monkeypatch):
     assert client.post("/api/sample").status_code == 201
 
 
+def test_a_file_that_is_still_open_does_not_stop_the_start(app, usual, tmp_path, monkeypatch):
+    new = tmp_path / "new"
+    new.mkdir()
+    (new / "clipchaser.db").touch()
+    place._write(new, usual)
+    monkeypatch.setattr(config, "DATA", new)
+    with monkeypatch.context() as windows:
+        def in_use(self, missing_ok=False):
+            raise PermissionError(13, "used by another process")
+
+        windows.setattr(Path, "unlink", in_use)
+        place.empty_old()
+    assert (usual / "clipchaser.db").exists()
+    place.empty_old()  # the next start
+    assert not (usual / "clipchaser.db").exists()
+
+
 def test_streams_that_are_already_there_are_opened_and_nothing_is_deleted(app, usual, tmp_path):
     other = tmp_path / "old computer"
     other.mkdir()

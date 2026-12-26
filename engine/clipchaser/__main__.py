@@ -179,6 +179,7 @@ def start() -> None:
     server.run()
     no_icon()
     if then and then[0]:
+        app.state.store.close()  # the next ClipChaser may have to delete it
         unclaim()
         then[0]()
 
