@@ -267,6 +267,7 @@ def best_look(pictures: list, detector):
     # the webcam goes away at times, and an icon on the desktop has a face too
     pictures = [p for p, s in zip(pictures, small, strict=True) if np.corrcoef(s.ravel(), usual.ravel())[0, 1] > ALIKE]
 
+    mouths = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_smile.xml")
     best, most = None, -1.0
     for picture in pictures:
         face = biggest_face(picture, detector)
@@ -277,6 +278,9 @@ def best_look(pictures: list, detector):
         vivid, light = mouth[..., 1], mouth[..., 2].astype(np.float32)
         teeth = (vivid < 70) & (light > np.median(light) * 0.9)
         value = 3 * teeth.mean() + (light < np.median(light) * 0.35).mean()
+        lower = cv2.resize(cv2.cvtColor(picture[y + h // 2:y + h, x:x + w], cv2.COLOR_BGR2GRAY), None, fx=2, fy=2)
+        if not len(mouths.detectMultiScale(lower, 1.1, 12)):
+            value *= 0.1  # seen from the side, or a hand in front
         if value > most:
             best, most = (picture, face), value
     return best
