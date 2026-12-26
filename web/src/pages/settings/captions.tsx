@@ -73,9 +73,10 @@ function CensorWords({ form, set }: ProfileFields) {
           set(
             "censor_words",
             e.target.value
-              .split(",")
+              .split(/[,\n]/)
               .map((w) => w.trim())
               .filter(Boolean)
+              .slice(0, 200)
           )
         }}
       />

@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import threading
 from pathlib import Path
 from typing import Literal, get_args
 
@@ -30,6 +31,7 @@ ASSETS = Path(__file__).parent / "assets"
 WEB = Path(__file__).parent / "web"
 
 
+LOCK = threading.RLock()  # the profile is read and written by several requests and tasks at once
 COLOUR = r"^#[0-9a-fA-F]{6}$"
 FONT_ID = r"^[a-z0-9-]{1,40}$"  # fonts.py; an unknown one is drawn in the usual font
 # sounds that are gone, and the one that took their place
@@ -138,34 +140,37 @@ def avatar_path() -> Path:
 
 def first_run(accept_language: str | None) -> None:
     """Until the streamer saves a profile, assume they speak what their browser speaks."""
-    if not accept_language or (DATA / "profile.json").exists():
-        return
-    language = accept_language[:2].lower()
-    known = language in get_args(Profile.model_fields["language"].annotation)
-    save_profile(Profile() if language == "tr" else Profile(language=language if known else "en", outro_text=""))
+    with LOCK:
+        if not accept_language or (DATA / "profile.json").exists():
+            return
+        language = accept_language[:2].lower()
+        known = language in get_args(Profile.model_fields["language"].annotation)
+        save_profile(Profile() if language == "tr" else Profile(language=language if known else "en", outro_text=""))
 
 
 def load_profile() -> Profile:
-    path = DATA / "profile.json"
-    if not path.exists():
-        return Profile()
-    try:
-        data = json.loads(path.read_text("utf-8"))
-        return Profile.model_validate(data)
-    except ValidationError as e:  # from a newer version, or edited by hand: only what cannot be read is left out
-        bad = {error["loc"][0] for error in e.errors() if error["loc"]}
-        data = {k: v for k, v in data.items() if k not in bad} if isinstance(data, dict) else {}
-    except ValueError:  # cut off, for example when the power went
-        data = {}
-    path.replace(path.with_suffix(".broken.json"))
-    logging.getLogger("clipchaser").warning("some settings could not be read; the old file is profile.broken.json")
-    profile = Profile.model_validate(data)
-    save_profile(profile)
-    return profile
+    with LOCK:
+        path = DATA / "profile.json"
+        if not path.exists():
+            return Profile()
+        try:
+            data = json.loads(path.read_text("utf-8"))
+            return Profile.model_validate(data)
+        except ValidationError as e:  # from a newer version, or edited by hand: only what cannot be read is left out
+            bad = {error["loc"][0] for error in e.errors() if error["loc"]}
+            data = {k: v for k, v in data.items() if k not in bad} if isinstance(data, dict) else {}
+        except ValueError:  # cut off, for example when the power went
+            data = {}
+        path.replace(path.with_suffix(".broken.json"))
+        logging.getLogger("clipchaser").warning("some settings could not be read; the old file is profile.broken.json")
+        profile = Profile.model_validate(data)
+        save_profile(profile)
+        return profile
 
 
 def save_profile(profile: Profile) -> None:
-    DATA.mkdir(parents=True, exist_ok=True)
-    tmp = DATA / "profile.json.tmp"
-    tmp.write_text(profile.model_dump_json(indent=2), "utf-8")
-    tmp.replace(DATA / "profile.json")
+    with LOCK:
+        DATA.mkdir(parents=True, exist_ok=True)
+        tmp = DATA / "profile.json.tmp"
+        tmp.write_text(profile.model_dump_json(indent=2), "utf-8")
+        tmp.replace(DATA / "profile.json")

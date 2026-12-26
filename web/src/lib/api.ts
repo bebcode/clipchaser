@@ -164,12 +164,25 @@ export type Clip = {
   cover?: Cover | null
   /** when the cover was made */
   cover_at?: number | null
+  shared_at?: number | null
   output: {
     at: number
     size: number
     duration: number
     revision: number
   } | null
+}
+
+/** A finished video, for the page that shows those of every stream. */
+export type Video = Pick<
+  Clip,
+  "id" | "stream_id" | "start" | "title" | "revision" | "cover_at"
+> & {
+  output: NonNullable<Clip["output"]>
+  /** the title of its stream */
+  stream: string
+  /** when the streamer marked it as put online */
+  shared_at: number | null
 }
 
 export type Cover = {
@@ -362,8 +375,13 @@ export function upload(
     xhr.onerror = () => reject(new ApiError("offline"))
     xhr.onabort = () => reject(new ApiError("cancelled"))
     xhr.onload = () => {
-      const data = JSON.parse(xhr.responseText || "null")
-      if (xhr.status < 300) resolve(data)
+      let data = null
+      try {
+        data = JSON.parse(xhr.responseText)
+      } catch {
+        // an error page, not an answer of the engine
+      }
+      if (xhr.status < 300 && data) resolve(data)
       else
         reject(
           new ApiError(

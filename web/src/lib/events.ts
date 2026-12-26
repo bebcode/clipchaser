@@ -45,6 +45,7 @@ function apply(event: Event) {
   const stream = event.type === "stream" ? event.id : event.stream_id
   queryClient.invalidateQueries({ queryKey: [`/streams/${stream}`] })
   queryClient.invalidateQueries({ queryKey: ["/streams"] })
+  queryClient.invalidateQueries({ queryKey: ["/videos"] })
   if (event.type === "clip")
     queryClient.invalidateQueries({ queryKey: [`/clips/${event.id}`] })
 }

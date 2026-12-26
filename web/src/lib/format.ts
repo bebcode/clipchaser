@@ -13,7 +13,8 @@ export function kickMinutes(seconds: number) {
 }
 
 export function precise(seconds: number) {
-  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`
+  const tenths = Math.round(seconds * 10) // first, or 59.96 would read 0:60.0
+  return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`
 }
 
 export function day(unix: number, locale: string) {

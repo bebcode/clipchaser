@@ -3,12 +3,13 @@ import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import type { Edit, Word } from "@/lib/api"
-import { keptLength } from "@/lib/cuts"
+import { keptLength, MOST_CUTS } from "@/lib/cuts"
 import { precise } from "@/lib/format"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
-const plain = (text: string) => text.replace(/^[.,!?…"“”]+|[.,!?…"“”]+$/g, "")
+export const plain = (text: string) =>
+  text.replace(/^[.,!?…"“”]+|[.,!?…"“”]+$/g, "")
 const middle = (word: Word) => (word.start + word.end) / 2
 
 /** Every spoken word: fix it, bleep it, or cut its moment out of the video. */
@@ -153,7 +154,10 @@ export function Words({
             <Button
               size="sm"
               variant="secondary"
-              disabled={keptLength({ ...edit, ...without }) < 3}
+              disabled={
+                keptLength({ ...edit, ...without }) < 3 ||
+                cuts.length >= MOST_CUTS
+              }
               onClick={() => onChange(without!)}
             >
               {t("cutWord")}

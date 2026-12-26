@@ -2,6 +2,16 @@ import { useSyncExternalStore } from "react"
 
 const tr = {
   streams: "Yayınlar",
+  videos: "Videolar",
+  toShare: "Paylaşılacak",
+  shared: "Paylaşılan",
+  markShared: "Paylaştım",
+  sharedOn: "Paylaşıldı",
+  noReadyVideos: "Hazır videoların burada birikecek.",
+  allShared: "Hepsini paylaştın.",
+  noneShared: "Paylaştığın videoyu işaretle, buraya geçsin.",
+  toStreams: "Yayınlara git",
+  stale: "Eski hali",
   settings: "Ayarlar",
   home: "Ana sayfa",
   menu: "Menü",
@@ -18,6 +28,7 @@ const tr = {
   noVideos: "Bu kanalda herkese açık yayın yok.",
   emptyStreams: "Henüz yayın yok.",
   addStream: "Yayın ekle",
+  streamAdded: "Yayın eklendi, klipler aranıyor.",
   trySample: "Örnekle dene",
   clipsCount: "{n} an",
   keptCount: "{n} beğenildi",
@@ -433,6 +444,7 @@ const tr = {
     "ClipChaser açıkken yeni yayın kaydı çıkınca kendiliğinden taranır. Aynı anda tek kanal takip edilir.",
   followOn: "Takip ediliyor. Yeni yayınlar kendiliğinden taranacak.",
   following: "{c} takip ediliyor",
+  followed: "Takipte",
   unfollow: "Takibi bırak",
   welcome: "ClipChaser'a hoş geldin",
   welcomeHint:
@@ -463,7 +475,6 @@ const tr = {
     "Yayını silince videosu, sohbeti ve klipleri de silinir. İndirdiğin klipler kalır.",
   offlineBar:
     "ClipChaser kapanmış. Yeniden aç, bu sayfa kendiliğinden bağlanır.",
-  loadFailed: "Yüklenemedi.",
   notFoundPage: "Böyle bir sayfa yok.",
   err_offline: "ClipChaser motoruna ulaşılamıyor.",
   err_invalid: "Girilen değerlerden biri geçersiz.",
@@ -503,6 +514,16 @@ export const KEYS = Object.keys(tr) as Key[]
 
 const en: Record<Key, string> = {
   streams: "Streams",
+  videos: "Videos",
+  toShare: "To share",
+  shared: "Shared",
+  markShared: "I shared it",
+  sharedOn: "Shared",
+  noReadyVideos: "Your finished videos will be here.",
+  allShared: "You have shared all of them.",
+  noneShared: "Mark a video you have shared and it moves here.",
+  toStreams: "Go to the streams",
+  stale: "Before your edit",
   settings: "Settings",
   home: "Home",
   menu: "Menu",
@@ -519,6 +540,7 @@ const en: Record<Key, string> = {
   noVideos: "This channel has no public streams.",
   emptyStreams: "No streams yet.",
   addStream: "Add a stream",
+  streamAdded: "Stream added. Looking for clips.",
   trySample: "Try the sample",
   clipsCount: "{n} moments",
   keptCount: "{n} kept",
@@ -940,6 +962,7 @@ const en: Record<Key, string> = {
     "While ClipChaser is open, a new recording is scanned by itself. One channel at a time.",
   followOn: "Following. New streams will be scanned by themselves.",
   following: "Following {c}",
+  followed: "Following",
   unfollow: "Stop following",
   welcome: "Welcome to ClipChaser",
   welcomeHint:
@@ -969,7 +992,6 @@ const en: Record<Key, string> = {
     "Deleting a stream deletes its video, chat and clips. Clips you downloaded stay.",
   offlineBar:
     "ClipChaser is closed. Open it again and this page connects by itself.",
-  loadFailed: "Could not load.",
   notFoundPage: "This page does not exist.",
   err_offline: "Cannot reach the ClipChaser engine.",
   err_invalid: "One of the values is not valid.",

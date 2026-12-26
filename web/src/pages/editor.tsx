@@ -38,7 +38,7 @@ import { Player, useMuted } from "@/components/player"
 import { Presets } from "@/components/presets"
 import { Share } from "@/components/share"
 import { Stage } from "@/components/stage"
-import { TaskStatus } from "@/components/task-status"
+import { FetchAgain, TaskStatus } from "@/components/task-status"
 import { Timeline } from "@/components/timeline"
 import {
   AlertDialog,
@@ -60,7 +60,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tiles } from "@/components/ui/tiles"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
-import { Words } from "@/components/words"
+import { plain, Words } from "@/components/words"
 import {
   active,
   api,
@@ -76,20 +76,20 @@ import {
   type Profile,
   type StreamDetail,
 } from "@/lib/api"
-import { keptLength, keptParts, outputTime, pauses } from "@/lib/cuts"
+import {
+  keptLength,
+  keptParts,
+  MOST_CUTS,
+  outputTime,
+  pauses,
+} from "@/lib/cuts"
 import { precise } from "@/lib/format"
 import { errorText, t, useLocale } from "@/lib/i18n"
 import { openings } from "@/lib/openings"
 import { HOOK_Y, SUB_Y } from "@/lib/stage"
+import { useDraft } from "@/lib/use-draft"
 import { cn } from "@/lib/utils"
 
-type Draft = {
-  edit?: Partial<Edit>
-  title?: string
-  description?: string | null
-}
-type SaveState = "idle" | "saving" | "failed"
-const SAVE_AFTER = 450
 const LAYOUTS: Layout[] = ["cam", "blur", "fill"]
 const PANEL = "relative min-h-0 overflow-y-auto p-4" // one tab of the side panel
 const CUT = 2 // seconds a new cut takes out
@@ -98,77 +98,6 @@ const NEW_HIDE: Box = [660, 440, 600, 200]
 
 function seekTo(video: RefObject<HTMLVideoElement | null>, to: number) {
   if (video.current) video.current.currentTime = to
-}
-
-function body(clip: ClipDetail, draft: Draft) {
-  return {
-    ...(draft.edit && { edit: { ...clip.edit, ...draft.edit } }),
-    ...(draft.title !== undefined && { title: draft.title }),
-    ...(draft.description !== undefined && { description: draft.description }),
-  }
-}
-
-/** Local changes show at once and are saved shortly after. Only touched fields are held back, so words that arrive
- *  from the engine in the meantime are not overwritten. */
-function useDraft(clip: ClipDetail) {
-  const key = `/clips/${clip.id}`
-  const [draft, setDraft] = useState<Draft>({})
-  const [state, setState] = useState<SaveState>("idle")
-  const waiting = useRef<Draft>({})
-  const timer = useRef(0)
-
-  const save = useCallback(async () => {
-    window.clearTimeout(timer.current)
-    const sent = waiting.current
-    const now = queryClient.getQueryData<ClipDetail>([key])
-    if (!now || !Object.keys(sent).length) return true
-    setState("saving")
-    try {
-      const saved = await api<ClipDetail>(key, {
-        method: "PATCH",
-        json: body(now, sent),
-        keepalive: true,
-      })
-      queryClient.setQueryData<ClipDetail>(
-        [key],
-        (c) => c && { ...c, ...saved }
-      )
-      if (waiting.current === sent) {
-        waiting.current = {}
-        setDraft({})
-      }
-      setState("idle")
-      return true
-    } catch (e) {
-      setState("failed")
-      toast.error(errorText(e))
-      return false
-    }
-  }, [key])
-
-  const change = (part: Draft) => {
-    const next = {
-      ...waiting.current,
-      ...part,
-      ...(part.edit && { edit: { ...waiting.current.edit, ...part.edit } }),
-    }
-    waiting.current = next
-    setDraft(next)
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(save, SAVE_AFTER)
-  }
-  useEffect(() => () => void save(), [save])
-  return {
-    edit: { ...clip.edit, ...draft.edit },
-    title: draft.title ?? clip.title,
-    description:
-      draft.description !== undefined
-        ? draft.description
-        : (clip.description ?? null),
-    change,
-    save,
-    state,
-  }
 }
 
 export function EditorPage({ id }: { id: string }) {
@@ -194,11 +123,15 @@ export function EditorPage({ id }: { id: string }) {
         >
           <ArrowLeft /> {t("back")}
         </Link>
-        {fetching && (
-          <TaskStatus
-            task={fetching}
-            onRetry={() => api(`/clips/${id}/fetch`, { method: "POST" })}
-          />
+        {clip.emptied && !active(fetching) ? (
+          <FetchAgain id={id} />
+        ) : (
+          fetching && (
+            <TaskStatus
+              task={fetching}
+              onRetry={() => api(`/clips/${id}/fetch`, { method: "POST" })}
+            />
+          )
         )}
       </div>
     )
@@ -280,9 +213,9 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
     }
   }
 
-  const saveProfile = async (part: Partial<Profile>) => {
+  const saveProfile = async (change: Parameters<typeof saveParts>[0]) => {
     try {
-      await saveParts(() => part)
+      await saveParts(change)
       queryClient.invalidateQueries({ queryKey: [`/clips/${clip.id}`] })
       return true
     } catch (e) {
@@ -540,7 +473,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                   }}
                   onReset={() => set({ hook_style: null })}
                   onDefault={async () => {
-                    if (await saveProfile({ hook: opening })) {
+                    if (await saveProfile(() => ({ hook: opening }))) {
                       set({ hook_style: null })
                       toast.success(t("styleSaved"))
                     }
@@ -573,7 +506,9 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                     <Button
                       variant="secondary"
                       onClick={() =>
-                        api(`/clips/${clip.id}/transcribe`, { method: "POST" })
+                        api(`/clips/${clip.id}/transcribe`, {
+                          method: "POST",
+                        }).catch((e) => toast.error(errorText(e)))
                       }
                     >
                       {t("transcribe")}
@@ -603,10 +538,12 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                         }
                       }}
                       onBan={async (word) => {
-                        const banned = word.replace(/[.,!?…'"’]+$/, "")
-                        const done = await saveProfile({
-                          censor_words: [...profile.censor_words, banned],
-                        })
+                        const banned = plain(word)
+                        const done = await saveProfile((now) => ({
+                          censor_words: [
+                            ...new Set([...now.censor_words, banned]),
+                          ],
+                        }))
                         if (done) toast.success(t("banned", { w: banned }))
                       }}
                     />
@@ -652,7 +589,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                 onChange={(style) => set({ style })}
                 onReset={() => set({ style: null })}
                 onDefault={async () => {
-                  if (await saveProfile({ style })) {
+                  if (await saveProfile(() => ({ style }))) {
                     set({ style: null })
                     toast.success(t("styleSaved"))
                   }
@@ -814,7 +751,7 @@ function CutTools({
         <Button
           variant="ghost"
           title={t("cutPausesHint")}
-          disabled={left < 3 || withoutPauses.length > 50}
+          disabled={left < 3 || withoutPauses.length > MOST_CUTS}
           onClick={() => onChange({ cuts: withoutPauses })}
         >
           {t("cutPauses", { s: (duration - left).toFixed(1) })}
@@ -823,7 +760,7 @@ function CutTools({
       <Button
         variant="secondary"
         title={t("cutsHint")}
-        disabled={duration < 3 + CUT}
+        disabled={duration < 3 + CUT || cuts.length >= MOST_CUTS}
         onClick={() => {
           const from = Math.min(Math.max(now(), edit.start), edit.end - CUT)
           onChange({ cuts: [...cuts, [round(from), round(from + CUT)]] })
@@ -867,10 +804,16 @@ function Trim({
         ).map(([label, value, apply]) => (
           <div key={label} className="flex h-10 items-center gap-3">
             <dt className="flex-1">{t(label)}</dt>
-            <dd className="tabular-nums">{precise(value)}</dd>
-            <Button variant="secondary" size="sm" onClick={() => apply(now())}>
-              {t("setHere")}
-            </Button>
+            <dd className="flex items-center gap-3 tabular-nums">
+              {precise(value)}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => apply(now())}
+              >
+                {t("setHere")}
+              </Button>
+            </dd>
           </div>
         ))}
         <div className="flex h-10 items-center gap-3">

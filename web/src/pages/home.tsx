@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { ArrowRight, FileVideo, LoaderCircle } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 import { useLocation } from "wouter"
 
 import { ChannelVideos } from "@/components/channel-videos"
@@ -35,14 +36,27 @@ export function Home() {
   const bar = useRef<HTMLFormElement>(null)
   const { data: streams } = useQuery(get<Stream[]>("/streams"))
 
+  const here = useRef(false)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
+  // whoever went to another page meanwhile is told, and not pulled away from it
   const open = (stream: Stream) => {
     queryClient.invalidateQueries({ queryKey: ["/streams"] })
-    go(`/yayin/${stream.id}`)
+    if (here.current) go(`/yayin/${stream.id}`)
+    else toast.success(t("streamAdded"))
+  }
+  const away = (e: Error) => {
+    if (!here.current) toast.error(errorText(e))
   }
   const add = useMutation({
     mutationFn: (url: string) =>
       api<Stream>("/streams", { method: "POST", json: { url } }),
     onSuccess: open,
+    onError: away,
   })
   const channel = useMutation({
     mutationFn: (url: string) =>
@@ -55,6 +69,7 @@ export function Home() {
       return upload(f, setCopied, abort.current.signal)
     },
     onSuccess: open,
+    onError: away,
     onSettled: () => setCopied(null),
   })
   const reset = () => {

@@ -17,7 +17,12 @@ export function ClipSettings({ form, set }: ProfileFields) {
           className="w-20 text-right tabular-nums"
           value={form.clip_count ?? ""}
           onChange={(e) =>
-            set("clip_count", e.target.value ? Number(e.target.value) : null)
+            set(
+              "clip_count",
+              e.target.value
+                ? Math.min(20, Math.max(1, Math.round(Number(e.target.value))))
+                : null
+            )
           }
         />
       </Row>
