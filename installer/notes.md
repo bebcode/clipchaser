@@ -2,11 +2,18 @@
 
 Kick ya da Twitch sohbetinin koptuğu anları bulup altyazılı dikey kliplere çeviren ücretsiz ve açık kaynak uygulama. Kendi bilgisayarında çalışır: hesap yok, reklam yok, bize hiçbir şey yüklenmez.
 
+**1.2.3 ile gelenler**
+
+- Yeni düzen: **Ana sayfa**, **Yayınlar** ve **Ayarlar** ayrı sayfalar oldu. Ana sayfada yalnızca link kutusu var.
+- Menü ortada ve hep üstte. Sayfa kayınca küçülür.
+- Ayarlar tek uzun liste yerine altı kısa bölüm: Kanal, Klipler, Altyazı, Video, Uygulama, Depolama.
+- Yayın sayfasında ve klip düzenlerken üst sayfaya dönüş yolu görünür.
+
 **1.2.2 ile gelenler**
 
 - **Bilgisayarla birlikte açılsın mı?** ClipChaser bir kez sorar, Ayarlar'dan değişir. Açılırsa pencere açmadan başlar ve takip ettiğin kanalın yeni yayınını sen bakmadan tarar. Saatin yanındaki simgesinden açar ya da kapatırsın. (Windows)
-- **Ayarlar > Boş alan > Taşı** yayınlarını, kliplerini ve ayarlarını başka bir klasöre ya da diske taşır. Eski kopya, yenisi açıldıktan sonra silinir.
-- **Ayarlar > Sorun bildir** raporu hazırlar. Göndermeden önce görürsün; adın ve linkler çıkarılır.
+- **Ayarlar > Depolama > Taşı** yayınlarını, kliplerini ve ayarlarını başka bir klasöre ya da diske taşır. Eski kopya, yenisi açıldıktan sonra silinir.
+- **Ayarlar > Uygulama > Sorun bildir** raporu hazırlar. Göndermeden önce görürsün; adın ve linkler çıkarılır.
 
 **1.2.1 ile gelenler**
 
@@ -37,11 +44,18 @@ Kurulum gerisini indirir (macOS ve Linux'ta ilk açılış): diskte yaklaşık 8
 
 A free, open-source app that finds the moments a Kick or Twitch chat went wild and turns them into vertical clips with captions. It runs on your own computer: no account, no ads, nothing is uploaded to us.
 
+**New in 1.2.3**
+
+- New layout: **Home**, **Streams** and **Settings** are pages of their own. Home has only the link field.
+- The menu is in the middle and always on top. It gets smaller when the page scrolls.
+- Settings are six short sections instead of one long list: Channel, Clips, Captions, Video, App, Storage.
+- The stream page and the editor show the way back to the pages above.
+
 **New in 1.2.2**
 
 - **Open with the computer?** ClipChaser asks once, and Settings change it. If you say yes, it starts without a window and scans new streams of the channel you follow on its own. Open or quit it from its icon next to the clock. (Windows)
-- **Settings > Free space > Move** takes your streams, clips and settings to another folder or disk. The old copy is deleted after the new one has opened.
-- **Settings > Report a problem** prepares a report. You see it before you send it, without your name and links.
+- **Settings > Storage > Move** takes your streams, clips and settings to another folder or disk. The old copy is deleted after the new one has opened.
+- **Settings > App > Report a problem** prepares a report. You see it before you send it, without your name and links.
 
 **New in 1.2.1**
 

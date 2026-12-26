@@ -1,9 +1,7 @@
 import { QueryClientProvider, useQuery } from "@tanstack/react-query"
-import { Clapperboard, Settings } from "lucide-react"
 import { useEffect, useState } from "react"
 import { flushSync } from "react-dom"
 import {
-  Link,
   Route,
   Router,
   Switch,
@@ -12,6 +10,7 @@ import {
 } from "wouter"
 
 import { NewVersion } from "@/components/new-version"
+import { SiteHeader } from "@/components/site-header"
 import { Welcome } from "@/components/welcome"
 import { WindowBar } from "@/components/window-bar"
 import { Appear } from "@/components/ui/appear"
@@ -23,13 +22,15 @@ import { EditorPage } from "@/pages/editor"
 import { Home } from "@/pages/home"
 import { SettingsPage } from "@/pages/settings"
 import { StreamPage } from "@/pages/stream"
+import { StreamsPage } from "@/pages/streams"
 
-const tab =
-  "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-foreground"
+const SETTINGS = "/ayarlar"
 
 /** Pages flow into each other where the browser can do it. */
 const flow: AroundNavHandler = (navigate, to, options) => {
-  if (!document.startViewTransition) return navigate(to, options)
+  // from one section to the next only the section changes, not the page
+  const within = [location.pathname, to].every((p) => p.startsWith(SETTINGS))
+  if (within || !document.startViewTransition) return navigate(to, options)
   document.startViewTransition(() => {
     flushSync(() => navigate(to, options))
     // in our own window the page scrolls, not the document
@@ -69,39 +70,13 @@ function useTabTitle() {
 function Shell() {
   useLocale()
   const [path] = useLocation()
+  const editing = path.startsWith("/klip/") // it has a bar of its own
   const [up, setUp] = useState(true)
   useEngineEvents(setUp)
   useTabTitle()
   return (
     <>
-      {/* the editor has a bar of its own */}
-      <header className={path.startsWith("/klip/") ? "hidden" : "drag"}>
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 own-window:max-w-none own-window:pr-36">
-          <Link
-            href="/"
-            className="flex items-center gap-2 rounded-md font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <img src="/icon.svg" alt="" className="size-6" />
-            ClipChaser
-          </Link>
-          <nav className="ml-auto flex">
-            <Link
-              href="/"
-              className={tab}
-              aria-current={path === "/" ? "page" : undefined}
-            >
-              <Clapperboard className="size-4" /> {t("streams")}
-            </Link>
-            <Link
-              href="/ayarlar"
-              className={tab}
-              aria-current={path === "/ayarlar" ? "page" : undefined}
-            >
-              <Settings className="size-4" /> {t("settings")}
-            </Link>
-          </nav>
-        </div>
-      </header>
+      {!editing && <SiteHeader path={path} />}
       <Appear show={!up}>
         <p
           role="alert"
@@ -110,15 +85,18 @@ function Shell() {
           {t("offlineBar")}
         </p>
       </Appear>
-      {!path.startsWith("/klip/") && <NewVersion />}
+      {!editing && <NewVersion />}
       <main>
         <Switch>
           <Route path="/" component={Home} />
+          <Route path="/yayinlar" component={StreamsPage} />
           <Route path="/yayin/:id">
             {({ id }) => <StreamPage key={id} id={id} />}
           </Route>
           <Route path="/klip/:id">{({ id }) => <EditorPage id={id} />}</Route>
-          <Route path="/ayarlar" component={SettingsPage} />
+          <Route path="/ayarlar/:section?">
+            {({ section }) => <SettingsPage section={section} />}
+          </Route>
           <Route>
             <p className="px-4 py-16 text-center text-muted-foreground">
               {t("notFoundPage")}

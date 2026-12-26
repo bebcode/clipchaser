@@ -213,7 +213,7 @@ export function Share({
         <p className="text-muted-foreground">
           {t("descriptionHint")}{" "}
           <Link
-            href="/ayarlar"
+            href="/ayarlar/video"
             className="text-foreground underline underline-offset-4"
           >
             {t("settings")}

@@ -216,6 +216,10 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 | Hareket | Sekme göstergesi kayar. Sayfalar View Transitions ile geçer, oynatıcı editörün sahnesine büyür (`stage`). Açılıp kapanan parçalar `Appear` ile 240 ms'de yer açar ve kapanır; liste satırları da sekme değişince böyle girer çıkar. `prefers-reduced-motion` hepsini kapatır |
 | Seçim | Az seçenek görselli karo (`ui/tiles.tsx`): ikon ya da gerçek örnek, altında tek kelime. Yalnız ikon yok. Uzun liste (diller) `Select`, tetikleyicinin altında açılır |
 | Grafik | Tek seri gri alan; seçilen anlar sarı, oynatıcıdaki klip beyaz çizgi. Klavyeyle gezilir, anlar ekran okuyucuya liste olarak verilir |
+| Sayfalar | Ana sayfa (`/`) yalnızca link ister ve ortadadır, Yayınlar (`/yayinlar`) listedir, Ayarlar (`/ayarlar/<bölüm>`) altı bölümdür. Kullanıcı kararı, 27 Aralık 2026: tek sayfada her şey karışıktı |
+| Üst çubuk | `site-header.tsx`: menü ortada, seçili sayfanın zemini kayar, hep üstte durur. Sayfa kayınca 64 pikselden 48'e iner (kendi penceremizde 56'dan 48'e) |
+| Sayfa iskeleti | `components/page.tsx`: `Page`, `PageHeader`, `Breadcrumbs`. Yol, üst sayfaları gösterir; sayfanın kendi adı başlıktır |
+| Ayar satırı | `components/row.tsx`: `Card`, `Row`, `SwitchRow`. Ayarlarda satır ikonu yok, ikon bölüm menüsündedir. Açıklama en çok bir iki kısa cümle. Yeni ayar uyduğu bölüme, yeni bölüm `pages/settings/index.tsx` içindeki listeye girer |
 | Yayın sayfası | Tek büyük oynatıcı ve yanında an listesi. Karar verilince sıradaki yeni ana geçer. Tuşlar: yukarı/aşağı, K, X, E, boşluk |
 | Editör | Kendi üst çubuğu, ortada sahne, sağda sekmeler, altta film şeridi. Uçları sürüklemek kırpar, ara kesim filmde boşluktur |
 

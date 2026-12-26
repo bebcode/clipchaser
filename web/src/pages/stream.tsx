@@ -6,6 +6,7 @@ import { useLocation } from "wouter"
 
 import { ClipReview } from "@/components/clip-review"
 import { HypeGraph } from "@/components/hype-graph"
+import { Page, PageHeader } from "@/components/page"
 import { TaskStatus } from "@/components/task-status"
 import {
   AlertDialog,
@@ -84,7 +85,7 @@ export function StreamPage({ id }: { id: string }) {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: [key] })
       queryClient.invalidateQueries({ queryKey: ["/streams"] })
-      go("/")
+      go("/yayinlar")
     },
     onError: (e) => toast.error(errorText(e)),
   })
@@ -139,17 +140,15 @@ export function StreamPage({ id }: { id: string }) {
   ].filter(Boolean)
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8">
-      <header className="flex flex-wrap items-start gap-2">
-        <div className="mr-2 min-w-48 flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-balance break-words">
-            {stream.title ||
-              (stream.scan?.state === "failed" ? stream.url : t("untitled"))}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-            {facts.join(" · ")}
-          </p>
-        </div>
+    <Page width="wide">
+      <PageHeader
+        trail={[{ href: "/yayinlar", label: t("streams") }]}
+        title={
+          stream.title ||
+          (stream.scan?.state === "failed" ? stream.url : t("untitled"))
+        }
+        meta={facts.join(" · ")}
+      >
         {toRender.length > 0 && (
           <Button
             // everything is decided: this is the next step
@@ -201,7 +200,7 @@ export function StreamPage({ id }: { id: string }) {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </header>
+      </PageHeader>
 
       <Appear show={!!stream.scan && stream.scan.state !== "done"}>
         {stream.scan && (
@@ -285,6 +284,6 @@ export function StreamPage({ id }: { id: string }) {
           <p className="mt-8 text-sm text-muted-foreground">{t("noMoments")}</p>
         )
       )}
-    </div>
+    </Page>
   )
 }
