@@ -140,6 +140,7 @@ class ClipPatch(BaseModel):
     title: str | None = Field(None, max_length=100)
     description: str | None = Field(None, max_length=5000)  # sent as null: the panel writes it
     edit: EditIn | None = None
+    shared: bool | None = None  # the streamer has put the video online
 
 
 class Switch(BaseModel):
@@ -639,18 +640,22 @@ def create_app(start_worker: bool = True) -> FastAPI:
                 if c["state"] == "kept" and c["ready"] and c["id"] not in busy
                 and (not c["output"] or c["output"]["revision"] != c["revision"])]
 
-    @app.post("/api/streams/{id}/save")
-    def save_finished(id: str):
-        """All finished videos with their covers into one folder: the window would ask for a place for every file."""
-        stream = need("streams", id)
-        out = user_downloads_path() / "ClipChaser" / (clean(stream["title"]) or id)
-        done = [c for c in sorted(store.list("clips", id), key=lambda c: c["start"]) if c["state"] == "kept" and c["output"]]
+    def save_videos(stream: dict, clips: list[dict]) -> Path:
+        """Finished videos with their covers into one folder: the window would ask for a place for every file."""
+        out = user_downloads_path() / "ClipChaser" / (clean(stream["title"]) or stream["id"])
         out.mkdir(parents=True, exist_ok=True)
-        for clip in done:
-            source = config.DATA / "streams" / id / clip["id"]
+        for clip in sorted(clips, key=lambda c: c["start"]):
+            source = config.DATA / "streams" / stream["id"] / clip["id"]
             for file in ("clip.mp4", "cover.jpg"):
                 if (source / file).exists():
                     copy_beside(source / file, out, file_name(clip))
+        return out
+
+    @app.post("/api/streams/{id}/save")
+    def save_finished(id: str):
+        stream = need("streams", id)
+        done = [c for c in store.list("clips", id) if c["state"] == "kept" and c["output"]]
+        out = save_videos(stream, done)
         show_folder(out)
         return {"folder": str(out), "saved": len(done)}
 
@@ -672,7 +677,33 @@ def create_app(start_worker: bool = True) -> FastAPI:
             raise HTTPException(422, "clip_length")
         return worker.add_clip(stream, new.start, new.end, None, [])
 
+    # ---------- finished videos ----------
+    def finished() -> list[dict]:
+        done = [c for c in store.list("clips") if c["output"] and c["state"] != "rejected"]
+        return sorted(done, key=lambda c: c["output"]["at"], reverse=True)
+
+    @app.get("/api/videos")
+    def list_videos():
+        """The finished videos of every stream, newest first."""
+        titles = {s["id"]: s["title"] for s in store.list("streams")}
+        return [{"id": c["id"], "stream_id": c["stream_id"], "stream": titles.get(c["stream_id"], ""), "start": c["start"],
+                 "title": c["title"] or " ".join(c["edit"]["hook"].split()), "output": c["output"], "revision": c["revision"],
+                 "cover_at": c.get("cover_at"), "shared_at": c.get("shared_at")} for c in finished()]
+
+    @app.post("/api/videos/save")
+    def save_unshared():
+        """Everything that is not shared yet, in a folder for each stream."""
+        waiting = [c for c in finished() if not c.get("shared_at")]
+        folders = [save_videos(stream, clips) for stream in store.list("streams")
+                   if (clips := [c for c in waiting if c["stream_id"] == stream["id"]])]
+        if not folders:
+            raise HTTPException(404, "not_found")
+        out = folders[0] if len(folders) == 1 else folders[0].parent
+        show_folder(out)
+        return {"folder": str(out), "saved": len(waiting)}
+
     # ---------- clips ----------
+
     @app.get("/api/clips/{id}")
     def get_clip(id: str):
         clip = need("clips", id)
@@ -682,9 +713,11 @@ def create_app(start_worker: bool = True) -> FastAPI:
     def patch_clip(id: str, patch: ClipPatch):
         with store.lock:
             clip = need("clips", id)
-            fields = patch.model_dump(exclude_none=True, exclude={"edit"})
+            fields = patch.model_dump(exclude_none=True, exclude={"edit", "shared"})
             if "description" in patch.model_fields_set:
                 fields["description"] = patch.description
+            if patch.shared is not None:
+                fields["shared_at"] = time.time() if patch.shared else None
             if patch.state:
                 fields |= {"reason": patch.reason, "auto": False}  # now it is the streamer's own decision
             if patch.edit:
@@ -741,12 +774,13 @@ def create_app(start_worker: bool = True) -> FastAPI:
         return clean(clip["title"] or clip["edit"]["hook"]) or f"clip-{clip['start']}"
 
     @app.get("/api/clips/{id}/cover")
-    def clip_cover(id: str, download: bool = False):
+    def clip_cover(id: str, download: bool = False, last: bool = False):
+        """`last`: as it was made last, for a page with many of them."""
         clip = need("clips", id)
         if not clip["ready"]:
             raise HTTPException(409, "not_ready")
-        if not clip.get("cover_at") or clip.get("cover_revision") != clip["revision"]:
-            worker.make_cover(id, Context())
+        if not clip.get("cover_at") or (not last and clip.get("cover_revision") != clip["revision"]):
+            worker.make_cover(id, Context(), again=False)
         return FileResponse(clip_file(id, "cover.jpg"), media_type="image/jpeg", headers={"Cache-Control": "no-cache"},
                             filename=f"{file_name(clip)}.jpg" if download else None)
 

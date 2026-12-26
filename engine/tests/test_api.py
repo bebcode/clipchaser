@@ -153,7 +153,7 @@ def test_edit_limits(client):
     for start, end in ((0.1, 3.1), (16.1, 19.1)):  # 3 seconds, but not in binary
         assert client.patch(url, json={"edit": {**edit, "start": start, "end": end}}).status_code == 200
         assert client.patch(url, json={"edit": {**edit, "end": end + 1, "cuts": [[start, start + end - 2]]}}).status_code == 200
-    past = client.patch(url, json={"edit": {**edit, "cam": [1500, 860, 422, 223]}}).json()  # as measured before 1.2.4
+    past = client.patch(url, json={"edit": {**edit, "cam": [1500, 860, 422, 223]}}).json()  # as an older version measured it
     assert past["edit"]["cam"] == [1500, 860, 420, 220]
     assert client.patch(url, json={"edit": {**edit, "hook": "x"}}).json()["revision"] == past["revision"] + 1
     assert client.patch(url, json={"edit": {**edit, "cuts": [[0, 28]]}}).status_code == 422

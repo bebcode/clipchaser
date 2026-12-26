@@ -2,6 +2,16 @@ import { useSyncExternalStore } from "react"
 
 const tr = {
   streams: "Yayınlar",
+  videos: "Videolar",
+  toShare: "Paylaşılacak",
+  shared: "Paylaşılan",
+  markShared: "Paylaştım",
+  sharedOn: "Paylaşıldı",
+  noReadyVideos: "Hazır videoların burada birikecek.",
+  allShared: "Hepsini paylaştın.",
+  noneShared: "Paylaştığın videoyu işaretle, buraya geçsin.",
+  toStreams: "Yayınlara git",
+  stale: "Eski hali",
   settings: "Ayarlar",
   home: "Ana sayfa",
   menu: "Menü",
@@ -504,6 +514,16 @@ export const KEYS = Object.keys(tr) as Key[]
 
 const en: Record<Key, string> = {
   streams: "Streams",
+  videos: "Videos",
+  toShare: "To share",
+  shared: "Shared",
+  markShared: "I shared it",
+  sharedOn: "Shared",
+  noReadyVideos: "Your finished videos will be here.",
+  allShared: "You have shared all of them.",
+  noneShared: "Mark a video you have shared and it moves here.",
+  toStreams: "Go to the streams",
+  stale: "Before your edit",
   settings: "Settings",
   home: "Home",
   menu: "Menu",

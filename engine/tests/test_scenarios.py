@@ -127,3 +127,25 @@ def test_a_panel_that_left_at_once_is_not_counted(app):
     listen = next(r.endpoint for r in app.routes if getattr(r, "path", "") == "/api/events")
     asyncio.run(listen(None))
     assert not app.state.in_use()
+
+
+def test_the_finished_videos_of_every_stream_are_together(app, tmp_path):
+    store = app.state.store
+    for n, title in enumerate(("Bir", "İki")):
+        store.add("streams", {"id": title, "title": title, "platform": "kick"})
+        store.add("clips", {"id": f"c{n}", "stream_id": title, "start": 5, "state": "kept", "title": "", "revision": 0,
+                            "ready": True, "transcribed": True, "output": {"at": n, "revision": 0},
+                            "edit": {**worker.new_edit(0, 30), "hook": "NE\nOLDU"}})
+    store.add("clips", {"stream_id": "Bir", "start": 9, "state": "kept", "title": "", "revision": 0, "output": None,
+                        "edit": worker.new_edit(0, 30)})
+    client = TestClient(app, base_url="http://localhost")
+    assert [(v["id"], v["stream"], v["title"], v["shared_at"]) for v in client.get("/api/videos").json()] == [
+        ("c1", "İki", "NE OLDU", None), ("c0", "Bir", "NE OLDU", None)]
+    assert client.patch("/api/clips/c0", json={"shared": True}).json()["shared_at"]
+    assert client.patch("/api/clips/c0", json={"title": "Ad"}).json()["shared_at"]  # anything else leaves it alone
+    for n, title in enumerate(("Bir", "İki")):
+        (app.state.worker.folder(title, f"c{n}") / "clip.mp4").write_text(title)
+    assert client.post("/api/videos/save").json()["saved"] == 1  # the other one is shared already
+    assert [f.name for f in (tmp_path / "downloads" / "ClipChaser").rglob("*.mp4")] == ["NE OLDU.mp4"]
+    assert client.patch("/api/clips/c0", json={"shared": False}).json()["shared_at"] is None
+    assert client.post("/api/videos/save").json()["folder"] == str(tmp_path / "downloads" / "ClipChaser")

@@ -272,7 +272,8 @@ class Worker:
         clips = self.store.list("clips", clip["stream_id"])
         version = 1 + max(c.get("version", 1) for c in clips if c["start"] == clip["start"])
         new = self.store.add("clips", {
-            **same, "version": version, "state": "kept", "output": None, "ready": False, "cover_at": None})
+            **same, "version": version, "state": "kept", "output": None, "ready": False, "cover_at": None,
+            "shared_at": None})
         folder = self.folder(clip["stream_id"], new["id"])
         for name in ("src.mp4", "poster.jpg"):
             try:
@@ -522,11 +523,13 @@ class Worker:
         return [(src, c["edit"]) for c in clips if c["ready"] and c.get("framed") and c["edit"]["cam"]
                 and (src := self.folder(c["stream_id"], c["id"]) / "src.mp4").exists()]
 
-    def make_cover(self, clip_id: str, ctx: Context) -> None:
+    def make_cover(self, clip_id: str, ctx: Context, again: bool = True) -> None:
         with self.covering:  # one at a time, and the last choice wins
             clip = self.store.get("clips", clip_id)
             if not clip:
                 raise Cancelled
+            if not again and clip.get("cover_at") and clip.get("cover_revision") == clip["revision"]:
+                return  # made while this one waited
             folder = self.folder(clip["stream_id"], clip_id)
             clips = sorted(self.store.list("clips", clip["stream_id"]), key=lambda c: c["start"])
             turn = sum(c["start"] < clip["start"] and c["state"] != "rejected" for c in clips)
