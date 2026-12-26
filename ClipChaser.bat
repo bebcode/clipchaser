@@ -1,6 +1,6 @@
 @echo off
 rem Installs what is missing, then opens ClipChaser in a window of its own. "--setup" only installs, and ends with the number
-rem of the error (docs/hata-kodlari.md). What uv says is in engine\setup.log.
+rem of the error (docs/hata-kodlari.md). "--repair" opens ClipChaser in any case. What uv says is in engine\setup.log.
 setlocal
 title ClipChaser
 cd /d "%~dp0"
@@ -15,6 +15,8 @@ set "LOG=%~dp0engine\setup.log"
 set "SAID=%~dp0engine\setup.last.log"
 set "TROUBLE=%~dp0engine\setup.code"
 set "CODE=404"
+set "OPTIONS=%*"
+if "%~1"=="--repair" set "OPTIONS="
 >"%LOG%" echo ClipChaser setup, %DATE% %TIME%
 if not exist engine\.venv (
   echo First start: downloading the rest. This takes a few minutes.
@@ -44,12 +46,13 @@ if exist "%TROUBLE%" del "%TROUBLE%"
 if "%~1"=="--setup" exit /b 0
 
 :open
-start "" engine\.venv\Scripts\pythonw.exe -m clipchaser --app %*
+start "" engine\.venv\Scripts\pythonw.exe -m clipchaser --app %OPTIONS%
 exit /b 0
 
 :failed
 >"%TROUBLE%" echo %CODE%
 if "%~1"=="--setup" exit /b %CODE%
+if "%~1"=="--repair" if exist engine\.venv\Scripts\pythonw.exe goto open
 type "%LOG%"
 echo.
 echo ClipChaser could not start (CC-%CODE%). The reason is above.

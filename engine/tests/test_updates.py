@@ -199,11 +199,19 @@ def test_parts_that_are_missing_are_known(client, said, code):
 
 
 def test_missing_parts_can_be_fetched_again(app, client, monkeypatch):
+    (updates.HOME / "engine" / updates.TROUBLE).write_text("405")
     done = []
     monkeypatch.setattr(updates, "install_parts", lambda *a: done.append(a))
     assert client.post("/api/parts").status_code == 202
     until(lambda: done and not app.state.updates.fixing)
     assert client.get("/api/version").json()["tell"] == {"fixed": True}
+
+
+def test_without_the_main_parts_it_ends_and_opens_again(app, client):
+    (updates.HOME / "engine" / updates.TROUBLE).write_text("403")
+    ended = []
+    app.state.updates.repair = lambda: ended.append(True)
+    assert client.post("/api/parts").status_code == 202 and ended
 
 
 @pytest.mark.parametrize("tag", ["v1.0.0", f"v{updates.__version__}", "nightly"])

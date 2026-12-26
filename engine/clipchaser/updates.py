@@ -99,6 +99,7 @@ def install_parts(home: Path = HOME) -> None:
 class Updates:
     def __init__(self):
         self.hand_over: Callable | None = None  # __main__ ends the program with this, and starts the updater
+        self.repair: Callable | None = None  # __main__ ends the program, and ClipChaser.bat installs what is missing
         self.lock = threading.Lock()
         self.found: dict = {}
         self.next = 0.0
@@ -141,6 +142,7 @@ class Updates:
         if self.reached and not new and self.progress is None and NEXT.exists():
             shutil.rmtree(NEXT, ignore_errors=True)  # of the last update
         return {"current": __version__, "newest": version if new else None, "page": PAGE,
+                "own": bool(self.hand_over and installed()),
                 "one_click": bool(new and f"ClipChaser-{version}.zip" in files and self.hand_over and installed()),
                 "progress": self.progress, "ready": bool(new and self.ready == version), "wanted": self.wanted,
                 "error": self.error or None, "parts": missing_parts(), "fixing": self.fixing}
@@ -248,7 +250,9 @@ class Updates:
                 log.exception("could not keep ClipChaser up to date")
 
     def fix_parts(self) -> None:
-        """Once more what the setup could not install. The missing NVIDIA files can come while ClipChaser is open."""
+        """Once more what the setup could not install. The files for the NVIDIA card can come while ClipChaser is open."""
+        if missing_parts() != "setup_gpu" and self.repair:
+            return self.repair()
         with self.lock:
             if self.fixing:
                 return
