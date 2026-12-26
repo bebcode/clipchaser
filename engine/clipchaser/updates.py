@@ -131,7 +131,10 @@ class Updates:
             if now or time.monotonic() >= self.next:
                 self.next = time.monotonic() + RETRY
                 try:
-                    self.found = latest()
+                    try:
+                        self.found = latest()
+                    except OSError:  # the first connection of a while can time out, the next one gets through
+                        self.found = latest()
                     self.next += AGAIN - RETRY
                     self.reached = True
                 except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:  # offline: everything else goes on

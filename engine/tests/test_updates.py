@@ -228,6 +228,16 @@ def test_the_button_asks_at_once(client, github, monkeypatch):
     client.get("/api/version")
     assert client.post("/api/version/look").json()["newest"] == "99.0.0" and len(github[1]) == 2
 
+    answer, slow = updates.urllib.request.urlopen, [TimeoutError()]
+
+    def second_time(*args, **kwargs):
+        if slow:
+            raise slow.pop()
+        return answer(*args, **kwargs)
+
+    monkeypatch.setattr(updates.urllib.request, "urlopen", second_time)
+    assert client.post("/api/version/look").status_code == 200
+
     def offline(*args, **kwargs):
         raise OSError
 
