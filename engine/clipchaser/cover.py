@@ -256,7 +256,7 @@ def webcam(frame, edit: dict):
 
 
 def best_look(pictures: list, detector):
-    """The webcam picture that says most, and the face in it: sharp, large and with an open mouth."""
+    """The webcam picture that says most, and the face in it: a laugh or an open mouth before a calm face."""
     import cv2
     import numpy as np
 
@@ -267,16 +267,16 @@ def best_look(pictures: list, detector):
     # the webcam goes away at times, and an icon on the desktop has a face too
     pictures = [p for p, s in zip(pictures, small, strict=True) if np.corrcoef(s.ravel(), usual.ravel())[0, 1] > ALIKE]
 
-    eyes = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye.xml")
-    best, most = None, 0.0
+    best, most = None, -1.0
     for picture in pictures:
         face = biggest_face(picture, detector)
         if not face:
             continue
         x, y, w, h = face
-        grey = cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY)[y:y + h, x:x + w]
-        value = grey[int(h * 0.62):, w // 4:w - w // 4].std() + 0.5 * cv2.Laplacian(grey, cv2.CV_64F).std()
-        value *= 1 + 0.25 * min(2, len(eyes.detectMultiScale(cv2.resize(grey[:h // 2], None, fx=2, fy=2), 1.05, 4)))
+        mouth = cv2.cvtColor(picture[y + int(h * 0.62):y + int(h * 0.95), x + w // 4:x + w - w // 4], cv2.COLOR_BGR2HSV)
+        vivid, light = mouth[..., 1], mouth[..., 2].astype(np.float32)
+        teeth = (vivid < 70) & (light > np.median(light) * 0.9)
+        value = 3 * teeth.mean() + (light < np.median(light) * 0.35).mean()
         if value > most:
             best, most = (picture, face), value
     return best
