@@ -98,6 +98,7 @@ class Profile(BaseModel):
     presets: list[Preset] = Field(default_factory=list, max_length=20)
     dictionary: list[Fix] = Field(default_factory=list, max_length=300)
     listen: bool = True  # also look for moments in what is said; needs a graphics card
+    auto: bool = False  # clips in which the check finds nothing are prepared without asking
     clip_count: int | None = Field(None, ge=1, le=20)  # None: by the length of the stream
     agreed: bool = False  # to use only their own streams, or ones they have permission for
     notify: Literal["", "tr", "en"] = ""  # the language of the notifications; empty: they did not ask for any

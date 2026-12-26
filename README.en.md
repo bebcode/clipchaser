@@ -69,6 +69,7 @@ Paste the link of a Kick channel to see an estimate next to every stream; the ti
 - **Blurring:** hide names, phone numbers and messages on the screen.
 - **Notifications:** if you want, Windows tells you when a scan is done, also with the window closed.
 - **Channel tracking:** new recordings are scanned automatically while ClipChaser is open.
+- **Clip check:** marks swear words without a beep, missing or doubtful captions, dark pictures and moments chat did not laugh at. If you want, flawless clips are prepared by themselves. It is an estimate; checking swear words and captions needs an NVIDIA graphics card.
 - **Copyright mark:** flags clips that look like TV or film. It is an estimate and does not detect music.
 - **Customisation:** your own fonts, sounds, saved looks and dictionary; silence removal; several versions of one moment.
 

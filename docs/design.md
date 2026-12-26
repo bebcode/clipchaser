@@ -28,9 +28,9 @@ Otomatik YouTube/TikTok yükleme, üyelik, ödeme, barındırılan sürüm, abon
 ## Akış ve kuyruk
 
 `scan` (sohbeti örnekle, anları bul) → her aday için `fetch` (yalnızca o kesiti indir, kamerayı bul)
-→ "Beğen" ile `transcribe` → "Render" ile `render`.
+→ "Beğen" ile `transcribe` → `check` (hata ara) → "Render" ile `render`.
 
-Üç hat: `scan` 1, `fetch` 2, `heavy` (transcribe + render) 1. Ağır hat tek, çünkü Whisper ve ffmpeg aynı makineyi paylaşır.
+Üç hat: `scan` 1, `fetch` 2, `heavy` (transcribe + check + render) 1. Ağır hat tek, çünkü Whisper ve ffmpeg aynı makineyi paylaşır.
 Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması kaldığı yerden sürer.
 
 ## Ölçümlere dayalı kararlar (2026-12-23, RTX 3050 Ti, i7-11800H)
@@ -96,6 +96,20 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   headline banner · a scene from a movie or a TV series with real actors · a football match on television · a music video · a screenshot
   of a video game · a third person action video game at night · a computer desktop with windows · a chat window on a website · a person
   talking to a webcam in their room · a dark screen · an animated cartoon of a game character · a game menu.
+- Klip kontrolü (`review.py`, 26 Aralık 2026): kullanıcı klipleri tek tek izlemek istemiyor. Yayın iki kez dinlenir: an ararken bütün olarak
+  (`speech.jsonl`), altyazı için klip klip. İkisi kelime kelime yan yana konur; ayrıştıkları yerde biri yanlıştır. Bulunanlar `clip.problems`
+  içindedir: `swear` (küfrü yalnızca ikinci dinleme duydu), `gap` (altyazısız söz), `unsure` (benzerlik 0,70 altı ya da başka alfabe),
+  `quiet` (gülen payı 0,30 altı), `page` ve `dark` (`footage.py`), `foreign`, `once` (ikinci dinleme yok).
+  İkinci dinlemenin küfür dediği yere benzer bir altyazı düşüyorsa o kelime kendiliğinden biplenir ("götürüş" / "götünü"); iki dinleme de cümle
+  içinde büyük harfle yazdıysa isimdir ("Patrick Pich"), dokunulmaz. Sözlükteki isim, büyük harfle yazılınca biplenmez.
+  Ölçüm: tek kanalın üç yayınından 40 klip, düzenlenmemiş altyazılarla. Elenen 16 klibin 15'i, seçilen 14 klibin 1'i, kararsız kalınan 10 klibin
+  6'sı işaretlendi. Eşikler aynı kliplere bakılarak seçildi ve kararların bir kısmı sohbet tepkisine bakılarak verilmişti: yeni yayında başarı
+  daha düşük çıkabilir. İki dinleme aynı modeldir, ikisinin de kaçırdığı küfür görünmez. Müziği duymaz.
+- `page`: tarayıcıda izlenen TikTok, CLIP'e televizyon gibi değil web sayfası ya da çizgi film gibi görünür. Üç cümlenin payı 0,27'yi geçerse
+  işaret. Ölçülen 5 işaretli klip 0,32 ve üstü, diğer 35 klip 0,22 ve altı. `dark`: kamera dışındaki ortanca parlaklık 25'in altında
+  (işaretliler 22 ve altı, diğerleri 28 ve üstü).
+- "Sorunsuz klipleri kendisi hazırlasın" (`auto`) kapalı gelir. Açıkken hiçbir şey bulunmayan klip beğenilmiş sayılır ve videosu çıkar; bu,
+  `talk_share` için yayıncının kararı sayılmaz. İkinci dinleme olmadan (NVIDIA kartı yoksa) hiçbir klip kendiliğinden hazırlanmaz.
 - Kanal takibi (`follow.py`): ClipChaser açıkken 30 dakikada bir tek kanala bakar. Takip başladıktan sonra çıkan ve 10 dakikadır bitmiş
   yayınları tarar (Twitch süren yayını da listeler), bir seferde en çok 3.
 - Yer açma: elenen kliplerin videosu silinir, klip listede kalır. Silinseydi yeni tarama aynı anı geri getirirdi.
@@ -117,7 +131,7 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   Beş ses var: whoosh, whoosh + vuruş, bas vuruş, pop, bildirim. Freesound'da en çok indirilen CC0 sesler arasından seçildi, vuruş ilk 0,2 sn'de gelir (test eder).
 - Kapanış kartı (26 Aralık 2026): kart, yazılar ve logo aynı eğriyle birlikte gelir, buton iki durumda da aynı genişliktedir. Önceki kartta logo sonradan beliriyor, buton tıklanınca genişliyordu. Tık ve zil, Freesound'un çok indirilen CC0 kayıtlarıdır; zil, abone olunca değil zile basılınca çalar ve orada tık sesi yoktur.
   Bas vuruşa 300 Hz üstü bir vuruş eklendi: telefon hoparlörü yalnız bası çalamaz.
-- Kapak (`cover.py`, 26 Aralık 2026): her videoyla birlikte hazırlanır, hazırlanamazsa video yine çıkar. Yayıncı klibin kendi kamerasından gelir ve kesilmez: o günkü kıyafeti ve odası görünür. Kamera yoksa yayının başka klibinden alınır.
+- Kapak (`cover.py`, 26 Aralık 2026): her videoyla birlikte hazırlanır, hazırlanamazsa video yine çıkar. Yayıncı klibin kendi kamerasından gelir ve kesilmez: o günkü kıyafeti ve odası görünür. Kamera yoksa yayının başka klibinden, yayında hiç yoksa kanalın kameralı en yeni yayınından alınır (23 Aralık yayınında kamera hiç açılmamıştı).
   Üç tip (`split`, `card`, `close`) ve iki renk sırayla gelir, yan yana kapaklar birbirine benzemesin. `front` (GrabCut ile kesilmiş fotoğraf, ek model inmez) elle seçilir; kesik omuzlar yapmacık duruyor. Kimse yoksa `scene`.
   Kamera kutusunda bazen masaüstü olur ve ikonlar yüz sanılır: klibin olağan kamera görüntüsüne benzemeyen kare atılır (`ALIKE`, 12 klipte ölçüldü). Yayında tam ekran kamera aramak denendi: üç yayından birinde vardı ve 2-3 dakika sürdü, eklenmedi.
   Seçim `clip.cover` içinde: `kind`, `text`, `colour`, `y`, `face`, `look`, `at`. Boş olanı program seçer. Klip değişirse kapak istenince yenilenir (`cover_revision`).
