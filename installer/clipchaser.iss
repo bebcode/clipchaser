@@ -205,7 +205,7 @@ begin
     WizardForm.FinishedLabel.Caption := FmtMessage(CustomMessage('NotFinished'), [IntToStr(Trouble)]);
 end;
 
-// ClipChaser closed itself for the update: it comes back in any case, and says what went wrong. 1.2.1 to 1.2.3 send only REOPEN=1.
+// ClipChaser closed itself for the update: it comes back in any case, and says what went wrong. 1.2.1 to 1.2.4 send only REOPEN=1.
 procedure DeinitializeSetup;
 var
   Reopen, Home, Options: String;

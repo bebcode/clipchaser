@@ -193,7 +193,7 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   Yalnızca kurulum programıyla kurulan kopya kendini yeniler; zip ya da kaynak kopyada düğme indirme sayfasını açar.
 - Yarıda kalan güncelleme `update-failed.txt` bırakır ve o sürüm kendiliğinden bir daha denenmez. `setup.log` neyin olduğunu, `setup.code` hata kodunu saklar,
   ikisi de Sorun bildir raporuna girer. Parçaları eksik kalan kurulum, ClipChaser açılınca bir kez kendiliğinden tamamlanır (`repair`).
-- `ClipChaser-Setup.exe` ilk kurulum içindir ve 1.2.1-1.2.3 kopyaları güncellemeyi onunla yapar (`/SILENT /REOPEN=1`): bu anahtarlar kaldırılamaz.
+- `ClipChaser-Setup.exe` ilk kurulum içindir ve 1.2.1-1.2.4 kopyaları güncellemeyi onunla yapar (`/SILENT /REOPEN=1`): bu anahtarlar kaldırılamaz.
   `installer/check_old.ps1` her sürümde gerçek 1.2.2'den geçişi dener.
 - Kurulum programında `RedirectionGuard=no` durur. Koruma açıkken uv, Python'a giden klasör bağlantısını açamıyordu (os error 448) ve kurulum
   "Kalan parçalar inmedi" diye yarıda kalıyordu (27 Aralık 2026). CI bunu görmüyordu, çünkü makinesinde

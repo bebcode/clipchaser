@@ -112,7 +112,7 @@ class Updates:
         self.fixing = False
         self.closing = threading.Event()
         self.tell: dict = {}  # said once, by the first panel that asks
-        shutil.rmtree(config.DATA / "update", ignore_errors=True)  # where 1.2.1 to 1.2.3 put the setup program
+        shutil.rmtree(config.DATA / "update", ignore_errors=True)  # where 1.2.1 to 1.2.4 put the setup program
         self._after_setup()
 
     def _after_setup(self) -> None:
