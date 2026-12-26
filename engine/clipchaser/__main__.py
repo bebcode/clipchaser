@@ -53,6 +53,25 @@ def unclaim() -> None:
         ctypes.WinDLL("kernel32").CloseHandle(ctypes.c_void_p(claims.pop()))
 
 
+def wait_for_setup() -> bool:
+    """Opened while clipchaser.iss replaces the program: that takes seconds. True when it did, and this process is outdated."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.OpenMutexW.restype = ctypes.c_void_p
+    waited = False
+    for _ in range(1200):  # at most ten minutes
+        held = kernel.OpenMutexW(0x100000, False, "ClipChaser setup")  # SYNCHRONIZE
+        if not held:
+            break
+        kernel.CloseHandle(ctypes.c_void_p(held))
+        waited = True
+        time.sleep(0.5)
+    return waited
+
+
 def browser() -> str | None:
     """Edge or Chrome: both can show a page in a window of its own, without tabs and address bar."""
     if sys.platform != "win32":
@@ -135,6 +154,9 @@ def start() -> None:
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     url = f"http://localhost:{args.port}"
+    if wait_for_setup():
+        subprocess.Popen([sys.executable, "-m", "clipchaser", *sys.argv[1:]])
+        return
     if not config.DATA.is_dir() and config.DATA != config.BASE:  # an empty new one would look as if all clips were gone
         sys.exit(f"Kliplerinin klasörü bulunamadı: {config.DATA}\nDisk takılı mı? Takıp yeniden aç. Klasör artık yoksa ve "
                  f"baştan başlamak istersen şu dosyayı sil: {config.BASE / config.LOCATION}\n\n"
@@ -167,8 +189,10 @@ def start() -> None:
         then.append(what)
         server.should_exit = True
 
-    app.state.end = app.state.move.hand_over = end
-    app.state.updates.hand_over = lambda setup: end(lambda: updates.run_setup(setup))
+    news = app.state.updates
+    app.state.end = lambda: end(lambda: None)  # the setup asks for this: it needs no other setup
+    app.state.move.hand_over = end
+    news.hand_over = lambda setup, reopen: end(lambda: updates.run_setup(setup, reopen))
     if not quiet:
         threading.Thread(target=when_up, args=(server, url, args.app), daemon=True).start()
     no_icon = lambda: None  # noqa: E731
@@ -178,6 +202,12 @@ def start() -> None:
             no_icon = tray.start(lambda: show(url, True), end)
     server.run()
     no_icon()
+    if not any(then) and news.ready and config.load_profile().auto_update:  # closed: nobody waits for it now
+        try:
+            setup = news.begin()
+            then = [lambda: updates.run_setup(setup, "")]
+        except (OSError, updates.UpdateError):
+            logging.exception("the update was not installed")
     if then and then[0]:
         app.state.store.close()  # the next ClipChaser may have to delete it
         unclaim()

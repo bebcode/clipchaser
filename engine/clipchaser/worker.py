@@ -146,10 +146,12 @@ class Worker:
                 if not self.closing:
                     self._set(task_id, state="cancelled")
             except (sources.SourceError, MediaError) as e:
+                log.warning("task %s failed: %s %s", task["kind"], e, getattr(e, "detail", ""))
                 self._set(task_id, state="failed", error=str(e))
             except Exception as e:  # a bug in one task must not stop the lane
                 log.exception("task %s failed", task["kind"])
-                self._set(task_id, state="failed", error=f"{type(e).__name__}: {e}"[:300])
+                full = isinstance(e, OSError) and e.errno == 28
+                self._set(task_id, state="failed", error="disk_full" if full else "unexpected")
             finally:
                 self.running.pop(task_id, None)
             if task["kind"] == "scan":
@@ -395,11 +397,11 @@ class Worker:
                 if stream["platform"] != "file" and length < last - first - 5:  # ffmpeg skips what it cannot download
                     raise MediaError("connection")
                 break
-            except MediaError:
-                if stream["platform"] == "file":
+            except MediaError as e:
+                if stream["platform"] == "file" or str(e) == "disk_full":
                     raise
                 if wait is None:
-                    raise MediaError("connection") from None
+                    raise MediaError("connection", e.detail) from None
                 ctx.stop.wait(wait)
                 ctx.check()
         first += from_zero(part, ctx)

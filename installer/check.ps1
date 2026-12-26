@@ -49,11 +49,11 @@ if (Select-String $log -Pattern 'no cover for' -Quiet) { Get-Content $log; throw
 # the cache of uv holds the same files once more, as links that take no room
 "installed: $([int]((Get-ChildItem $app -Recurse -Force -File | Where-Object FullName -notlike '*\.uv\cache\*' | Measure-Object Length -Sum).Sum / 1MB)) MB"
 
-# the button that updates: ClipChaser ends, the setup runs over it, the new ClipChaser opens
+# the button that updates: the new version is tried out, ClipChaser ends, update.exe runs over it, the new ClipChaser opens
 Get-Process pythonw -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 3
 $script = (Resolve-Path installer/check_update.py).Path
-$newer = (Resolve-Path dist/ClipChaser-Setup.exe).Path
+$newer = (Resolve-Path zip/*.zip).Path
 Start-Process $link.Path "`"$script`" `"$newer`" --app" -WorkingDirectory $link.WorkingDirectory
 for ($i = 0; $i -lt 90; $i++) {
   try { $news = Invoke-RestMethod "$url/version"; break } catch { Start-Sleep 2 }
@@ -63,15 +63,63 @@ Start-Sleep 10  # its window
 $before = (Get-NetTCPConnection -LocalPort 4747 -State Listen).OwningProcess
 "window open before the update: $([bool](Get-Process | Where-Object MainWindowTitle -eq 'ClipChaser'))"
 $from = Get-Date
+$gone = $null
 Invoke-RestMethod "$url/version" -Method Post | Out-Null
 while ($true) {
-  Start-Sleep 2
+  Start-Sleep -Milliseconds 500
+  if (-not $gone) {
+    $now = try { Invoke-RestMethod "$url/version" } catch { $null }
+    if (-not $now) { $gone = Get-Date } elseif ($now.error) { Get-Content $log; throw "the update failed: $($now.error)" }
+  }
   $after = (Get-NetTCPConnection -LocalPort 4747 -State Listen -ErrorAction SilentlyContinue).OwningProcess
   if ($after -and $after -ne $before) { break }
   if (((Get-Date) - $from).TotalMinutes -gt 5) { Get-Content $log; Get-Process | Out-String; throw 'did not come back after the update' }
 }
-"update: $([int]((Get-Date) - $from).TotalSeconds) s"
+"update: $([int]((Get-Date) - $from).TotalSeconds) s, closed for $([int]((Get-Date) - $gone).TotalSeconds) s of them"
 if (-not (Invoke-RestMethod "$url/streams").Count) { throw 'the streams are gone after the update' }
+$now = Invoke-RestMethod "$url/version"
+if ($now.error -or $now.parts -or (Test-Path "$app\engine\update.txt")) { Get-Content $log; throw "the update left something: $($now | ConvertTo-Json)" }
+
+# an update that is ready is installed when the window is closed, and ClipChaser stays closed
+Get-Process pythonw -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 3
+Remove-Item "$app\engine\updated.txt" -ErrorAction SilentlyContinue
+Start-Process $link.Path "`"$script`" `"$newer`" --app" -WorkingDirectory $link.WorkingDirectory
+for ($i = 0; $i -lt 120; $i++) {
+  Start-Sleep 2
+  $now = try { Invoke-RestMethod "$url/version" } catch { $null }
+  if ($now.error) { Get-Content $log; throw "the update failed: $($now.error)" }
+  if ($now.ready) { break }
+}
+if (-not $now.ready) { Get-Content $log; throw 'the update was not prepared by itself' }
+$window = Get-Process | Where-Object MainWindowTitle -eq 'ClipChaser'
+if (-not $window) { throw 'no window to close' }
+$window | ForEach-Object { $_.CloseMainWindow() | Out-Null }
+for ($i = 0; $i -lt 60; $i++) { if (Test-Path "$app\engine\updated.txt") { break }; Start-Sleep 2 }
+if (-not (Test-Path "$app\engine\updated.txt")) { Get-Content $log; throw 'the update was not installed on closing' }
+Start-Sleep 5
+if (Get-NetTCPConnection -LocalPort 4747 -State Listen -ErrorAction SilentlyContinue) { throw 'opened by itself after it was closed' }
+'installed on closing'
+
+# what cannot be downloaded has its own number, and ClipChaser works without the files for the NVIDIA card
+$env:HTTPS_PROXY = 'http://127.0.0.1:9'
+$env:UV_HTTP_RETRIES = '0'
+Expand-Archive $newer "$env:TEMP\no network"
+New-Item "$env:TEMP\no network\ClipChaser\.uv" -ItemType Directory | Out-Null
+Copy-Item "$app\.uv\uv.exe" "$env:TEMP\no network\ClipChaser\.uv"
+& "$env:TEMP\no network\ClipChaser\ClipChaser.bat" --setup
+if ($LASTEXITCODE -ne 401) { Get-Content "$env:TEMP\no network\ClipChaser\engine\setup.log"; throw "without a network the setup ends with $LASTEXITCODE" }
+$path = $env:PATH
+New-Item "$env:TEMP\card" -ItemType Directory | Out-Null
+Set-Content "$env:TEMP\card\nvidia-smi.cmd" '@exit /b 0'
+$env:PATH = "$env:TEMP\card;$path"
+& "$app\ClipChaser.bat" --setup
+if ($LASTEXITCODE -ne 405) { Get-Content "$app\engine\setup.log"; throw "without the files for the card the setup ends with $LASTEXITCODE" }
+$env:PATH = $path
+& "$app\ClipChaser.bat" --setup
+if ($LASTEXITCODE -or (Test-Path "$app\engine\setup.code")) { Get-Content "$app\engine\setup.log"; throw "with everything here it still needs the network: $LASTEXITCODE" }
+Remove-Item Env:HTTPS_PROXY, Env:UV_HTTP_RETRIES
+'errors have their own numbers'
 
 # another folder for everything: ClipChaser ends, starts again from there and empties the old one
 $python = "$app\engine\.venv\Scripts\python.exe"

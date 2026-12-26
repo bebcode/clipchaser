@@ -60,8 +60,8 @@ def load():
             except (RuntimeError, ValueError, OSError):
                 try:
                     _model, _device = _on_cpu(WhisperModel, name), "cpu"
-                except OSError:  # the first use downloads it: no connection, or no space left
-                    raise MediaError("no_model") from None
+                except OSError as e:  # the first use downloads it
+                    raise MediaError("disk_full" if e.errno == 28 else "no_model", repr(e)) from None
             _name = name
         return _model
 
@@ -84,8 +84,10 @@ def device() -> str:
 def _sound(source: list, start: int, length: int) -> bytes:
     run = subprocess.run([FFMPEG, "-nostdin", "-loglevel", "error", "-ss", str(start), *source, "-t", str(length), "-vn",
                           "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], capture_output=True, creationflags=NO_WINDOW)
-    if run.returncode or not run.stdout:
-        raise MediaError(run.stderr.decode("utf-8", "replace")[-400:] or "no_audio")
+    if run.returncode:
+        raise MediaError("video_failed", run.stderr.decode("utf-8", "replace")[-400:])
+    if not run.stdout:
+        raise MediaError("no_audio")
     return run.stdout
 
 
@@ -213,7 +215,7 @@ def transcribe(path: Path, language: str, ctx: Context) -> list[dict]:
                           "aresample=async=1:first_pts=0", "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
                          capture_output=True, creationflags=NO_WINDOW)
     if pcm.returncode:
-        raise MediaError(pcm.stderr.decode("utf-8", "replace")[-400:])
+        raise MediaError("video_failed", pcm.stderr.decode("utf-8", "replace")[-400:])
     audio = np.frombuffer(pcm.stdout, dtype=np.float32)
     if not len(audio):
         return []

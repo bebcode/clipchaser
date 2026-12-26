@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import filecmp
 import json
+import logging
 import os
 import re
 import shutil
@@ -44,6 +45,7 @@ from .spelling import correct
 from .store import Store
 from .worker import Worker, new_edit
 
+log = logging.getLogger("clipchaser")
 LOCAL = {"127.0.0.1", "localhost", "::1"}
 VIDEO_TYPES = {".mp4", ".mkv", ".mov", ".webm", ".flv", ".ts", ".avi", ".m4v"}
 MIN_CLIP, MAX_CLIP = 3, 180
@@ -187,8 +189,12 @@ def create_app(start_worker: bool = True) -> FastAPI:
         events.loop = asyncio.get_running_loop()
         if start_worker:
             worker.start()
+            threading.Thread(target=news.watch, daemon=True, name="clipchaser-news",
+                             args=(lambda: config.load_profile().auto_update, lambda: not at_work(),
+                                   lambda: startup.on() and not app.state.in_use())).start()
         follow_again()
         yield
+        news.closing.set()
         follower.pause()
         worker.close()
         models.close()
@@ -202,9 +208,12 @@ def create_app(start_worker: bool = True) -> FastAPI:
     # a panel is open, or something is still being made
     app.state.in_use = lambda: bool(events.clients or occupied())
 
-    def occupied() -> bool:
-        return (worker.busy() or news.progress is not None or move.progress is not None
+    def at_work() -> bool:
+        return (worker.busy() or move.progress is not None or news.fixing
                 or any(m["progress"] is not None for m in models.every()))
+
+    def occupied() -> bool:
+        return at_work() or news.progress is not None
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -235,10 +244,16 @@ def create_app(start_worker: bool = True) -> FastAPI:
     async def readable(_, error):
         return JSONResponse({"detail": str(error)}, 422)
 
+    @app.exception_handler(OSError)
+    async def system_error(_, error):
+        full = error.errno == 28 or getattr(error, "winerror", None) in (39, 112)
+        log.error("a request failed", exc_info=error)
+        return JSONResponse({"detail": "disk_full" if full else "unexpected"}, 507 if full else 500)
+
     def need(table: str, id: str) -> dict:
         doc = store.get(table, id)
         if not doc:
-            raise HTTPException(404, "not_found")
+            raise HTTPException(404, "gone")
         return doc
 
     def without_second(clip: dict) -> dict:
@@ -263,7 +278,9 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
     @app.get("/api/version")
     def version():
-        return news.look()
+        now = news.look()
+        now["tell"], news.tell = news.tell or None, {}
+        return now
 
     @app.post("/api/version/look")
     def look_for_version():
@@ -336,15 +353,25 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
     @app.post("/api/version", status_code=202)
     def install_version():
-        """Downloads the newest version, ends ClipChaser and starts the new one."""
-        if not news.look()["one_click"]:
-            raise HTTPException(409, "update_failed")
-        if news.progress is not None:
-            raise HTTPException(409, "busy")
+        """Ends ClipChaser and opens it again with the newest version, which is fetched first if it is not here yet."""
+        now = news.look()
+        if not now["one_click"]:
+            raise HTTPException(409, "update_unknown")
+        if at_work():
+            raise HTTPException(409, "update_waits")
+        if now["ready"] and news.progress is None:
+            try:
+                return news.install("window")
+            except updates.UpdateError:  # the file is damaged or gone: fetch it again
+                news.progress = None
+        news.prepare(lambda: not at_work(), wanted=True)
+
+    @app.post("/api/parts", status_code=202)
+    def install_parts():
+        """Tries again what the setup could not install."""
         if occupied():
             raise HTTPException(409, "update_waits")
-        if not news.start():
-            raise HTTPException(409, "busy")
+        news.fix_parts()
 
     updating = threading.Lock()
 
@@ -362,11 +389,12 @@ def create_app(start_worker: bool = True) -> FastAPI:
         try:
             done = subprocess.run(command, capture_output=True, text=True, timeout=300, creationflags=NO_WINDOW)
         except subprocess.TimeoutExpired:
-            raise HTTPException(504, "update_failed") from None
+            raise HTTPException(504, "downloader_failed") from None
         finally:
             updating.release()
         if done.returncode:
-            raise HTTPException(500, "update_failed")
+            log.warning("yt-dlp was not updated\n%s", done.stderr[-2000:])
+            raise HTTPException(500, "downloader_failed")
         return {"ok": True}
 
     @app.get("/api/events")
@@ -431,7 +459,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
     @app.get("/api/profile/avatar")
     def get_avatar():
         if not config.avatar_path().exists():
-            raise HTTPException(404, "not_found")
+            raise HTTPException(404, "gone")
         return FileResponse(config.avatar_path(), headers={"Cache-Control": "no-cache"})
 
     @app.put("/api/profile/avatar")
@@ -443,7 +471,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
     def get_sound(name: str):
         file = sound_file(name)
         if not file:
-            raise HTTPException(404, "not_found")
+            raise HTTPException(404, "gone")
         return FileResponse(file, headers={"Cache-Control": "no-cache"})
 
     @app.put("/api/profile/sound")
@@ -469,7 +497,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
     @app.get("/api/faces/{id}")
     def get_face(id: str):
         if id not in cover.portraits():
-            raise HTTPException(404, "not_found")
+            raise HTTPException(404, "gone")
         return FileResponse(cover.folder() / f"{id}.png", headers={"Cache-Control": "max-age=86400"})
 
     @app.post("/api/faces", status_code=201)
@@ -490,7 +518,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
     def get_font(id: str):
         path = fonts.path_of(id)
         if not path:
-            raise HTTPException(404, "not_found")
+            raise HTTPException(404, "gone")
         return FileResponse(path, media_type="font/ttf", headers={"Cache-Control": "max-age=86400"})
 
     @app.post("/api/fonts", status_code=201)
@@ -509,7 +537,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
     @app.post("/api/models/{id}", status_code=202)
     def download_model(id: str):
         if id not in models.SIZES:
-            raise HTTPException(404, "not_found")
+            raise HTTPException(404, "gone")
         if models.SIZES[id] * 1.1 > shutil.disk_usage(config.DATA).free:
             raise HTTPException(507, "disk_full")
         models.download(id)
@@ -518,7 +546,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
     def delete_model(id: str):
         """Stops a download, or deletes the files."""
         if id not in models.SIZES:
-            raise HTTPException(404, "not_found")
+            raise HTTPException(404, "gone")
         if not models.cancel(id):
             if id == config.load_profile().model:
                 raise HTTPException(409, "model_in_use")
@@ -716,7 +744,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
         clip = need("clips", id)
         path = config.DATA / "streams" / clip["stream_id"] / id / name
         if not path.exists():
-            raise HTTPException(404, "not_found")
+            raise HTTPException(404, "gone")
         return path
 
     @app.get("/api/clips/{id}/video")
@@ -765,7 +793,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
 
     @app.get("/api/{rest:path}", include_in_schema=False)
     def unknown(rest: str):
-        raise HTTPException(404, "not_found")
+        raise HTTPException(404, "gone")
 
     if config.WEB.exists():
         app.mount("/assets", StaticFiles(directory=config.WEB / "assets"), name="assets")
