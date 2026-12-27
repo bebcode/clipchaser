@@ -168,6 +168,10 @@ def test_heated_talk_is_a_moment():
     words = said("bugün hava çok güzel " * 300, 1000) + said("lan ne oluyor lan ulan amına " * 3, 2000) + said("lan", 3000)
     assert [a <= 2000 and b >= 2005 for a, b in find_talk(words, 5, "tr")] == [True]
     assert find_talk(words, 5, "tr", taken=[(1990, 2030)]) == [] and find_talk([], 5, "tr") == []
+    silent = [(2000 + i, f"p{i}", "haksız") for i in range(10)]
+    assert find_talk(words, 5, "tr", messages=silent) == []
+    assert len(find_talk(words, 5, "tr", messages=[(t, who, "KEKW") for t, who, _ in silent])) == 1
+    assert len(find_talk(words, 5, "tr", messages=silent[:5])) == 1  # too few to tell
 
 
 def test_a_clip_ends_after_the_sentence():

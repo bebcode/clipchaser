@@ -11,10 +11,10 @@ from pathlib import Path
 
 from .captions import fold, kept_parts, matcher
 from .config import Profile
+from .moments import LAUGHS
 from .speech import PART, unlooped
 
 AGREE = 0.7  # captions less like the second hearing than this are not to be trusted
-LAUGHS = 0.3  # share of the chatters who laughed; below it chat was busy with something else
 HOLE, UNHEARD = 2.0, 3  # seconds without captions, and the words heard in it that make it a gap
 NEAR = 2.5  # seconds: the second hearing only knows roughly when a word was said
 SOUNDS_LIKE = 0.5  # "götürüş" and "götünü": the same sound, understood in two ways

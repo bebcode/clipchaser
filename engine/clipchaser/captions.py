@@ -33,14 +33,16 @@ TEXT = {
 SWEARS = {
     "tr": ("hassiktir* hasiktir* assiktir* asiktir* hassıktır* hasıktır* orospu* amına* amina* ammına* ammina* amuna* amcık* amk "
            "aq sik* yarrak* yarrağ* yarak* göt götü götün göte götten götüne götünü götünden götünüz piç* oç pezevenk* kahpe* "
-           "gavat* akoyim* akoyum* akoyayım* götüm götümü götüme götümüz götümüze götümüzü döl dölü dölün döle ibne* "
-           "avrad*").split(),
+           "gavat* akoyim* akoyum* akoyayım* amanakoy* amanagoy* götüm götümü götüme götümüz götümüze götümüzü döl dölü dölün döle "
+           "ibne* avrad*").split(),
     "en": ("fuck* motherfuck* shit* bitch* cunt* nigg* fagg* asshole* dick dicks dickhead pussy pussies").split(),
 }
 # people swear when something happens: in 8 streams this found moments that chat missed (docs/design.md)
 HEATED = {"tr": ["lan", "ulan"], "en": ["damn*", "wtf", "omg", "holy", "hell"]}
-# what Whisper writes for the first half of a swear word that is said fast: "uspı çocukları". Only before the second half
-SLURRED = {"tr": (re.compile(r"\w{0,4}sp[uıiü]"), "çocu")}
+# what Whisper writes for the first half of a swear that is said fast: "uspı çocukları", "namına koyayım". Only before the
+# second half, the first may be a word of its own. (first half, how the second begins, the swear word it stands for)
+SLURRED = {"tr": [(re.compile(r"\w{0,4}sp[uıiü]"), ("çocu",), "orospu*"),
+                  (re.compile(r"namına|yamuna|amara"), ("koy", "kod"), "amına*")]}
 INNOCENT = {"tr": ("sikke", "siklet", "siklon", "piçin")}  # begin like a swear word but are not
 
 Word = dict  # {"text", "start", "end"}
@@ -81,11 +83,9 @@ def matcher(profile: Profile) -> Callable[[str], bool]:
 
 
 def slurred(word: str, following: str, profile: Profile) -> bool:
-    if profile.language not in SLURRED or "orospu*" in profile.censor_allowed:
-        return False
-    first, second = SLURRED[profile.language]
-    bare = fold(word.strip(".,!?…'\"’"), profile.language)
-    return bool(first.fullmatch(bare)) and fold(following, profile.language).startswith(second)
+    bare, following = fold(word.strip(".,!?…'\"’"), profile.language), fold(following, profile.language)
+    return any(first.fullmatch(bare) and following.startswith(second) and swear not in profile.censor_allowed
+               for first, second, swear in SLURRED.get(profile.language, []))
 
 
 def censor(words: list[Word], profile: Profile, on: bool | None = None) -> tuple[list[Word], list[Word]]:
