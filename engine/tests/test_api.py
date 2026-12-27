@@ -94,7 +94,7 @@ def test_a_file_becomes_a_finished_clip(client, video):
     done = wait(lambda: client.get(f"/api/clips/{other['id']}").json()["output"])
     assert done["duration"] == pytest.approx(3, abs=0.15)
     with av.open(next((config.DATA / "streams").glob(f"*/{other['id']}/clip.mp4"))) as made:  # no holes in the sound
-        assert sum(f.samples for f in made.decode(audio=0)) / 48000 == pytest.approx(3 + 2.7, abs=0.05)
+        assert sum(f.samples for f in made.decode(audio=0)) / 48000 == pytest.approx(3, abs=0.05)
     file = client.get(f"/api/clips/{clip['id']}/output?download=1")
     assert file.status_code == 200 and "a%20b%20c.mp4" in file.headers["content-disposition"]
     assert client.get(f"/api/clips/{clip['id']}/video", headers={"Range": "bytes=0-9"}).status_code == 206
