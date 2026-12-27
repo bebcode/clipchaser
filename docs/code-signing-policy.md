@@ -1,9 +1,9 @@
 # Code signing policy
 
-We are applying for free code signing by [SignPath.io](https://about.signpath.io/), with a certificate by [SignPath Foundation](https://signpath.org/).
-Until the application is accepted, `ClipChaser-Setup.exe` is not signed. This page will say so when that changes.
+`ClipChaser-Setup.exe` is not signed yet. We plan to apply for free code signing by [SignPath.io](https://about.signpath.io/), with a certificate by
+[SignPath Foundation](https://signpath.org/), when more people use ClipChaser. This page will say so when that changes.
 
-*Türkçe: Kurulum dosyası için SignPath'e ücretsiz imza başvurusu yapıyoruz. Kabul edilene kadar dosya imzasızdır.*
+*Türkçe: Kurulum dosyası henüz imzalı değil. Kullanıcı sayısı artınca SignPath'e ücretsiz imza için başvuracağız.*
 
 ## Where the files come from
 
