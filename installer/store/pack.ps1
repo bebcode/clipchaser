@@ -26,9 +26,12 @@ uv export --project $engine --locked --no-dev --no-emit-project -o "$root/dist/s
 uv pip install --python $python --break-system-packages --link-mode copy --require-hashes -r "$root/dist/store.txt"
 Copy-Item "$engine/clipchaser" "$work/python/Lib/site-packages/clipchaser" -Recurse
 Copy-Item "$root/LICENSE" $work
-foreach ($unused in 'include', 'libs', 'Lib/test', 'Lib/idlelib', 'Lib/ensurepip', 'Lib/site-packages/pip', 'Scripts') {
+foreach ($unused in 'include', 'libs', 'Lib/test', 'Lib/idlelib', 'Lib/ensurepip', 'Lib/venv', 'Lib/site-packages/pip', 'Scripts') {
   if (Test-Path "$work/python/$unused") { Remove-Item "$work/python/$unused" -Recurse -Force }
 }
+
+# test data of numpy: the certification wants no archives in the package
+Get-ChildItem "$work/python/Lib/site-packages/numpy" -Directory -Recurse -Filter tests | Remove-Item -Recurse -Force
 
 $draw = "import cv2, sys; icon = cv2.imread(sys.argv[1], cv2.IMREAD_UNCHANGED); [cv2.imwrite(f'{sys.argv[2]}/{name}.png', " +
   "cv2.resize(icon, (size, size), interpolation=cv2.INTER_AREA)) for name, size in (('store', 50), ('44', 44), ('150', 150))]"

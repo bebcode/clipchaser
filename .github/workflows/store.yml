@@ -31,6 +31,7 @@ jobs:
           name: ClipChaser-Store
           path: dist/*.msix
       - name: Install, start, make a clip, remove
+        shell: powershell
         run: installer/store/check.ps1 -Package (Get-Item dist/*.msix).FullName
       - name: Windows App Certification Kit
         if: always()

@@ -1,3 +1,4 @@
+# For Windows PowerShell: the commands for packages belong to it.
 # What a user of the Store does: install, start, open the sample, make a video, remove. For CI: it trusts a certificate made here.
 param([Parameter(Mandatory)] [string]$Package)
 $ErrorActionPreference = 'Stop'
@@ -7,8 +8,8 @@ $name, $publisher = $manifest.Package.Identity.Name, $manifest.Package.Identity.
 
 $certificate = New-SelfSignedCertificate -Type Custom -KeyUsage DigitalSignature -Subject $publisher -CertStoreLocation Cert:\CurrentUser\My `
   -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-Export-Certificate $certificate "$env:TEMP\store.cer" | Out-Null
-Import-Certificate "$env:TEMP\store.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+Export-Certificate -Cert $certificate -FilePath "$env:TEMP\store.cer" | Out-Null
+Import-Certificate -FilePath "$env:TEMP\store.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 $signtool = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/10.*/x64/signtool.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
 & $signtool.FullName sign /fd SHA256 /sha1 $certificate.Thumbprint $Package | Out-Null
 if ($LASTEXITCODE) { throw 'the package could not be signed' }
