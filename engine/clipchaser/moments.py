@@ -18,7 +18,7 @@ from .media import FFMPEG, NO_WINDOW, Context, MediaError
 from .sources import PAGES, Message, Page, Vod
 
 MIN_LEN, MAX_LEN = 35, 60
-SHORTS = 57  # with the outro just under a minute
+SHORTS = 57  # a bit under a minute
 WIN, LONG_WIN = 10, 40  # a sharp spike (a fail, a joke) and sustained hype (a story, a reveal)
 LEAD, LONG_LEAD = 25, 10  # seconds kept before the reaction: stream delay and build-up
 GAP = 90  # minimum seconds between two moments
@@ -174,7 +174,7 @@ def funniest(found: list[tuple[int, int, float]], messages: list[Message], n: in
 
 def pool(n: int) -> int:
     """How many busy moments to look at to choose n."""
-    return n + n // 2
+    return 3 * n
 
 
 def top_words(messages: list[Message], start: float, end: float, k: int = 4) -> list[str]:

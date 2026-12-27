@@ -9,6 +9,7 @@ CAM_PER_FACE = 4.5  # webcam width / face width (head-and-shoulders framing)
 FACE_STILL = 10  # px; a face moving less than this is a poster, a menu icon or an idle game character
 EDGE_STABLE = 0.6  # an edge seen in this share of frames is part of the layout, not the content
 BORDER_MIN = 0.45  # a side must be a stable line along this share of its length
+LINE_MIN = 0.4  # the better of the top and the bottom, once two clips agree on the frame: in a dark game the other one is lost
 SCREEN_EDGE = 0.5  # score of the screen edge as a side; below a real border
 CAM_ASPECT = (1.6, 1.95)
 
@@ -120,17 +121,21 @@ def cam_by_size(grays, known: list[Box]) -> Box | None:
     if not grays or not known:
         return None
     stable = stable_edges(grays).astype(np.float32)
-    best, best_score = None, BORDER_MIN
+    best, best_score, faint = None, BORDER_MIN, []
     for x, _, w, h in {tuple(k) for k in known}:
+        sure = sum(alike((x, 0, w, h), k) for k in known) >= 2
         rows = stable[:, x:x + w].mean(axis=1)
         # every side that is not the edge of the screen must be there; the weakest one is the score
         sides = [stable[:, max(0, c - 2):c + 3].max(axis=1) for c in (x, x + w) if 5 < c < 1915]
         for y in range(0, 1080 - h + 1):
             lines = [rows[max(0, r - 2):r + 3].max() for r in (y, y + h) if 5 < r < 1075]
-            score = min([*lines, *(side[y:y + h].mean() for side in sides)], default=0)
+            upright = [side[y:y + h].mean() for side in sides]
+            score = min([*lines, *upright], default=0)
             if score > best_score:
                 best, best_score = (x, y, w, h), score
-    return best
+            if sure and upright and lines and min(upright) >= BORDER_MIN and max(lines) >= LINE_MIN:
+                faint.append((max(lines) + min(upright), (x, y, w, h)))
+    return best or max(faint, default=(0, None))[1]
 
 
 def face_detector(kind: str = "frontalface_default"):

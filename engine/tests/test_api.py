@@ -79,7 +79,7 @@ def test_a_file_becomes_a_finished_clip(client, video):
     assert client.patch(f"/api/clips/{clip['id']}", json={"edit": {**edit, "words": words}}).json()["captions"][0]["words"]
     assert client.post(f"/api/clips/{clip['id']}/render").status_code == 202
     done = wait(lambda: client.get(f"/api/clips/{clip['id']}").json()["output"])
-    assert done["duration"] == pytest.approx(4 + 2.7, abs=0.15)
+    assert done["duration"] == pytest.approx(4, abs=0.15)  # the end card adds nothing
     other = client.post(f"/api/clips/{clip['id']}/copy").json()
     assert other["id"] != clip["id"] and other["output"] is None and other["edit"]["words"][0]["text"] == "merhaba"
     assert client.put("/api/profile/sound", content=b"not a sound").status_code == 422

@@ -99,7 +99,7 @@ def lift(light: float) -> str:
 def render(src: Path, out: Path, work: Path, edit: dict, profile: Profile, avatar: Path | None, ctx: Context) -> None:
     parts = kept_parts(edit)
     length = sum(b - a for a, b in parts)
-    total = length + (OUTRO_LEN if profile.outro else 0)
+    card = max(0, length - OUTRO_LEN)  # when the outro comes
     layout = "blur" if edit["layout"] == "cam" and not edit["cam"] else edit["layout"]
     beeps = [(output_time(w["start"], parts), output_time(w["end"], parts))
              for w in censor(edit["words"], profile, edit.get("censor"))[1]]
@@ -127,42 +127,41 @@ def render(src: Path, out: Path, work: Path, edit: dict, profile: Profile, avata
             pads += f"[a{i}]"
     graph.append(f"{pads}concat=n={n}:v=1:a={int(sound)}[cut]{'[said]' if sound else ''}")
     light = lift(edit["light"]) if edit.get("light") else ""
-    freeze = f"tpad=stop_mode=clone:stop_duration={OUTRO_LEN}," if profile.outro else ""
-    graph += [f"[cut]{freeze}setpts=PTS-STARTPTS[src]", video_graph(layout, edit["cam"], edit["game_x"], edit.get("hide", ())),
+    graph += ["[cut]setpts=PTS-STARTPTS[src]", video_graph(layout, edit["cam"], edit["game_x"], edit.get("hide", ())),
               f"[pic]{light}ass=clip.ass:fontsdir=fonts{'[drawn]' if use_avatar else '[v]'}"]
     if use_avatar:
-        inputs += ["-loop", 1, "-t", total, "-i", avatar]
+        inputs += ["-loop", 1, "-t", length, "-i", avatar]
         cx, size = AVATAR
-        rise = f"{CARD_RISE}*pow(1-clip((t-{length})/{CARD_IN},0,1),3)"  # with the card, as captions.arrive draws it
+        rise = f"{CARD_RISE}*pow(1-clip((t-{card})/{CARD_IN},0,1),3)"  # with the card, as captions.arrive draws it
         top = f"{OUTRO_Y - size // 2}+{rise}"
-        graph.append(f"[{n}:v]scale={size}:{size},format=rgba,fade=in:st={length}:d={CARD_IN}:alpha=1,"
-                     f"fade=out:st={total - 0.2}:d=0.2:alpha=1[logo];"
-                     f"[drawn][logo]overlay=x={cx - size // 2}:y='{top}':enable='gte(t,{length})':shortest=0[v]")
+        graph.append(f"[{n}:v]scale={size}:{size},format=rgba,fade=in:st={card}:d={CARD_IN}:alpha=1,"
+                     f"fade=out:st={length - 0.2}:d=0.2:alpha=1[logo];"
+                     f"[drawn][logo]overlay=x={cx - size // 2}:y='{top}':enable='gte(t,{card})':shortest=0[v]")
 
     voice = f"[said]{STEREO},apad" if sound else f"anullsrc=r=48000:cl=stereo,{STEREO}"
     mix = []
     if beeps:
         on = "+".join(f"between(t,{a:.2f},{b:.2f})" for a, b in beeps)
         voice += f",volume=0:enable='{on}'"
-        mix.append(f"aevalsrc='0.16*sin(2*PI*1000*t)*({on})':s=48000:d={total},{STEREO}")
+        mix.append(f"aevalsrc='0.16*sin(2*PI*1000*t)*({on})':s=48000:d={length},{STEREO}")
     if opening and (file := sound_file(opening.sound)):
         cues.append((file, 0, opening.volume))
     if profile.outro:
-        cues += [(SOUNDS / f"{name}.flac", length + at, volume)
+        cues += [(SOUNDS / f"{name}.flac", card + at, volume)
                  for name, at, volume in (("click", CLICK_SUBSCRIBE, 0.5), ("bell", CLICK_BELL, 0.3))]
     for i, (file, at, volume) in enumerate(cues):
         inputs += ["-i", file]
         mix.append(f"[{n + use_avatar + i}:a]{STEREO},volume={volume},adelay={int(at * 1000)}:all=1")
-    graph.append(f"{voice},atrim=0:{total}[voice]")
+    graph.append(f"{voice},atrim=0:{length}[voice]")
     graph += [f"{m}[m{i}]" for i, m in enumerate(mix)]
     names = "".join(f"[m{i}]" for i in range(len(mix)))
     graph.append(f"[voice]{names}amix=inputs={len(mix) + 1}:duration=first:normalize=0,alimiter=limit=0.97[a]" if mix
                  else "[voice]anull[a]")
     part = part_of(out)  # a killed render must not look finished
     try:
-        ffmpeg([*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]", "-t", total,
+        ffmpeg([*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-map", "[a]", "-t", length,
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", 20, "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", part], ctx, total, "render", cwd=work)
+                "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", part], ctx, length, "render", cwd=work)
         part.replace(out)
     finally:
         part.unlink(missing_ok=True)

@@ -52,6 +52,20 @@ def test_known_frame_is_found_at_another_height():
     assert cam_by_size(pictures(361), []) is None
 
 
+def test_a_frame_two_clips_agree_on_is_found_with_one_faint_side():
+    rng = np.random.default_rng(1)
+    grays = []
+    for _ in range(7):
+        g = np.kron(rng.integers(0, 255, (27, 48), dtype=np.uint8), np.ones((40, 40), np.uint8))
+        g[640:940, 0:520] = 20  # a dark game: the lower side of the webcam cannot be seen
+        g[653:657, 0:495] = g[653:933, 491:495] = 230
+        grays.append(g)
+    known = (0, 204, 491, 276)
+    assert cam_by_size(grays, [known]) is None
+    box = cam_by_size(grays, [known, known])
+    assert box and abs(box[1] - 657) <= 4
+
+
 def test_the_clips_of_a_stream_agree_on_a_frame():
     assert usual_frame([(0, 286, 559, 342), (0, 187, 491, 276), (0, 640, 490, 275)]) == ((0, 187, 491, 276), 2)
 

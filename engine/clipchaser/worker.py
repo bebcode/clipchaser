@@ -355,7 +355,7 @@ class Worker:
             speech = hear([*hls_input(), "-i", vod.sound or vod.media])
             chat = moments.ChatLog(self.folder(stream["id"]) / "chat.jsonl")
             count, from_chat = share(wanted)
-            counts = moments.scan_chat(vod, chat, wanted, ctx, lambda: self._stream(
+            counts = moments.scan_chat(vod, chat, max(from_chat, (wanted + 1) // 2), ctx, lambda: self._stream(
                 stream["id"], hype=chat.curve(vod.duration)), show_early)
         self._stream(stream["id"], hype=moments.buckets(counts))
         # chosen as if nothing was shown early: a guess that did not last is an extra clip, it takes no better one's place
@@ -453,7 +453,7 @@ class Worker:
             other = clip.get("framed") and not alike(clip["cam"], usual)
             if (news and not clip.get("framed")) or (other and votes >= 2 and (news or clip["id"] == clip_id)):
                 src = self.folder(stream_id, clip["id"]) / "src.mp4"
-                box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [usual])
+                box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [usual] * votes)
                 if box and other and not overlap(box, clip["cam"]):
                     continue
                 with self.store.lock:

@@ -17,8 +17,8 @@ CAP_CHARS, HOOK_CHARS = 14, 17  # capitals that fit across the frame at those si
 CAM_H = 608  # webcam panel height: 1080 wide, 16:9
 SUB_Y = {"cam": 1500, "blur": 1460, "fill": 1400}
 HOOK_Y = {"cam": 790, "blur": 400, "fill": 400}
-OUTRO_LEN = 2.7  # added after the clip over its frozen last frame, so the punchline stays visible
-OUTRO_Y = 960
+OUTRO_LEN = 2.7  # the last seconds of the clip: viewers leave when the video goes on after its end
+OUTRO_Y = 1060  # between the face and the captions, both stay visible
 CARD_W, CARD_H, BUTTON_W, BELL_W = 960, 208, 330, 42
 CARD_IN, CARD_STEPS, CARD_RISE = 0.3, 10, 70  # seconds, straight pieces of the curve, pixels
 AVATAR = (164, 144)  # centre x and size of the avatar on the outro card: the same gap on every side
@@ -39,6 +39,8 @@ SWEARS = {
 }
 # people swear when something happens: in 8 streams this found moments that chat missed (docs/design.md)
 HEATED = {"tr": ["lan", "ulan"], "en": ["damn*", "wtf", "omg", "holy", "hell"]}
+# what Whisper writes for the first half of a swear word that is said fast: "uspı çocukları". Only before the second half
+SLURRED = {"tr": (re.compile(r"\w{0,4}sp[uıiü]"), "çocu")}
 INNOCENT = {"tr": ("sikke", "siklet", "siklon", "piçin")}  # begin like a swear word but are not
 
 Word = dict  # {"text", "start", "end"}
@@ -78,6 +80,14 @@ def matcher(profile: Profile) -> Callable[[str], bool]:
     return hit
 
 
+def slurred(word: str, following: str, profile: Profile) -> bool:
+    if profile.language not in SLURRED or "orospu*" in profile.censor_allowed:
+        return False
+    first, second = SLURRED[profile.language]
+    bare = fold(word.strip(".,!?…'\"’"), profile.language)
+    return bool(first.fullmatch(bare)) and fold(following, profile.language).startswith(second)
+
+
 def censor(words: list[Word], profile: Profile, on: bool | None = None) -> tuple[list[Word], list[Word]]:
     """Mask swear words as o**** and return the words to bleep. `on` is the clip's own switch; a word's own
     "censor" value beats the lists."""
@@ -85,10 +95,11 @@ def censor(words: list[Word], profile: Profile, on: bool | None = None) -> tuple
         return words, []
     hit = matcher(profile)
     out, bleeped = [], []
-    for w in words:
+    for w, following in itertools.zip_longest(words, words[1:]):
         parts = w["text"].split(" ")  # Whisper sometimes glues two words together
         own = w.get("censor")
-        hits = [bool(p) and (hit(p) if own is None else own) for p in parts]
+        then = [*parts[1:], (following or {"text": ""})["text"]]
+        hits = [bool(p) and (hit(p) or slurred(p, q, profile) if own is None else own) for p, q in zip(parts, then, strict=True)]
         if any(hits):
             text = " ".join(re.sub(r"(?<=\w)\w", "*", p) if h else p for p, h in zip(parts, hits, strict=True))
             out.append({**w, "text": text})
@@ -277,7 +288,6 @@ def outro(at: float, profile: Profile, avatar: bool) -> list[str]:
     ring = "".join(rf"\t({t},{t + 70},\frz{a})" for t, a in
                    zip(range(round(since * 1000), 5000, 70), (24, -21, 17, -13, 8, -4, 0), strict=False))
     out = [
-        event(4, at, end, rf"\an7\pos(0,0)\p1\1c&H000000&\alpha&HFF&{plain}\t(0,250,\alpha&H60&)", COVER),
         arrive(5, at, end, rf"\an5\p1\1c&H141414&{plain}", rounded(CARD_W, CARD_H, CARD_H // 2), W // 2, y),
         arrive(7, at, end, rf"\an4\fs{fit(name, 60, 10)}{plain}", escape(name), left, y - 25 if profile.handle else y),
         arrive(8, at, at + CLICK_SUBSCRIBE, rf"\an5\p1\1c&H3300FF&{plain}", button, bx, y, clicked),
@@ -443,5 +453,5 @@ def build_ass(edit: dict, profile: Profile, layout: str, avatar: bool = False) -
     if edit["captions"]:
         out += spoken(edit, profile, layout)
     if profile.outro:
-        out += outro(length, profile, avatar)
+        out += outro(max(0, length - OUTRO_LEN), profile, avatar)
     return "".join(out)
