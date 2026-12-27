@@ -42,7 +42,8 @@ HEATED = {"tr": ["lan", "ulan"], "en": ["damn*", "wtf", "omg", "holy", "hell"]}
 # what Whisper writes for the first half of a swear that is said fast: "uspı çocukları", "namına koyayım". Only before the
 # second half, the first may be a word of its own. (first half, how the second begins, the swear word it stands for)
 SLURRED = {"tr": [(re.compile(r"\w{0,4}sp[uıiü]"), ("çocu",), "orospu*"),
-                  (re.compile(r"namına|yamuna|amara|amana"), ("koy", "kod"), "amına*")]}
+                  (re.compile(r"namına|yamuna|amara|amana|abona"), ("koy", "kod"), "amına*"),
+                  (re.compile(r"ros"), ("bu",), "orospu*")]}  # "ros bu çocuğu"
 INNOCENT = {"tr": ("sikke", "siklet", "siklon", "piçin")}  # begin like a swear word but are not
 
 Word = dict  # {"text", "start", "end"}

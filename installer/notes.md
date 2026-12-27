@@ -2,6 +2,11 @@
 
 Kick ya da Twitch sohbetinin koptuğu anları bulup altyazılı dikey kliplere çeviren ücretsiz ve açık kaynak uygulama. Kendi bilgisayarında çalışır: hesap yok, reklam yok, bize hiçbir şey yüklenmez.
 
+**1.2.8 ile gelenler**
+
+- Oyundaki bir çerçeve artık daha da seyrek kamera sanılır: kenarları zor görünen bir çerçeve, içinde yüz yoksa kamera sayılmaz.
+- Altyazıda bölünerek yazılan iki küfür daha biplenir.
+
 **1.2.7 ile gelenler**
 
 - **Daha az sıkıcı klip.** Konuşmadan bulunan anlar, sohbet de gülmüşse alınır. Sohbeti az olan yayında eskisi gibi çalışır.
@@ -70,6 +75,11 @@ Kurulum gerisini indirir (macOS ve Linux'ta ilk açılış): diskte yaklaşık 8
 **Drop a stream link. We chase the clips.**
 
 A free, open-source app that finds the moments a Kick or Twitch chat went wild and turns them into vertical clips with captions. It runs on your own computer: no account, no ads, nothing is uploaded to us.
+
+**New in 1.2.8**
+
+- A frame in the game is taken for a webcam even less often: a frame with faint edges only counts when there is a face in it.
+- Two more Turkish swear words that the captions split into pieces are bleeped.
 
 **New in 1.2.7**
 

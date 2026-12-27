@@ -52,6 +52,8 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   3 Aralık yayınında kamera hiç yoktu, ama tek yanlış ölçüm kopyalanarak üç oy oluyordu (27 Aralık 2026). Çerçeve başka kliplerde
   ancak iki bağımsız ölçüm anlaşınca aranır. Kapaktaki yüz de önce böyle bir çerçeveden, yoksa kanalın başka gününden, o da yoksa
   klibin kendi kutusundan gelir. Tek klipte görülen yanlış kutu videoda hâlâ kalabilir: genişliği gerçek kameraya çok yakın.
+- Çizgilerinden biri zayıf çerçeve yalnızca içinde yüz varsa kabul edilir: 12 Aralık yayınında oyunun bir köşesi böyle kamera
+  sanıldı ve hazır videoya girdi.
 - Whisper bazen takılıp aynı kelimeyi yazar ("Hüseyin" 18 kez). Tekrarlar en az 6 fazla kelime edince klip önceki metin kapalı olarak bir kez daha
   dinlenir; tekrar orada yarıya inmediyse gerçekten söylenmiştir. Kelime olasılıkları ve sıkışma oranı bunu ele vermedi.
 - Az yazanı olan yayında eşik önce 5, yer kalırsa 3 kişiye iner. 37 kişinin yazdığı seyreltilmiş sohbette 1 yerine 5 an çıktı,
