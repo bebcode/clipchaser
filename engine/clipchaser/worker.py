@@ -324,7 +324,12 @@ class Worker:
 
         def share(wanted: int) -> tuple[int, int]:
             count = max(0, wanted - len(there()))
-            return count, count - round(count * moments.talk_share(self.store.list("clips"))) if speech else count
+            if not speech:
+                return count, count
+            talk = moments.talk_share(self.store.list("clips"))
+            if chat is not None:  # chat finds fewer dull ones; speech stays for a stream that few people watch
+                talk /= 2
+            return count, count - round(count * talk)
 
         def add(found: list[tuple], heard: bool = False) -> int:
             messages = chat.messages() if chat else []
@@ -376,7 +381,8 @@ class Worker:
         # what chat found is there to watch while the rest of the speech is heard
         left = count - len(best)
         if speech and left:
-            left -= add(moments.find_talk(self._heard(speech, hearing, ctx), left, profile.language, there()), heard=True)
+            left -= add(moments.find_talk(self._heard(speech, hearing, ctx), left, profile.language, there(),
+                                          chat.messages() if chat else ()), heard=True)
             add(busiest(counts, left, there()))
         if stream["platform"] != "file":
             chat.forget_people()

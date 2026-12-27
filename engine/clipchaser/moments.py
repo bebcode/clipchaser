@@ -43,6 +43,8 @@ LAUGH_WORD = re.compile(r"h+[aeıiu]+h+[aeıiu]+|^x+d+$|^lo+l$|^lmf?ao|^kekw+$|j
 LAUGH_ICON = re.compile("[😂🤣😹💀😆]")
 MASH = re.compile(r"asdf|sdfg|fghj|(?:sj|js|ks|sk|kd|dk|sh|hs){2,}")  # keyboard rows and "sjsj", "ksks"
 CONSONANTS = re.compile(r"[bcçdfgğhjklmnpqrsştvwxyz]+")
+LAUGHS = 0.3  # share of the chatters who laughed; below it chat was busy with something else
+AUDIENCE = 8  # people who write; fewer say nothing about how funny a moment is
 CROWD, CROWD_TIME = 6, 30  # people who write the same single word within these seconds: a giveaway or a request
 
 
@@ -146,8 +148,10 @@ def find_moments(counts: list[float], n: int, taken: list[tuple[int, int]] = ())
     return [(*clip(i, kind), round(windows[kind][1][i], 2)) for i, kind in sorted(picked)]
 
 
-def find_talk(words: list[dict], n: int, language: str, taken: list[tuple[int, int]] = ()) -> list[tuple[int, int]]:
-    """(start, end) of the stretches with the most heated words, sorted by time. `words`: what is said in the stream."""
+def find_talk(words: list[dict], n: int, language: str, taken: list[tuple[int, int]] = (),
+              messages: list[Message] = ()) -> list[tuple[int, int]]:
+    """(start, end) of the stretches with the most heated words, sorted by time. `words`: what is said in the stream.
+    `messages`: its chat. Where enough people write and hardly any of them laughs, the words were only an argument."""
     heated = matcher(Profile(language=language, censor_words=HEATED.get(language, [])))
     times = sorted(w["start"] for w in words if heated(w["text"]))
     scored = []
@@ -156,12 +160,13 @@ def find_talk(words: list[dict], n: int, language: str, taken: list[tuple[int, i
         if hot >= TALK_MIN and start >= SKIP_START:
             scored.append((-hot, start))
     picked: list[int] = []
+    boring: list[int] = []  # not tried again a few seconds further on
     for _, start in sorted(scored):
         if len(picked) >= n:
             break
-        if (all(abs(start - p) >= GAP for p in picked)
+        if (all(abs(start - p) >= GAP for p in picked) and all(abs(start - p) >= TALK_LEN for p in boring)
                 and not any(start < b and a < start + TALK_LEN for a, b in taken)):
-            picked.append(start)
+            (boring if ignored(messages, start, start + TALK_LEN) else picked).append(start)
     return [(p, p + TALK_LEN) for p in sorted(picked)]
 
 
@@ -203,13 +208,24 @@ def clip_count(length: float) -> int:
     return round(min(20, max(6, length / 1800)))
 
 
-def laughter(messages: list[Message], start: float, end: float) -> float:
-    """The share of the people writing in this moment who laughed. Chat answers late, so it looks a bit later."""
+def _writing(messages: list[Message], start: float, end: float) -> dict[str, bool]:
+    """Who wrote in this moment, and whether they laughed. Chat answers late, so it looks a bit later."""
     people: dict[str, bool] = {}
     for t, user, text in messages:
         if start + 15 <= t < end + 10 and not is_greeting(text):
             people[user] = people.get(user, False) or laughs(text)
-    return sum(people.values()) / max(8, len(people))
+    return people
+
+
+def laughter(messages: list[Message], start: float, end: float) -> float:
+    """The share of the people writing in this moment who laughed."""
+    people = _writing(messages, start, end)
+    return sum(people.values()) / max(AUDIENCE, len(people))
+
+
+def ignored(messages: list[Message], start: float, end: float) -> bool:
+    """Chat was there and did not laugh."""
+    return len(_writing(messages, start, end)) >= AUDIENCE and laughter(messages, start, end) < LAUGHS
 
 
 def funniest(found: list[tuple[int, int, float]], messages: list[Message], n: int) -> list[tuple[int, int, float]]:

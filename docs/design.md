@@ -72,7 +72,10 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 - Konuşmadan an bulma: 45 sn içinde en çok küfür ve hararetli kelime geçen yerler (`HEATED` + sansür listesi). Tek kanalın 8 yayınında
   elle seçilmiş 107 anın 34'ünü buldu, rastgele seçim yaklaşık 3 bulur. Şaşırma, gülme ve tekrar kelimeleri eklemek belirgin
   fayda sağlamadı. Seçilmiş anların bir kısmı zaten kelime aramasıyla bulunmuştu, gerçek başarı daha düşük olabilir.
-  Adayların yarısı sohbetten, yarısı konuşmadan gelir. 6 sa 53 dk'lık yayında 14 adayla, elle seçilen 7 klipten bulunan 1'den 5'e çıktı.
+  27 Aralık 2026: 6 yayında uygulamanın bulduğu 76 klip puanlandı. Konuşmadan gelen 35'in 16'sı kötüydü; sohbette yazanların 0,3'ten azı
+  gülmüşse 7'de 7'si kötü. Bu yüzden sohbet varken konuşmanın payı yarıya indi ve gülünmeyen an alınmaz (en az 8 kişi yazmışsa).
+  Ölçümde olmayan 1 Aralık yayınında 11 klipte eskisi 2 iyi / 6 orta / 3 kötü, yenisi 3 / 7 / 1. Benzetimde 68 klipte 20 iyi / 32 orta / 16 kötüden 21 / 37 / 10'a. Tek kanalda 28 ayar denendi: kötünün azalması güvenilir, iyinin
+  artması değil. Havuzu 3 kattan büyütmek fayda vermedi. Sohbet yoksa adayların yarısı konuşmadan gelir. 6 sa 53 dk'lık yayında 14 adayla, elle seçilen 7 klipten bulunan 1'den 5'e çıktı.
   Döküm kaba zamanlıdır, altyazı için kullanılmaz.
 - Dinleme en küçük yayın sürümünden yapılır ve sohbet okunurken sürer. NVIDIA kartı yoksa atlanır: CPU'da saatler sürer.
   6 sa 53 dk'lık yayın RTX 3050 Ti'de 7,5 dakikada döküldü (4 GB kart, 4'lü yığın).
