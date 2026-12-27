@@ -80,9 +80,9 @@ export function VideosPage() {
         )}
       </PageHeader>
       {error && (
-        <div className="mt-6 text-sm">
+        <p className="mt-6 text-sm text-destructive">
           <ErrorNote error={error} />
-        </div>
+        </p>
       )}
       {isPending && (
         <div className={GRID}>

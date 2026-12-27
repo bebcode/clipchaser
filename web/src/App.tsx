@@ -90,7 +90,7 @@ function Shell() {
       </Appear>
       {!editing && <NewVersion />}
       <main>
-        <Crash key={path}>
+        <Crash path={path}>
           <Switch>
             <Route path="/" component={Home} />
             <Route path="/yayinlar" component={StreamsPage} />
