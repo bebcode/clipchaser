@@ -75,7 +75,8 @@ while ($true) {
   if ($after -and $after -ne $before) { break }
   if (((Get-Date) - $from).TotalMinutes -gt 5) { Get-Content $log; Get-Process | Out-String; throw 'did not come back after the update' }
 }
-"update: $([int]((Get-Date) - $from).TotalSeconds) s, closed for $([int]((Get-Date) - $gone).TotalSeconds) s of them"
+$closed = if ($gone) { [int]((Get-Date) - $gone).TotalSeconds } else { 'too few to be seen' }  # it can be back between two looks
+"update: $([int]((Get-Date) - $from).TotalSeconds) s, closed for $closed s of them"
 if (-not (Invoke-RestMethod "$url/streams").Count) { throw 'the streams are gone after the update' }
 $now = Invoke-RestMethod "$url/version"
 if ($now.error -or $now.parts -or (Test-Path "$app\engine\update.txt")) { Get-Content $log; throw "the update left something: $($now | ConvertTo-Json)" }
