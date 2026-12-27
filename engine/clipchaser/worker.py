@@ -40,6 +40,11 @@ def new_edit(start: float, end: float) -> dict:
             "words": [], "style": None, "censor": None, "cuts": []}  # None: as in the profile
 
 
+def _measured(clips: list[dict]) -> list[tuple]:
+    """The webcam frames that count when clips are compared. Clips made before 1.2.6 do not say how theirs was found."""
+    return [tuple(c["cam"]) for c in clips if c.get("framed") and c.get("measured", True)]
+
+
 class Worker:
     def __init__(self, store: Store, publish: Callable[[dict], None]):
         self.store = store
@@ -263,7 +268,7 @@ class Worker:
         clip = self.store.add("clips", {
             "stream_id": stream["id"], "start": start, "end": end, "score": score, "chat": chat,
             "laughter": laughter, "heard": heard, "state": "new", "title": "", "description": None,
-            "ready": False, "transcribed": False, "cam": None, "framed": False, "cover": None,
+            "ready": False, "transcribed": False, "cam": None, "framed": False, "measured": False, "cover": None,
             "edit": new_edit(0, end - start), "revision": 0, "output": None})
         self.publish({"type": "clip", "id": clip["id"], "stream_id": stream["id"]})
         self.enqueue("fetch", stream["id"], clip["id"])
@@ -427,8 +432,8 @@ class Worker:
         ctx.progress(0.85, "camera")
         start, end = max(0, round(clip["start"] - first, 2)), min(clip["end"] - first, length)
         known = ([SAMPLE_CAM] if stream.get("sample") else
-                 [tuple(c["cam"]) for c in self.store.list("clips", stream["id"]) if c.get("framed")])
-        cam, framed = find_cam(src, start, end, known)
+                 _measured(self.store.list("clips", stream["id"])))
+        cam, framed, measured = find_cam(src, start, end, known)
         ffmpeg(["-ss", (start + end) / 2, "-i", src, "-frames:v", 1, "-vf", "scale=640:-2", "-q:v", 4, folder / "poster.jpg"],
                ctx)
         shows = {} if stream.get("sample") else look(src, start, end, cam if framed else None)
@@ -436,7 +441,7 @@ class Worker:
         if stream.get("sample"):
             edit["game_x"] = SAMPLE_GAME_X
         self._clip(clip["id"], ready=True, emptied=False, src_start=first, src_length=length, cam=cam, framed=framed,
-                   problems=None, edit=edit, revision=0, **shows)
+                   measured=measured, problems=None, edit=edit, revision=0, **shows)
         if framed and not stream.get("sample"):
             self._agree_on_frame(stream["id"], clip["id"], cam)
         # captions are part of watching a clip; without a graphics card they take too long to make for every candidate
@@ -448,7 +453,9 @@ class Worker:
         and in those that measured another: the edge of the game or of a window next to it can pass for a side. When three
         clips agree, a frame of quite another width that does not hold theirs is people or a wall in the game."""
         clips = [c for c in self.store.list("clips", stream_id) if c["ready"]]
-        usual, votes = usual_frame([tuple(c["cam"]) for c in clips if c.get("framed")])
+        usual, votes = usual_frame(_measured(clips))
+        if not votes:
+            return
         news = alike(cam, usual)
         for clip in clips:
             other = clip.get("framed") and not alike(clip["cam"], usual)
@@ -464,9 +471,10 @@ class Worker:
                     if not now or now["revision"] or now["output"]:  # never over the streamer's own edit
                         continue
                     if box:
-                        self._clip(clip["id"], cam=box, framed=True, edit={**now["edit"], "layout": "cam", "cam": box})
+                        self._clip(clip["id"], cam=box, framed=True, measured=False,
+                                   edit={**now["edit"], "layout": "cam", "cam": box})
                     elif fake:
-                        self._clip(clip["id"], framed=False, edit={**now["edit"], "layout": "blur"})
+                        self._clip(clip["id"], framed=False, measured=False, edit={**now["edit"], "layout": "blur"})
 
     def _words(self, clip: dict, ctx: Context) -> dict:
         src = self.folder(clip["stream_id"], clip["id"]) / "src.mp4"
@@ -523,7 +531,7 @@ class Worker:
             self.enqueue("render", stream["id"], clip["id"])
 
     def _faces_of_other_days(self, stream_id: str) -> list[tuple[Path, dict]]:
-        """For the covers of a stream in which the webcam was never on: the newest clips of the channel that show it."""
+        """For the covers of a stream without a sure webcam: the newest clips of the channel that show it."""
         channel = (self.store.get("streams", stream_id) or {}).get("channel")
         streams = [s for s in self.store.list("streams") if channel and s["channel"] == channel and s["id"] != stream_id]
         for stream in sorted(streams, key=lambda s: s["started"], reverse=True):
@@ -532,7 +540,10 @@ class Worker:
         return []
 
     def _with_webcam(self, clips: list[dict]) -> list[tuple[Path, dict]]:
-        return [(src, c["edit"]) for c in clips if c["ready"] and c.get("framed") and c["edit"]["cam"]
+        """Only with a frame that two clips agree on: a wall or a window in the game is taken for a webcam now and then."""
+        usual, votes = usual_frame(_measured([c for c in clips if c["ready"]]))
+        return [(src, c["edit"]) for c in clips
+                if votes >= 2 and c["ready"] and c.get("framed") and c["edit"]["cam"] and alike(c["cam"], usual)
                 and (src := self.folder(c["stream_id"], c["id"]) / "src.mp4").exists()]
 
     def make_cover(self, clip_id: str, ctx: Context, again: bool = True) -> None:
@@ -546,7 +557,7 @@ class Worker:
             clips = sorted(self.store.list("clips", clip["stream_id"]), key=lambda c: c["start"])
             turn = sum(c["start"] < clip["start"] and c["state"] != "rejected" for c in clips)
             others = tuple(self._with_webcam([c for c in clips if c["id"] != clip_id])
-                           or (() if clip["edit"]["cam"] else self._faces_of_other_days(clip["stream_id"])))
+                           or self._faces_of_other_days(clip["stream_id"]))
             cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx, turn, others)
             self._clip(clip_id, cover_at=time.time(), cover_revision=clip["revision"])
 

@@ -17,8 +17,7 @@ from .config import Profile
 from .media import FFMPEG, NO_WINDOW, Context, MediaError
 from .sources import PAGES, Message, Page, Vod
 
-MIN_LEN, MAX_LEN = 35, 60
-SHORTS = 57  # a bit under a minute
+MIN_LEN, MAX_LEN = 35, 57  # a bit under a minute: longer Shorts are blocked more easily
 WIN, LONG_WIN = 10, 40  # a sharp spike (a fail, a joke) and sustained hype (a story, a reveal)
 TAIL = 12  # seconds kept after the spike: chat laughs before the scene is over
 LEAD, LONG_LEAD = 25, 10  # seconds kept before the reaction: stream delay and build-up
@@ -174,11 +173,12 @@ def settle(start: float, end: float, words: list[dict], length: float) -> tuple[
         if gap >= 0.6 or (gap >= 0.1 and a["text"].endswith((".", "!", "?", "…"))):
             breaks.append((a["end"], b["start"]))
     starts = [max(b - 0.2, (a + b) / 2) for a, b in breaks]  # never inside the word before
-    begin = min((t for t in starts if start - 4 <= t <= start + 3), key=lambda t: abs(t - start), default=start)
+    near = [t for t in starts if start - 4 <= t <= start + 3 and (t >= start or end - t <= MAX_LEN)]
+    begin = min(near, key=lambda t: abs(t - start), default=start)
     # later is better than earlier: the clip must not stop before the punchline
     stops = [min(a + 0.8, (a + b) / 2 if b - a < 1.6 else b) for a, b in breaks]
     silent = any(a + 0.8 <= end <= b for a, b in breaks)
-    later = [t for t in stops if end <= t <= end + 10 and t - begin <= SHORTS]
+    later = [t for t in stops if end <= t <= end + 10 and t - begin <= MAX_LEN]
     earlier = [t for t in stops if end - 8 <= t < end]
     stop = end if silent else min(later) if later else max(earlier, default=end)
     if stop - begin < MIN_LEN / 2:

@@ -70,26 +70,27 @@ def sample(path: Path, start: float, end: float | None, samples: int = 9) -> lis
         cap.release()
 
 
-def find_cam(path: Path, start: float = 0, end: float | None = None, known: list[Box] = ()) -> tuple[Box | None, bool]:
-    """The webcam as (x, y, w, h) in 1920x1080 pixels, and whether a real frame was measured around it.
+def find_cam(path: Path, start: float = 0, end: float | None = None, known: list[Box] = ()) -> tuple[Box | None, bool, bool]:
+    """The webcam as (x, y, w, h) in 1920x1080 pixels, whether it has a real frame, and whether that was measured here,
+    around a face, and not only looked for: a frame copied from another clip says nothing about that one.
     A face without a frame may just as well be a game character. `known`: frames measured in other clips of the stream,
     for the clips where the streamer looks away."""
     grays = sample(path, start, end)
     face_box, framed = cam_by_face(grays)
     if framed:
-        return face_box, True
+        return face_box, True, True
     box = cam_by_size(grays, known)
     if box and face_box and not holds(box, face_box):  # a faint frame somewhere else than the face
         each = [k for i, k in enumerate(known) if not any(alike(k, other) for other in known[:i])]
         box = cam_by_size(grays, each)
     if box:
-        return box, True
+        return box, True, False
     half = len(grays) // 2  # a webcam that is switched on or off during the clip
     for part in (grays[half:], grays[:half + 1]):
         box, framed = cam_by_face(part)
         if framed:
-            return box, True
-    return face_box, False
+            return box, True, True
+    return face_box, False, False
 
 
 def alike(a: Box, b: Box) -> bool:
@@ -97,8 +98,10 @@ def alike(a: Box, b: Box) -> bool:
     return all(abs(a[i] - b[i]) <= 6 for i in (0, 2, 3))
 
 
-def usual_frame(cams: list[Box]) -> tuple[Box, int]:
+def usual_frame(cams: list[Box]) -> tuple[Box | None, int]:
     """The frame most clips of a stream agree on, and how many do."""
+    if not cams:
+        return None, 0
     votes = [sum(alike(a, b) for b in cams) for a in cams]
     return cams[votes.index(max(votes))], max(votes)
 

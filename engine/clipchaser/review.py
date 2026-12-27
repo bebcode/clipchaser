@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .captions import fold, kept_parts, matcher
 from .config import Profile
-from .speech import PART
+from .speech import PART, unlooped
 
 AGREE = 0.7  # captions less like the second hearing than this are not to be trusted
 LAUGHS = 0.3  # share of the chatters who laughed; below it chat was busy with something else
@@ -37,7 +37,7 @@ def second_hearing(path: Path, language: str, first: float, last: float) -> list
     if any(p not in heard for p in parts):
         return None
     return [{**w, "start": round(w["start"] - first, 2), "end": round(w["end"] - first, 2)}
-            for p in parts for w in heard[p] if first <= middle(w) <= last]
+            for w in unlooped([w for p in parts for w in heard[p] if first <= middle(w) <= last])]
 
 
 def middle(word: Word) -> float:

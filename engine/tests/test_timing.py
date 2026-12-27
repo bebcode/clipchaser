@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from clipchaser.media import Context, duration_of, ffmpeg, from_zero
-from clipchaser.speech import on_voice, unstuck
+from clipchaser.speech import on_voice, unlooped, unstuck
 
 
 def sound(*parts):
@@ -44,3 +44,12 @@ def test_footage_is_moved_to_begin_at_zero(tmp_path):
     assert from_zero(path, ctx) == pytest.approx(1.5, abs=0.1)
     assert from_zero(path, ctx) == 0 and duration_of(path) == pytest.approx(2, abs=0.2)
     assert [p.name for p in tmp_path.iterdir()] == ["src.part.mp4"]
+
+
+def test_a_loop_of_whisper_is_written_once():
+    def texts(said):
+        return " ".join(w["text"] for w in unlooped([{"text": t} for t in said.split()]))
+
+    assert texts("bak Hüseyin Hüseyin, Hüseyin. hüseyin geldi") == "bak Hüseyin geldi"
+    assert texts("evet " + "ne oldu galiba " * 5 + "tamam") == "evet ne oldu galiba tamam"
+    assert texts("yok yok yok abi ne oldu ne oldu") == "yok yok yok abi ne oldu ne oldu"

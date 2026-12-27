@@ -177,6 +177,7 @@ def test_a_clip_ends_after_the_sentence():
     assert start == pytest.approx(7.8) and end == pytest.approx(42.0 + 0.8, abs=0.3)
     assert settle(7.8, 47, words, 80)[1] == 47  # already silent
     assert settle(20, 60, [], 80) == (20, 60)
+    assert settle(10, 67, [{"text": "a", "start": 7.5, "end": 66}], 80)[0] == 10  # already as long as it may be
 
 
 def test_a_clip_does_not_grow_past_a_short():
