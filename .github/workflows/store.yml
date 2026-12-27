@@ -1,0 +1,46 @@
+name: Store package
+
+# The package for the Microsoft Store is an experiment: nothing here is published.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["installer/store/**", ".github/workflows/store.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python pack.py
+        env:
+          PYTHONUTF8: 1
+      - name: Build
+        run: installer/store/pack.ps1 -Zip (Get-Item dist/*.zip).FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipChaser-Store
+          path: dist/*.msix
+      - name: Install, start, make a clip, remove
+        shell: powershell
+        run: installer/store/check.ps1 -Package (Get-Item dist/*.msix).FullName
+      - name: Windows App Certification Kit
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          $kit = "${env:ProgramFiles(x86)}/Windows Kits/10/App Certification Kit/appcert.exe"
+          & $kit reset | Out-Null
+          & $kit test -appxpackagepath (Get-Item dist/*.msix).FullName -reportoutputpath "$PWD/dist/certification.xml"
+          [xml]$report = Get-Content dist/certification.xml
+          "overall: $($report.REPORT.OVERALL_RESULT)"
+          $report.SelectNodes('//TEST') | ForEach-Object { "$($_.RESULT.InnerText)  $($_.NAME)"; $_.MESSAGES.MESSAGE | Select-Object -First 15 | ForEach-Object { "    $($_.TEXT)" } }

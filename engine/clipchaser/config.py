@@ -1,8 +1,10 @@
 """Paths and the streamer profile."""
 
+import ctypes
 import json
 import logging
 import os
+import sys
 import threading
 from pathlib import Path
 from typing import Literal, get_args
@@ -10,9 +12,26 @@ from typing import Literal, get_args
 from platformdirs import user_data_path
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
+
+def _package() -> str:
+    """The name of the package from the Microsoft Store that we run in, or nothing. Its files cannot be changed."""
+    if sys.platform != "win32":
+        return ""
+    size, name = ctypes.c_uint32(256), ctypes.create_unicode_buffer(256)
+    return "" if ctypes.WinDLL("kernel32").GetCurrentPackageFamilyName(ctypes.byref(size), name) else name.value
+
+
+def _usual() -> Path:
+    """Windows moves what a package writes to AppData into a folder of the package. By its real name others find it too."""
+    if STORE:
+        return user_data_path() / "Packages" / STORE / "LocalCache" / "Local" / "clipchaser"
+    return user_data_path("clipchaser", appauthor=False)
+
+
+STORE = _package()
 LOCATION = "location.txt"
 FIXED = bool(os.environ.get("CLIPCHASER_DATA"))  # whoever set this decides, not the panel
-BASE = Path(os.environ.get("CLIPCHASER_DATA") or user_data_path("clipchaser", appauthor=False))
+BASE = Path(os.environ.get("CLIPCHASER_DATA") or _usual())
 
 
 def _chosen() -> Path:
@@ -27,6 +46,8 @@ DATA = BASE if FIXED else _chosen()
 # Hugging Face only hands out the speech models: no usage statistics, and not the account someone is signed in with
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("HF_HUB_DISABLE_IMPLICIT_TOKEN", "1")
+if STORE:  # so that they are gone with the package
+    os.environ.setdefault("HF_HUB_CACHE", str(_usual() / "models"))
 ASSETS = Path(__file__).parent / "assets"
 WEB = Path(__file__).parent / "web"
 

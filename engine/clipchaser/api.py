@@ -391,6 +391,8 @@ def create_app(start_worker: bool = True) -> FastAPI:
     @app.post("/api/update")
     def update_ytdlp():
         """Stream sites change often; a newer yt-dlp is the usual fix. Takes effect after a restart."""
+        if config.STORE:
+            raise HTTPException(409, "downloader_failed")
         if not updating.acquire(blocking=False):
             raise HTTPException(409, "busy")
         command = [sys.executable, "-m", "pip", "install", "-U", "yt-dlp"]

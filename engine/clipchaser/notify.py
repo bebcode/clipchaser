@@ -9,7 +9,7 @@ from xml.sax.saxutils import escape
 from . import config
 from .media import NO_WINDOW
 
-APP = "BEBCODE.ClipChaser"
+APP = f"{config.STORE}!ClipChaser" if config.STORE else "BEBCODE.ClipChaser"
 TEXTS = {
     "tr": {"done": "{n} an bulundu", "none": "Klip olacak bir an bulunamadı", "failed": "Tarama tamamlanamadı"},
     "en": {"done": "Moments found: {n}", "none": "No moments found for a clip", "failed": "The scan could not be finished"},
@@ -54,7 +54,8 @@ def scan_ended(state: str, clips: int, title: str) -> None:
     language = config.load_profile().notify
     if not language or not possible():
         return
-    _register()
+    if not config.STORE:  # its manifest has all of that
+        _register()
     subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-Command", SHOW], creationflags=NO_WINDOW,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      env={**os.environ, "CLIPCHASER_TOAST": message(language, state, clips, title), "CLIPCHASER_APP": APP})

@@ -299,6 +299,8 @@ export type Version = {
   /** null: this is the newest one */
   newest: string | null
   page: string
+  /** from the Microsoft Store, which updates everything */
+  store: boolean
   /** installed by the setup program: ClipChaser can renew itself */
   own: boolean
   /** and there is a version that it can take */
