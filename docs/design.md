@@ -52,8 +52,14 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   beşi de tam sohbetin listesiyle örtüştü. Kalabalık yayınların listesi değişmedi.
 - Kalabalık sohbet komik an demek değil: çekiliş, selam ve veda da kalabalık. Elle seçilmiş 46 klip (11 Kick yayını, tek kanal)
   ile elenen adaylar karşılaştırıldı: gülenlerin oranı ayırt ediyor (AUC 0,75), mesaj sayısı etmiyor (0,37).
-  Bu yüzden istenenin 1,5 katı kalabalık an bulunur, en çok gülünenler kalır. İlk 8'e giren seçilmiş klip 32'den 38'e çıktı.
-  Gülme tek başına bulucu olarak kötüydü; yalnızca sıralamada kullanılır.
+  Bu yüzden önce kalabalık anlar bulunur, sonra en çok gülünenler kalır. Gülme tek başına bulucu olarak kötüydü (izlenen videolara
+  da gülünüyor); yalnızca sıralamada kullanılır.
+- 27 Aralık 2026: istenenin 1,5 yerine 3 katı an bulunur, gülme rastgele harflerden de ("sjsjsj") tanınır, `!komut`lar ve kalabalığın
+  aynı anda yazdığı tek kelime sayılmaz. Yöntemi gizlenerek puanlanan 3 yayında, yöntem başına 16 anda: eskisi 5 iyi, 7 orta, 4 kötü;
+  yenisi 8, 7, 1. Örnek küçük ve tek kanal. Sesli harfi bol karışık yazı ("hakahakhska") hâlâ kaçıyor.
+- Sohbet, olay bitmeden gülüyor: olay tepeden ortanca 6 sn sonra bitiyor. Klibe sondan 12 sn eklendi (`TAIL`); 24 olayda sonu kesilen
+  9'dan 2'ye indi, klipler ortalama 8 sn uzadı. Elle kesilmiş 30 klipten ise biraz uzaklaşıyor (son farkı 9,3'ten 13,4 sn'ye):
+  fazlasını kısaltmak, eksik sonu fark etmekten kolay. Başı daha geriden almak (28, 32 sn) belirgin fayda vermedi.
 - Klip sayısı verilmezse saatte iki, en az 6, en çok 20.
 - Denendi, eklenmedi: ses yüksekliğiyle an bulma (7 bilinen klibin ilk 14 adayda 0'ı), Kick'in otomatik altyazısı (Türkçe yayında
   yarısı Hintçe), Whisper'ın emin olmadığı kelimeleri işaretleme (hataların %29'unu yakaladı).

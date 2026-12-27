@@ -20,6 +20,7 @@ from .sources import PAGES, Message, Page, Vod
 MIN_LEN, MAX_LEN = 35, 60
 SHORTS = 57  # a bit under a minute
 WIN, LONG_WIN = 10, 40  # a sharp spike (a fail, a joke) and sustained hype (a story, a reveal)
+TAIL = 12  # seconds kept after the spike: chat laughs before the scene is over
 LEAD, LONG_LEAD = 25, 10  # seconds kept before the reaction: stream delay and build-up
 GAP = 90  # minimum seconds between two moments
 MIN_CHATTERS = (5, 3)  # small channels: what five people did not fill may be three; fewer is never a moment
@@ -37,9 +38,13 @@ GREETINGS = set("sa as selam selamlar slm sea selamünaleyküm selamunaleykum al
 # letters are squeezed ("selaaam" -> "selam") before the lookup, so the list is squeezed the same way
 GREETINGS = {re.sub(r"(.)\1+", r"\1", w) for w in GREETINGS}
 GREETING_EMOTE = re.compile(r"\[emote:\d+:[^\]]*(SA|wave|hi|hello)\]", re.I)
-# "KEKW", "xD", "ahaha", "sjdkfjs": also inside emote names such as "[emote:1:channelxd]"
-LAUGH = re.compile(r"kekw|lul\b|lol\b|lmao|xd+\b|h[aeı]h[aeı]|jaja|[skdjfgşlh]{5,}|laugh|icant|😂|🤣|💀", re.I)
 EMOTE = re.compile(r"\[emote:\d+:([^\]]*)\]")
+LAUGH_EMOTE = re.compile(r"kek(?!bye)|haha|lul|lol|lmao|xd|icant|laugh|gagaga", re.I)  # also in "[emote:1:channelxd]"
+LAUGH_WORD = re.compile(r"h+[aeıiu]+h+[aeıiu]+|^x+d+$|^lo+l$|^lmf?ao|^kekw+$|jaja|^rofl")
+LAUGH_ICON = re.compile("[😂🤣😹💀😆]")
+MASH = re.compile(r"asdf|sdfg|fghj|(?:sj|js|ks|sk|kd|dk|sh|hs){2,}")  # keyboard rows and "sjsj", "ksks"
+CONSONANTS = re.compile(r"[bcçdfgğhjklmnpqrsştvwxyz]+")
+CROWD, CROWD_TIME = 6, 30  # people who write the same single word within these seconds: a giveaway or a request
 
 
 @functools.lru_cache(100_000)  # the same messages are counted again after every page read closely
@@ -49,6 +54,47 @@ def is_greeting(text: str) -> bool:
     words = EMOTE.sub(" ", text).replace("I", "ı").replace("İ", "i").lower()
     words = [re.sub(r"(.)\1+", r"\1", w) for w in re.findall(r"\w+", words)]
     return bool(words) and all(w in GREETINGS for w in words)
+
+
+def _lower(text: str) -> str:
+    return text.replace("I", "ı").replace("İ", "i").lower()
+
+
+def is_mash(word: str) -> bool:
+    """Letters hit at random, "sjdkfjs". Stretched words ("offff") are squeezed first, so they do not count."""
+    word = re.sub(r"(.)\1+", r"\1", word)
+    if len(word) < 5 or not word.isalpha():
+        return False
+    runs = [len(r) for r in CONSONANTS.findall(word)]
+    longest = max(runs, default=0)
+    return bool(MASH.search(word)) or longest >= 5 or (len(word) >= 8 and longest >= 4 and sum(runs) / len(word) >= 0.75)
+
+
+@functools.lru_cache(100_000)
+def laughs(text: str) -> bool:
+    if LAUGH_ICON.search(text) or any(LAUGH_EMOTE.search(e) for e in EMOTE.findall(text)):
+        return True
+    plain = re.sub(r"https?://\S+|@\S+", " ", _lower(EMOTE.sub(" ", text)))
+    return any(LAUGH_WORD.search(w) or is_mash(w) for w in re.findall(r"[^\W\d_]+", plain))
+
+
+def reactions(messages: list[Message]) -> list[Message]:
+    """Chat without commands and without the one word that a crowd writes at once: giveaways are not funny."""
+    said: dict[str, list[Message]] = {}
+    for m in messages:
+        word = _lower(m[2]).strip()
+        if word and " " not in word and not laughs(m[2]):
+            said.setdefault(word, []).append(m)
+    crowd = set()
+    for same in said.values():
+        same.sort(key=lambda m: m[0])
+        first = 0
+        for last in range(len(same)):
+            while same[last][0] - same[first][0] > CROWD_TIME:
+                first += 1
+            if last - first + 1 >= CROWD and len({m[1] for m in same[first:last + 1]}) >= CROWD:
+                crowd.update(same[first:last + 1])
+    return [m for m in messages if not m[2].startswith("!") and m not in crowd]
 
 
 def find_moments(counts: list[float], n: int, taken: list[tuple[int, int]] = ()) -> list[tuple[int, int, float]]:
@@ -72,7 +118,7 @@ def find_moments(counts: list[float], n: int, taken: list[tuple[int, int]] = ())
             hot = 0  # how long chat stays hot after the spike
             while i + WIN + hot < length and hot < MAX_LEN and score[i + WIN + hot] >= score[i] * 0.5:
                 hot += 1
-            start, tail = max(0, i - LEAD), WIN + hot
+            start, tail = max(0, i - LEAD), WIN + hot + TAIL
         else:
             start, tail = max(0, i - LONG_LEAD), LONG_WIN + 5
         return start, min(length, start + min(MAX_LEN, max(MIN_LEN, i - start + tail)))
@@ -162,12 +208,13 @@ def laughter(messages: list[Message], start: float, end: float) -> float:
     people: dict[str, bool] = {}
     for t, user, text in messages:
         if start + 15 <= t < end + 10 and not is_greeting(text):
-            people[user] = people.get(user, False) or bool(LAUGH.search(text))
+            people[user] = people.get(user, False) or laughs(text)
     return sum(people.values()) / max(8, len(people))
 
 
 def funniest(found: list[tuple[int, int, float]], messages: list[Message], n: int) -> list[tuple[int, int, float]]:
     """Chat is also busy during giveaways, greetings and goodbyes; laughing tells the moments apart (docs/design.md)."""
+    messages = reactions(messages)
     best = sorted(found, key=lambda m: laughter(messages, m[0], m[1]), reverse=True)[:n]
     return sorted(best)
 
