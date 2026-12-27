@@ -31,6 +31,12 @@ def test_censor_masks_swears_but_not_lookalikes():
     assert len(beeps) == 3
 
 
+def test_a_slurred_swear_is_bleeped_only_before_its_second_half():
+    assert [w["text"] for w in censor(words("Uğur uspı çocuklarını gördü"), Profile())[1]] == ["uspı"]
+    assert not censor(words("uspı dedi çocuklar"), Profile())[1]
+    assert not censor(words("uspı çocuklarını"), Profile(language="en"))[1]
+
+
 def test_own_words_and_switching_censor_off():
     assert censor(words("Salak!"), Profile(censor_words=["salak"]))[0][0]["text"] == "S****!"
     assert censor(words("orospu"), Profile(censor=False)) == (words("orospu"), [])

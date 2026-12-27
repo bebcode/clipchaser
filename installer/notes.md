@@ -2,6 +2,15 @@
 
 Kick ya da Twitch sohbetinin koptuğu anları bulup altyazılı dikey kliplere çeviren ücretsiz ve açık kaynak uygulama. Kendi bilgisayarında çalışır: hesap yok, reklam yok, bize hiçbir şey yüklenmez.
 
+**1.2.6 ile gelenler**
+
+- **Daha iyi anlar.** ClipChaser artık üç kat fazla ana bakar ve sohbetin güldüğü anları öne alır. "sjsjsj" gibi rastgele harfleri ve KEKW gibi emojileri de gülme sayar, çekilişleri ve komutları saymaz.
+- **Klip olay bitmeden kesilmez.** Sohbet güldükten sonra 12 saniye daha sürer. Klipler bu yüzden biraz uzadı, yine de bir dakikanın altında.
+- **Kapanış kartı** videoyu uzatmaz, son saniyelerin üstünde görünür.
+- Kapakta yüz yerine oyun karakteri çıkması düzeltildi. Oyundaki bir çerçeve artık daha seyrek kamera sanılır.
+- Altyazı takılıp aynı kelimeyi art arda yazarsa o klip bir kez daha dinlenir. Kaçan bir küfür de artık bipleniyor.
+- Yenilikler yeni taradığın yayınlarda geçerli olur.
+
 **1.2.5 ile gelenler**
 
 - **Güncellemede kurulum ekranı yok.** Yeni sürüm arka planda iner, yalnızca değişen parçalar indirilir ve ClipChaser'ı kapatınca kurulur. Beklemek istemezsen **Yeniden başlat** de. Ayarlar'dan kapatabilirsin. 1.2.4 ve öncesinden bu sürüme geçerken kurulum penceresini son bir kez görürsün.
@@ -56,6 +65,15 @@ Kurulum gerisini indirir (macOS ve Linux'ta ilk açılış): diskte yaklaşık 8
 **Drop a stream link. We chase the clips.**
 
 A free, open-source app that finds the moments a Kick or Twitch chat went wild and turns them into vertical clips with captions. It runs on your own computer: no account, no ads, nothing is uploaded to us.
+
+**New in 1.2.6**
+
+- **Better moments.** ClipChaser now looks at three times as many moments and puts the ones that made chat laugh first. Letters hit at random ("sjsjsj") and emotes like KEKW count as laughing, giveaways and commands do not.
+- **Clips last until the scene is over.** They go on for 12 seconds after chat laughs. Clips are a bit longer because of that, but still under a minute.
+- The **end card** no longer makes the video longer, it appears over the last seconds.
+- Fixed covers with a game character in place of your face. A frame in the game is taken for a webcam less often.
+- When the captions get stuck on one word, that clip is heard once more. A swear word that was missed is now bleeped.
+- This applies to streams you scan from now on.
 
 **New in 1.2.5**
 

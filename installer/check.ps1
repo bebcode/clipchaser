@@ -75,6 +75,7 @@ while ($true) {
   if ($after -and $after -ne $before) { break }
   if (((Get-Date) - $from).TotalMinutes -gt 5) { Get-Content $log; Get-Process | Out-String; throw 'did not come back after the update' }
 }
+if (-not $gone) { $gone = Get-Date }  # it came back between two looks
 "update: $([int]((Get-Date) - $from).TotalSeconds) s, closed for $([int]((Get-Date) - $gone).TotalSeconds) s of them"
 if (-not (Invoke-RestMethod "$url/streams").Count) { throw 'the streams are gone after the update' }
 $now = Invoke-RestMethod "$url/version"
@@ -96,7 +97,14 @@ $window = Get-Process | Where-Object MainWindowTitle -eq 'ClipChaser'
 if (-not $window) { throw 'no window to close' }
 $window | ForEach-Object { $_.CloseMainWindow() | Out-Null }
 for ($i = 0; $i -lt 60; $i++) { if (Test-Path "$app\engine\updated.txt") { break }; Start-Sleep 2 }
-if (-not (Test-Path "$app\engine\updated.txt")) { Get-Content $log; throw 'the update was not installed on closing' }
+if (-not (Test-Path "$app\engine\updated.txt")) {
+  Get-Content $log
+  # still open, or did the setup not end? What keeps ClipChaser open: a panel, work, or the update itself
+  Get-Process pythonw, update* -ErrorAction SilentlyContinue | Format-Table Id, StartTime, MainWindowTitle | Out-String
+  try { Invoke-RestMethod "$url/version" | ConvertTo-Json; Invoke-RestMethod "$url/streams" | ConvertTo-Json -Depth 5 } catch { "closed: $_" }
+  Get-ChildItem "$app\engine\*.txt", "$app\engine\setup.*" | Format-Table Name, LastWriteTime | Out-String
+  throw 'the update was not installed on closing'
+}
 Start-Sleep 5
 if (Get-NetTCPConnection -LocalPort 4747 -State Listen -ErrorAction SilentlyContinue) { throw 'opened by itself after it was closed' }
 'installed on closing'

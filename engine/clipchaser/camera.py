@@ -9,6 +9,7 @@ CAM_PER_FACE = 4.5  # webcam width / face width (head-and-shoulders framing)
 FACE_STILL = 10  # px; a face moving less than this is a poster, a menu icon or an idle game character
 EDGE_STABLE = 0.6  # an edge seen in this share of frames is part of the layout, not the content
 BORDER_MIN = 0.45  # a side must be a stable line along this share of its length
+LINE_MIN = 0.4  # the better of the top and the bottom, once two clips agree on the frame: in a dark game the other one is lost
 SCREEN_EDGE = 0.5  # score of the screen edge as a side; below a real border
 CAM_ASPECT = (1.6, 1.95)
 
@@ -69,22 +70,27 @@ def sample(path: Path, start: float, end: float | None, samples: int = 9) -> lis
         cap.release()
 
 
-def find_cam(path: Path, start: float = 0, end: float | None = None, known: list[Box] = ()) -> tuple[Box | None, bool]:
-    """The webcam as (x, y, w, h) in 1920x1080 pixels, and whether a real frame was measured around it.
+def find_cam(path: Path, start: float = 0, end: float | None = None, known: list[Box] = ()) -> tuple[Box | None, bool, bool]:
+    """The webcam as (x, y, w, h) in 1920x1080 pixels, whether it has a real frame, and whether that was measured here,
+    around a face, and not only looked for: a frame copied from another clip says nothing about that one.
     A face without a frame may just as well be a game character. `known`: frames measured in other clips of the stream,
     for the clips where the streamer looks away."""
     grays = sample(path, start, end)
     face_box, framed = cam_by_face(grays)
     if framed:
-        return face_box, True
-    if box := cam_by_size(grays, known):
-        return box, True
+        return face_box, True, True
+    box = cam_by_size(grays, known)
+    if box and face_box and not holds(box, face_box):  # a faint frame somewhere else than the face
+        each = [k for i, k in enumerate(known) if not any(alike(k, other) for other in known[:i])]
+        box = cam_by_size(grays, each)
+    if box:
+        return box, True, False
     half = len(grays) // 2  # a webcam that is switched on or off during the clip
     for part in (grays[half:], grays[:half + 1]):
         box, framed = cam_by_face(part)
         if framed:
-            return box, True
-    return face_box, False
+            return box, True, True
+    return face_box, False, False
 
 
 def alike(a: Box, b: Box) -> bool:
@@ -92,14 +98,17 @@ def alike(a: Box, b: Box) -> bool:
     return all(abs(a[i] - b[i]) <= 6 for i in (0, 2, 3))
 
 
-def usual_frame(cams: list[Box]) -> tuple[Box, int]:
+def usual_frame(cams: list[Box]) -> tuple[Box | None, int]:
     """The frame most clips of a stream agree on, and how many do."""
+    if not cams:
+        return None, 0
     votes = [sum(alike(a, b) for b in cams) for a in cams]
     return cams[votes.index(max(votes))], max(votes)
 
 
-def overlap(a: Box, b: Box) -> bool:
-    return all(a[i] < b[i] + b[i + 2] and b[i] < a[i] + a[i + 2] for i in (0, 1))
+def holds(a: Box, b: Box) -> bool:
+    """The middle of b is in a: both were measured around the same face."""
+    return all(a[i] < b[i] + b[i + 2] / 2 < a[i] + a[i + 2] for i in (0, 1))
 
 
 def stable_edges(grays, x0: int = 0, y0: int = 0, x1: int = 1920, y1: int = 1080):
@@ -120,17 +129,21 @@ def cam_by_size(grays, known: list[Box]) -> Box | None:
     if not grays or not known:
         return None
     stable = stable_edges(grays).astype(np.float32)
-    best, best_score = None, BORDER_MIN
+    best, best_score, faint = None, BORDER_MIN, []
     for x, _, w, h in {tuple(k) for k in known}:
+        sure = sum(alike((x, 0, w, h), k) for k in known) >= 2
         rows = stable[:, x:x + w].mean(axis=1)
         # every side that is not the edge of the screen must be there; the weakest one is the score
         sides = [stable[:, max(0, c - 2):c + 3].max(axis=1) for c in (x, x + w) if 5 < c < 1915]
         for y in range(0, 1080 - h + 1):
             lines = [rows[max(0, r - 2):r + 3].max() for r in (y, y + h) if 5 < r < 1075]
-            score = min([*lines, *(side[y:y + h].mean() for side in sides)], default=0)
+            upright = [side[y:y + h].mean() for side in sides]
+            score = min([*lines, *upright], default=0)
             if score > best_score:
                 best, best_score = (x, y, w, h), score
-    return best
+            if sure and upright and lines and min(upright) >= BORDER_MIN and max(lines) >= LINE_MIN:
+                faint.append((max(lines) + min(upright), (x, y, w, h)))
+    return best or max(faint, default=(0, None))[1]
 
 
 def face_detector(kind: str = "frontalface_default"):

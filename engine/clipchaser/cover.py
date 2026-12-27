@@ -345,9 +345,11 @@ def panels(kind: str, frame, edit: dict, look, up: int = 0):
     return np.clip(picture, 0, 255).astype(np.uint8)
 
 
-def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn: int = 0, others: tuple = ()) -> None:
+def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn: int = 0, others: tuple = (),
+         sure: bool = True) -> None:
     """Everything the streamer did not choose is chosen here. `turn`: how many clips of the stream come before this one.
-    `others`: (footage, edit) of the stream's clips that show the webcam, for clips that do not."""
+    `others`: (footage, edit) of the stream's clips that show the webcam, for clips that do not.
+    `sure`: the clip's own webcam frame is right; if not, the faces of `others` come first."""
     import cv2
     import numpy as np
 
@@ -360,7 +362,7 @@ def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn:
         return [edit["start"] + (edit["end"] - edit["start"]) * (i + 0.5) / n for i in range(n)]
 
     sampled, detector, known = frames(src, spread(edit)), face_detector(), portraits()
-    who, look, cut = chosen.get("face"), None, None
+    who, look, mine, cut = chosen.get("face"), None, None, None
     if who is None and chosen.get("kind") == "front" and known:  # a webcam picture is too small to be cut out well
         who = known[turn % len(known)]
     if who in known:
@@ -369,12 +371,15 @@ def make(src: Path, out: Path, clip: dict, profile: Profile, ctx: Context, turn:
     elif who != "none":
         if edit["layout"] == "cam" and edit["cam"]:
             seen = [webcam(f, edit) for f in frames(src, moment("look"))] if chosen.get("look") is not None else []
-            look = (seen and best_look(seen, detector)) or best_look([webcam(f, edit) for f in sampled], detector)
+            look = seen and best_look(seen, detector)
+            mine = None if look else best_look([webcam(f, edit) for f in sampled], detector)
+            look = look or (mine if sure else None)
         if others and not look:
             at = turn % len(others)
             near = [best_look([webcam(f, other) for f in frames(path, spread(other))], detector)
                     for path, other in (others[at:] + others[:at])[:2]]
             look = best_look([found[0] for found in near if found], detector)  # the better of two
+        look = look or mine
     kind = chosen.get("kind") or TURNS[turn % len(TURNS)]
     if not look:
         kind = "scene"

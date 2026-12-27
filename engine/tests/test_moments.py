@@ -14,7 +14,9 @@ from clipchaser.moments import (
     find_talk,
     funniest,
     is_greeting,
+    laughs,
     laughter,
+    reactions,
     scan_chat,
     settle,
     top_words,
@@ -134,7 +136,7 @@ def test_laughing_beats_a_busier_giveaway():
 
 @pytest.mark.parametrize("text", ["daha sonra", "abla bak", "sahne", "aşkım", "şahane", "mahalle", "kek yedik"])
 def test_ordinary_words_are_not_laughter(text):
-    assert not moments.LAUGH.search(text)
+    assert not laughs(text)
 
 
 def test_longer_streams_get_more_clips():
@@ -175,6 +177,7 @@ def test_a_clip_ends_after_the_sentence():
     assert start == pytest.approx(7.8) and end == pytest.approx(42.0 + 0.8, abs=0.3)
     assert settle(7.8, 47, words, 80)[1] == 47  # already silent
     assert settle(20, 60, [], 80) == (20, 60)
+    assert settle(10, 67, [{"text": "a", "start": 7.5, "end": 66}], 80)[0] == 10  # already as long as it may be
 
 
 def test_a_clip_does_not_grow_past_a_short():
@@ -191,3 +194,41 @@ def test_the_streamers_decisions_move_the_share_of_speech_a_little():
     assert 0.45 < moments.talk_share(clips(True, reason="dull") * 2) < 0.5
     assert moments.talk_share(clips(True, reason="dull") * 50) == 0.3
     assert moments.talk_share(clips(True, state="kept") * 50 + clips(False, reason="dull") * 50) == 0.7
+
+
+LAUGHING = """KWKWLWLLWLW
+AŞKDWŞDKWŞDKWŞDKWŞDKEŞDKWŞDKW
+NSJSJSNSJSNSJWWHWHSJ
+[emote:5747946:collectiblessadKEK]
+[emote:37226:KEKW]
+[emote:2356617:channelxd]
+bayılcak şimdi sopdjgposd
+Jsjwjwjkw ya sully yine sopa çıkarmasın
+ashdahsghadhghadhgadg
+ahhahahahahhahahah
+asdfşgkjaşikdsfg
+sjdkfjs
+😂"""
+SERIOUS = """ohhhhhhhhh
+oww yeahhhhh
+selammmmmmmmmmmssssssss
+deliballlll
+Yarma knkkkkk
+ya KİCKKKKK
+Aynen abi
+JUMPSCARE YEDİK
+horon iyileştirirrr
+[emote:4148074:HYPERCLAP]
+@asdfgh haklı"""
+
+
+def test_laughing_is_told_from_stretched_words():
+    assert [t for t in LAUGHING.splitlines() if not laughs(t)] == []
+    assert [t for t in SERIOUS.splitlines() if laughs(t)] == []
+
+
+def test_a_word_from_a_crowd_and_commands_are_no_reaction():
+    crowd = [(100 + i, f"p{i}", "ben") for i in range(8)]
+    kept = [(103, "a", "KEKW"), (104, "b", "ben"), (500, "c", "ben"), (105, "d", "nasıl ya")]
+    assert reactions([*crowd, *kept, (106, "e", "!katıl")]) == [kept[0], kept[2], kept[3]]
+    assert len(reactions([(100 + i, f"p{i}", "KEKW") for i in range(8)])) == 8

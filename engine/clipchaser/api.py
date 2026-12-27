@@ -60,6 +60,17 @@ SAFE = {
 }
 
 
+class PanelNews(StreamingResponse):
+    """A panel that goes away while a line is sent to it leaves body() waiting at that line, and its `finally` runs whenever
+    Python cleans up. Until then it would count as open, and ClipChaser would not end."""
+
+    async def __call__(self, scope, receive, send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            await self.body_iterator.aclose()
+
+
 class Events:
     """Sends worker news to every open panel."""
 
@@ -429,7 +440,7 @@ def create_app(start_worker: bool = True) -> FastAPI:
             finally:
                 events.clients.discard(q)
 
-        return StreamingResponse(body(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
+        return PanelNews(body(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
 
     # ---------- profile ----------
     @app.get("/api/profile")

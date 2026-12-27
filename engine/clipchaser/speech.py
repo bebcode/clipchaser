@@ -141,7 +141,26 @@ def listen(source: list, length: int, language: str, path: Path, ctx: Context) -
                 ctx.progress(len(heard) * PART / max(length, PART), "listen")
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
-    return [w for start in sorted(heard) for w in heard[start]]
+    return unlooped([w for start in sorted(heard) for w in heard[start]])
+
+
+def unlooped(words: list[dict]) -> list[dict]:
+    """Whisper can get stuck and write one word or a few over and over. Said four times or more, only the first is kept."""
+    texts = [w["text"].lower().strip(".,!?…") for w in words]
+    out, i = [], 0
+    while i < len(words):
+        for size in (1, 2, 3, 4):
+            times = 1
+            while texts[i:i + size] == texts[i + times * size:i + (times + 1) * size]:
+                times += 1
+            if times >= 4:
+                out += words[i:i + size]
+                i += times * size
+                break
+        else:
+            out.append(words[i])
+            i += 1
+    return out
 
 
 def unstuck(words: list[dict]) -> list[dict]:
@@ -219,9 +238,19 @@ def transcribe(path: Path, language: str, ctx: Context) -> list[dict]:
     audio = np.frombuffer(pcm.stdout, dtype=np.float32)
     if not len(audio):
         return []
-    # no initial_prompt (its words leak into the text), and condition_on_previous_text stays on
+    words = _written(model, audio, language, ctx)
+    stuck = len(words) - len(unlooped(words))
+    if stuck >= 6:  # or really said that often: then the second try has it too. "yok yok yok yok" is no loop
+        again = _written(model, audio, language, ctx, condition_on_previous_text=False)
+        if again and len(again) - len(unlooped(again)) < stuck / 2:
+            words = again
+    return on_voice(unstuck(words), audio)
+
+
+def _written(model, audio, language: str, ctx: Context, **options) -> list[dict]:
+    # no initial_prompt (its words leak into the text), and condition_on_previous_text stays on for the first try
     segments, info = model.transcribe(audio, language=language, word_timestamps=True, vad_filter=True,
-                                      suppress_tokens=_masks(model))
+                                      suppress_tokens=_masks(model), **options)
     words: list[dict] = []
     for segment in segments:
         ctx.progress(0.1 + 0.9 * segment.end / max(1, info.duration), "speech")
@@ -236,4 +265,4 @@ def transcribe(path: Path, language: str, ctx: Context) -> list[dict]:
                 words[-1]["end"] = round(w.end, 3)
             else:
                 words.append({"text": text, "start": round(w.start, 3), "end": round(w.end, 3)})
-    return on_voice(unstuck(words), audio)
+    return words

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import ClientDisconnect
 
 from clipchaser import api, config, worker
 from clipchaser.media import part_of
@@ -128,6 +129,23 @@ def test_a_panel_that_left_at_once_is_not_counted(app):
     listen = next(r.endpoint for r in app.routes if getattr(r, "path", "") == "/api/events")
     asyncio.run(listen(None))
     assert not app.state.in_use()
+
+
+def test_a_panel_that_leaves_during_a_line_is_not_counted(app):
+    listen = next(r.endpoint for r in app.routes if getattr(r, "path", "") == "/api/events")
+
+    async def leave():
+        async def send(message):
+            if message["type"] == "http.response.body":
+                assert app.state.in_use()
+                raise OSError
+
+        answer = await listen(None)
+        with pytest.raises((OSError, ClientDisconnect)):
+            await answer({"type": "http", "asgi": {"spec_version": "2.4"}}, None, send)
+        return answer, app.state.in_use()  # still held, so Python has not cleaned up for us
+
+    assert asyncio.run(leave())[1] is False
 
 
 def test_the_finished_videos_of_every_stream_are_together(app, tmp_path):

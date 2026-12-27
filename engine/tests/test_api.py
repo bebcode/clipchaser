@@ -79,7 +79,7 @@ def test_a_file_becomes_a_finished_clip(client, video):
     assert client.patch(f"/api/clips/{clip['id']}", json={"edit": {**edit, "words": words}}).json()["captions"][0]["words"]
     assert client.post(f"/api/clips/{clip['id']}/render").status_code == 202
     done = wait(lambda: client.get(f"/api/clips/{clip['id']}").json()["output"])
-    assert done["duration"] == pytest.approx(4 + 2.7, abs=0.15)
+    assert done["duration"] == pytest.approx(4, abs=0.15)  # the end card adds nothing
     other = client.post(f"/api/clips/{clip['id']}/copy").json()
     assert other["id"] != clip["id"] and other["output"] is None and other["edit"]["words"][0]["text"] == "merhaba"
     assert client.put("/api/profile/sound", content=b"not a sound").status_code == 422
@@ -92,9 +92,9 @@ def test_a_file_becomes_a_finished_clip(client, video):
     assert client.patch(f"/api/clips/{other['id']}", json={"edit": shorter}).json()["censored"] == []
     assert client.post(f"/api/clips/{other['id']}/render").status_code == 202
     done = wait(lambda: client.get(f"/api/clips/{other['id']}").json()["output"])
-    assert done["duration"] == pytest.approx(3 + 2.7, abs=0.15)
+    assert done["duration"] == pytest.approx(3, abs=0.15)
     with av.open(next((config.DATA / "streams").glob(f"*/{other['id']}/clip.mp4"))) as made:  # no holes in the sound
-        assert sum(f.samples for f in made.decode(audio=0)) / 48000 == pytest.approx(3 + 2.7, abs=0.05)
+        assert sum(f.samples for f in made.decode(audio=0)) / 48000 == pytest.approx(3, abs=0.05)
     file = client.get(f"/api/clips/{clip['id']}/output?download=1")
     assert file.status_code == 200 and "a%20b%20c.mp4" in file.headers["content-disposition"]
     assert client.get(f"/api/clips/{clip['id']}/video", headers={"Range": "bytes=0-9"}).status_code == 206
@@ -225,7 +225,7 @@ def test_a_lost_connection_is_tried_again(tmp_path, monkeypatch, drops):
     monkeypatch.setattr(worker, "ffmpeg", download)
     monkeypatch.setattr(worker, "duration_of", lambda path: 70)
     monkeypatch.setattr(worker, "from_zero", lambda path, ctx: 0)
-    monkeypatch.setattr(worker, "find_cam", lambda *a: ((0, 0, 100, 100), False))
+    monkeypatch.setattr(worker, "find_cam", lambda *a: ((0, 0, 100, 100), False, False))
     monkeypatch.setattr(worker.Worker, "_vod", lambda self, stream: Vod("kick", "", "", "", "", 0, 5000, "https://x/a.m3u8"))
     stream = store.add("streams", {"platform": "kick", "url": "x", "duration": 5000})
     clip = w.add_clip(stream, 1000, 1040, 1.0, [])
@@ -252,7 +252,7 @@ def test_a_wrong_webcam_frame_is_put_right_by_the_other_clips(tmp_path, monkeypa
 
     def measured(cam, **more):
         clip = w.add_clip(stream, 1000, 1040, 1.0, [])
-        store.update("clips", clip["id"], ready=True, framed=cam is not None, cam=cam, **more)
+        store.update("clips", clip["id"], ready=True, cam=cam, **{"framed": cam is not None, "measured": True, **more})
         if cam:
             w._agree_on_frame(stream["id"], clip["id"], cam)
         return clip["id"]
@@ -261,11 +261,16 @@ def test_a_wrong_webcam_frame_is_put_right_by_the_other_clips(tmp_path, monkeypa
     none, elsewhere = measured(None), measured((1400, 700, 300, 170))
     right = (0, 187, 491, 276)
     measured(right)
+    copied = measured(right, measured=False)  # looked for with the size of the one before: no vote of its own
     assert tuple(store.get("clips", wrong)["cam"]) == (0, 286, 559, 342)  # one against one
+    store.update("clips", copied, framed=False, revision=1)
     measured(right)
     late = measured((0, 200, 600, 350))
     cams = {id: tuple(store.get("clips", id)["cam"]) for id in (wrong, edited, none, elsewhere, late)}
     assert cams == {wrong: right, none: right, late: right, edited: (0, 286, 540, 330), elsewhere: (1400, 700, 300, 170)}
+    assert store.get("clips", elsewhere)["framed"]
+    measured(right, measured=False)  # three agree, two of them on their own: people in the game are no webcam
+    assert not store.get("clips", elsewhere)["framed"] and store.get("clips", elsewhere)["edit"]["layout"] == "blur"
     store.close()
 
 
@@ -504,10 +509,17 @@ def test_a_stream_without_a_webcam_borrows_the_face_of_another_day(tmp_path, mon
     today, old, new, other = (store.add("streams", {"platform": "kick", "channel": c, "started": s})["id"]
                               for c, s in (("a", 9), ("a", 1), ("a", 5), ("b", 7)))
     clips = {}
-    for stream in (old, new, other):
-        clip = store.add("clips", {"stream_id": stream, "ready": True, "framed": True, "edit": {"cam": [0, 0, 320, 180]}})
-        clips[stream] = work.folder(stream, clip["id"]) / "src.mp4"
-        clips[stream].touch()
-    assert [src for src, _ in work._faces_of_other_days(today)] == [clips[new]]
+    def add(stream, cam=(0, 0, 320, 180)):
+        clip = store.add("clips", {"stream_id": stream, "ready": True, "framed": True, "cam": cam, "edit": {"cam": cam}})
+        src = work.folder(stream, clip["id"]) / "src.mp4"
+        src.touch()
+        clips.setdefault(stream, []).append(src)
+
+    for stream in (old, new, other, old, new, other):
+        add(stream)
+    add(new, (900, 300, 190, 103))  # a window in the game
+    add(today, (900, 300, 190, 103))
+    assert not work._with_webcam(store.list("clips", today))
+    assert {src for src, _ in work._faces_of_other_days(today)} == set(clips[new][:2])
     assert [src for src, _ in work._faces_of_other_days(other)] == []
     store.close()

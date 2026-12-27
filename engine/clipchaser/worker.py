@@ -15,7 +15,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from . import config, cover, moments, notify, review, sources
-from .camera import alike, cam_by_size, find_cam, overlap, sample, usual_frame
+from .camera import alike, cam_by_size, find_cam, holds, sample, usual_frame
 from .captions import HEATED
 from .footage import look
 from .media import Cancelled, Context, MediaError, codecs, duration_of, ffmpeg, from_zero, hls_input, part_of
@@ -38,6 +38,17 @@ def new_edit(start: float, end: float) -> dict:
     return {"start": start, "end": end, "hook": "", "hook_on": True, "hook_style": None,
             "layout": "blur", "cam": None, "game_x": 0.5, "light": 0, "hide": [], "captions": True,
             "words": [], "style": None, "censor": None, "cuts": []}  # None: as in the profile
+
+
+def _measured(clips: list[dict]) -> list[tuple]:
+    """The webcam frames that count when clips are compared. Clips made before 1.2.6 do not say how theirs was found."""
+    return [tuple(c["cam"]) for c in clips if c.get("framed") and c.get("measured", True)]
+
+
+def _sure(clips: list[dict]) -> list[tuple]:
+    """Those that two clips agree on: a wall or a window in the game is taken for a webcam now and then."""
+    cams = _measured(clips)
+    return [a for a in cams if sum(alike(a, b) for b in cams) >= 2]
 
 
 class Worker:
@@ -263,7 +274,7 @@ class Worker:
         clip = self.store.add("clips", {
             "stream_id": stream["id"], "start": start, "end": end, "score": score, "chat": chat,
             "laughter": laughter, "heard": heard, "state": "new", "title": "", "description": None,
-            "ready": False, "transcribed": False, "cam": None, "framed": False, "cover": None,
+            "ready": False, "transcribed": False, "cam": None, "framed": False, "measured": False, "cover": None,
             "edit": new_edit(0, end - start), "revision": 0, "output": None})
         self.publish({"type": "clip", "id": clip["id"], "stream_id": stream["id"]})
         self.enqueue("fetch", stream["id"], clip["id"])
@@ -355,7 +366,7 @@ class Worker:
             speech = hear([*hls_input(), "-i", vod.sound or vod.media])
             chat = moments.ChatLog(self.folder(stream["id"]) / "chat.jsonl")
             count, from_chat = share(wanted)
-            counts = moments.scan_chat(vod, chat, wanted, ctx, lambda: self._stream(
+            counts = moments.scan_chat(vod, chat, max(from_chat, (wanted + 1) // 2), ctx, lambda: self._stream(
                 stream["id"], hype=chat.curve(vod.duration)), show_early)
         self._stream(stream["id"], hype=moments.buckets(counts))
         # chosen as if nothing was shown early: a guess that did not last is an extra clip, it takes no better one's place
@@ -427,8 +438,8 @@ class Worker:
         ctx.progress(0.85, "camera")
         start, end = max(0, round(clip["start"] - first, 2)), min(clip["end"] - first, length)
         known = ([SAMPLE_CAM] if stream.get("sample") else
-                 [tuple(c["cam"]) for c in self.store.list("clips", stream["id"]) if c.get("framed")])
-        cam, framed = find_cam(src, start, end, known)
+                 _sure(self.store.list("clips", stream["id"])))
+        cam, framed, measured = find_cam(src, start, end, known)
         ffmpeg(["-ss", (start + end) / 2, "-i", src, "-frames:v", 1, "-vf", "scale=640:-2", "-q:v", 4, folder / "poster.jpg"],
                ctx)
         shows = {} if stream.get("sample") else look(src, start, end, cam if framed else None)
@@ -436,7 +447,7 @@ class Worker:
         if stream.get("sample"):
             edit["game_x"] = SAMPLE_GAME_X
         self._clip(clip["id"], ready=True, emptied=False, src_start=first, src_length=length, cam=cam, framed=framed,
-                   problems=None, edit=edit, revision=0, **shows)
+                   measured=measured, problems=None, edit=edit, revision=0, **shows)
         if framed and not stream.get("sample"):
             self._agree_on_frame(stream["id"], clip["id"], cam)
         # captions are part of watching a clip; without a graphics card they take too long to make for every candidate
@@ -445,21 +456,32 @@ class Worker:
 
     def _agree_on_frame(self, stream_id: str, clip_id: str, cam: tuple) -> None:
         """A webcam keeps its size. Look for the frame the stream's clips agree on in the clips that came without one,
-        and in those that measured another: the edge of the game or of a window next to it can pass for a side."""
+        and in those that measured another: the edge of the game or of a window next to it can pass for a side. When three
+        clips agree, a frame of quite another width that does not hold theirs is people or a wall in the game."""
         clips = [c for c in self.store.list("clips", stream_id) if c["ready"]]
-        usual, votes = usual_frame([tuple(c["cam"]) for c in clips if c.get("framed")])
-        news = alike(cam, usual) and votes <= 2  # the first frame, or the second that confirms one
+        usual, votes = usual_frame(_measured(clips))
+        if not votes:
+            return
+        news = alike(cam, usual)
+        agree = sum(bool(c.get("framed")) and alike(c["cam"], usual) for c in clips)
         for clip in clips:
+            # without a frame: looked at when a second clip confirms it
             other = clip.get("framed") and not alike(clip["cam"], usual)
-            if (news and not clip.get("framed")) or (other and votes >= 2 and (news or clip["id"] == clip_id)):
+            if (news and votes == 2 and not clip.get("framed")) or (other and votes >= 2 and (news or clip["id"] == clip_id)):
                 src = self.folder(stream_id, clip["id"]) / "src.mp4"
-                box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [usual])
-                if box and other and not overlap(box, clip["cam"]):
-                    continue
+                box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [usual] * votes)
+                if box and other and not holds(box, clip["cam"]):
+                    box = None
+                fake = not box and other and agree >= 3 and abs(clip["cam"][2] - usual[2]) > 0.15 * usual[2]
                 with self.store.lock:
                     now = self.store.get("clips", clip["id"])
-                    if box and now and not now["revision"] and not now["output"]:  # never over the streamer's own edit
-                        self._clip(clip["id"], cam=box, framed=True, edit={**now["edit"], "layout": "cam", "cam": box})
+                    if not now or now["revision"] or now["output"]:  # never over the streamer's own edit
+                        continue
+                    if box:
+                        self._clip(clip["id"], cam=box, framed=True, measured=False,
+                                   edit={**now["edit"], "layout": "cam", "cam": box})
+                    elif fake:
+                        self._clip(clip["id"], framed=False, measured=False, edit={**now["edit"], "layout": "blur"})
 
     def _words(self, clip: dict, ctx: Context) -> dict:
         src = self.folder(clip["stream_id"], clip["id"]) / "src.mp4"
@@ -516,7 +538,7 @@ class Worker:
             self.enqueue("render", stream["id"], clip["id"])
 
     def _faces_of_other_days(self, stream_id: str) -> list[tuple[Path, dict]]:
-        """For the covers of a stream in which the webcam was never on: the newest clips of the channel that show it."""
+        """For the covers of a stream without a sure webcam: the newest clips of the channel that show it."""
         channel = (self.store.get("streams", stream_id) or {}).get("channel")
         streams = [s for s in self.store.list("streams") if channel and s["channel"] == channel and s["id"] != stream_id]
         for stream in sorted(streams, key=lambda s: s["started"], reverse=True):
@@ -525,7 +547,9 @@ class Worker:
         return []
 
     def _with_webcam(self, clips: list[dict]) -> list[tuple[Path, dict]]:
-        return [(src, c["edit"]) for c in clips if c["ready"] and c.get("framed") and c["edit"]["cam"]
+        sure = _sure(clips)
+        return [(src, c["edit"]) for c in clips
+                if c["ready"] and c.get("framed") and c["edit"]["cam"] and any(alike(c["cam"], cam) for cam in sure)
                 and (src := self.folder(c["stream_id"], c["id"]) / "src.mp4").exists()]
 
     def make_cover(self, clip_id: str, ctx: Context, again: bool = True) -> None:
@@ -539,8 +563,11 @@ class Worker:
             clips = sorted(self.store.list("clips", clip["stream_id"]), key=lambda c: c["start"])
             turn = sum(c["start"] < clip["start"] and c["state"] != "rejected" for c in clips)
             others = tuple(self._with_webcam([c for c in clips if c["id"] != clip_id])
-                           or (() if clip["edit"]["cam"] else self._faces_of_other_days(clip["stream_id"])))
-            cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx, turn, others)
+                           or self._faces_of_other_days(clip["stream_id"]))
+            mine = clip["edit"]["cam"]
+            # a frame the streamer chose is right; one that no other clip has may be a part of the game
+            sure = bool(mine) and (mine != clip["cam"] or not clip["framed"] or any(alike(mine, cam) for cam in _sure(clips)))
+            cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx, turn, others, sure)
             self._clip(clip_id, cover_at=time.time(), cover_revision=clip["revision"])
 
     def _render(self, task: dict, ctx: Context) -> None:
