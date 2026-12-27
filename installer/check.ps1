@@ -75,6 +75,7 @@ while ($true) {
   if ($after -and $after -ne $before) { break }
   if (((Get-Date) - $from).TotalMinutes -gt 5) { Get-Content $log; Get-Process | Out-String; throw 'did not come back after the update' }
 }
+if (-not $gone) { $gone = Get-Date }  # it came back between two looks
 "update: $([int]((Get-Date) - $from).TotalSeconds) s, closed for $([int]((Get-Date) - $gone).TotalSeconds) s of them"
 if (-not (Invoke-RestMethod "$url/streams").Count) { throw 'the streams are gone after the update' }
 $now = Invoke-RestMethod "$url/version"
