@@ -29,6 +29,7 @@ import {
 import { toast } from "sonner"
 import { Link, useLocation } from "wouter"
 
+import { ErrorNote, toastError } from "@/components/error-note"
 import { Boxes } from "@/components/boxes"
 import { CaptionStyleMenu } from "@/components/caption-style"
 import { ResultPlayer } from "@/components/clip-player"
@@ -84,7 +85,7 @@ import {
   pauses,
 } from "@/lib/cuts"
 import { precise } from "@/lib/format"
-import { errorText, t, useLocale } from "@/lib/i18n"
+import { t, useLocale } from "@/lib/i18n"
 import { openings } from "@/lib/openings"
 import { HOOK_Y, SUB_Y } from "@/lib/stage"
 import { useDraft } from "@/lib/use-draft"
@@ -106,7 +107,7 @@ export function EditorPage({ id }: { id: string }) {
   if (error)
     return (
       <p className="mx-auto max-w-6xl px-4 py-16 text-destructive">
-        {errorText(error)}
+        <ErrorNote error={error} />
       </p>
     )
   if (!clip || !profile)
@@ -177,7 +178,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
     if (clip.transcribed || speech || asked.current) return
     asked.current = true
     api(`/clips/${clip.id}/transcribe`, { method: "POST" }).catch((e) =>
-      toast.error(errorText(e))
+      toastError(e)
     )
   }, [clip.id, clip.transcribed, speech])
 
@@ -209,7 +210,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
       await api(`/clips/${clip.id}/render`, { method: "POST" })
       setResult(false)
     } catch (e) {
-      toast.error(errorText(e))
+      toastError(e)
     }
   }
 
@@ -219,7 +220,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
       queryClient.invalidateQueries({ queryKey: [`/clips/${clip.id}`] })
       return true
     } catch (e) {
-      toast.error(errorText(e))
+      toastError(e)
       return false
     }
   }
@@ -232,7 +233,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
       toast.success(t("copied", { n: other.version ?? 2 }))
       go(`/klip/${other.id}`)
     } catch (e) {
-      toast.error(errorText(e))
+      toastError(e)
     }
   }
 
@@ -508,7 +509,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                       onClick={() =>
                         api(`/clips/${clip.id}/transcribe`, {
                           method: "POST",
-                        }).catch((e) => toast.error(errorText(e)))
+                        }).catch((e) => toastError(e))
                       }
                     >
                       {t("transcribe")}
@@ -534,7 +535,7 @@ function Editor({ clip, profile }: { clip: ClipDetail; profile: Profile }) {
                           queryClient.setQueryData(["/profile"], saved)
                           toast.success(t("learned", { w: write }))
                         } catch (e) {
-                          toast.error(errorText(e))
+                          toastError(e)
                         }
                       }}
                       onBan={async (word) => {
@@ -682,7 +683,7 @@ function HearAgain({ clip }: { clip: ClipDetail }) {
           <AlertDialogAction
             onClick={() =>
               api(`/clips/${clip.id}/transcribe`, { method: "POST" }).catch(
-                (e) => toast.error(errorText(e))
+                (e) => toastError(e)
               )
             }
           >

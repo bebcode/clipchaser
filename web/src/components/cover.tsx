@@ -17,8 +17,8 @@ import {
   Wand2,
 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Colour } from "@/components/ui/colour"
 import { Label } from "@/components/ui/label"
@@ -26,7 +26,7 @@ import { Scale } from "@/components/caption-style"
 import { Textarea } from "@/components/ui/textarea"
 import { Tiles } from "@/components/ui/tiles"
 import { api, get, queryClient, type ClipDetail, type Cover } from "@/lib/api"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 const AUTO: Cover = {
@@ -88,7 +88,7 @@ export function CoverMenu({
       )
     },
     scope: { id: `cover-${clip.id}` }, // one after the other
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const add = useMutation({
     mutationFn: (file: File) =>
@@ -97,7 +97,7 @@ export function CoverMenu({
       await queryClient.invalidateQueries({ queryKey: ["/faces"] })
       choose.mutate({ face: id })
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const remove = useMutation({
     mutationFn: (id: string) => api(`/faces/${id}`, { method: "DELETE" }),
@@ -105,7 +105,7 @@ export function CoverMenu({
       await queryClient.invalidateQueries({ queryKey: ["/faces"] })
       choose.mutate({ face: null })
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const { mutate } = choose
   const send = useCallback(() => {

@@ -32,7 +32,11 @@ class Cancelled(Exception):
 
 
 class MediaError(Exception):
-    pass
+    """A code that the panel explains (web/src/lib/errors.ts). The detail, for example what ffmpeg said, is for the log."""
+
+    def __init__(self, code: str, detail: str = ""):
+        super().__init__(code)
+        self.detail = detail
 
 
 class Context:
@@ -87,7 +91,8 @@ def ffmpeg(args: list, ctx: Context, duration: float = 0, message: str = "", cwd
     reader.join(2)
     ctx.check()
     if proc.returncode:
-        raise MediaError("".join(errors).strip()[-600:] or f"ffmpeg exit {proc.returncode}")
+        said = "".join(errors).strip()[-600:] or f"ffmpeg exit {proc.returncode}"
+        raise MediaError("disk_full" if "No space left on device" in said else "video_failed", said)
 
 
 def part_of(path: Path) -> Path:

@@ -1,3 +1,4 @@
+import { ErrorNote, toastError } from "@/components/error-note"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Check, Clapperboard, Download, Play } from "lucide-react"
 import { useState } from "react"
@@ -12,7 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { VideoDialog } from "@/components/video-dialog"
 import { api, get, queryClient, type Video } from "@/lib/api"
 import { clock } from "@/lib/format"
-import { errorText, t, useLocale } from "@/lib/i18n"
+import { t, useLocale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 const query = get<Video[]>("/videos")
@@ -35,7 +36,7 @@ export function VideosPage() {
         )
       ),
     onError: (e) => {
-      toast.error(errorText(e))
+      toastError(e)
       queryClient.invalidateQueries({ queryKey: query.queryKey })
     },
   })
@@ -46,7 +47,7 @@ export function VideosPage() {
       }),
     onSuccess: ({ folder, saved }) =>
       toast.success(t("savedAll", { n: saved }), { description: folder }),
-    onError: (e) => toast.error(errorText(e)),
+    onError: (e) => toastError(e),
   })
   const count = (shared: boolean) =>
     data?.filter((v) => !!v.shared_at === shared).length ?? 0
@@ -79,7 +80,9 @@ export function VideosPage() {
         )}
       </PageHeader>
       {error && (
-        <p className="mt-6 text-sm text-destructive">{errorText(error)}</p>
+        <p className="mt-6 text-sm text-destructive">
+          <ErrorNote error={error} />
+        </p>
       )}
       {isPending && (
         <div className={GRID}>

@@ -60,9 +60,23 @@ jobs:
           Expand-Archive $zip stage
           & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" /Qp "/DVersion=$($zip.BaseName -replace 'ClipChaser-')" "/DSource=$PWD/stage/ClipChaser" "/DUv=$((Get-Command uv).Source)" installer/clipchaser.iss
           if ($LASTEXITCODE) { exit 1 }
-          Get-Item dist/ClipChaser-Setup.exe | Select-Object Name, Length
+          # the zip gets the small setup that updates an installed ClipChaser from it
+          & "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe" /Qp /DUpdate "/DVersion=$($zip.BaseName -replace 'ClipChaser-')" "/DSource=$PWD/stage/ClipChaser" installer/clipchaser.iss
+          if ($LASTEXITCODE) { exit 1 }
+          python -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1], 'a').write('dist/update.exe', 'ClipChaser/update.exe')" $zip
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Item dist/*.exe, $zip | Select-Object Name, Length
+      - name: Install without admin rights
+        run: installer/check_user.ps1
       - name: Install, start, make clips, remove
         run: installer/check.ps1
+      - name: Update an older version
+        run: installer/check_old.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClipChaser
+          path: zip/*.zip
+          overwrite: true
       - uses: actions/upload-artifact@v4
         with:
           name: ClipChaser-Setup

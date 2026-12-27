@@ -3,6 +3,7 @@ import { FolderOpen, LoaderCircle } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
+import { ErrorNote, toastError } from "@/components/error-note"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -17,7 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { api, get, type Health, type Plan } from "@/lib/api"
 import { size } from "@/lib/format"
-import { errorText, t, useLocale } from "@/lib/i18n"
+import { t, useLocale } from "@/lib/i18n"
 
 const post = <T,>(path: string, json?: unknown) =>
   api<T>(path, { method: "POST", ...(json !== undefined && { json }) })
@@ -63,7 +64,7 @@ export function PlaceButton() {
   }, [arrived])
   useEffect(() => {
     if (!failed) return
-    toast.error(errorText(new Error(failed)))
+    toastError(failed)
     reset()
   }, [failed, reset])
   const error = pick.error ?? look.error ?? move.error
@@ -128,7 +129,9 @@ export function PlaceButton() {
           </form>
           <div role="status" className="min-h-10 text-sm wrap-anywhere">
             {error ? (
-              <p className="text-destructive">{errorText(error)}</p>
+              <p className="text-destructive">
+                <ErrorNote error={error} />
+              </p>
             ) : busy ? (
               <p>
                 {state?.progress != null && state.progress < 1

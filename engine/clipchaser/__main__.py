@@ -1,5 +1,6 @@
 import argparse
 import logging
+import os
 import socket
 import subprocess
 import sys
@@ -7,10 +8,14 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from pathlib import Path
 
 from . import config
 
 claims = []  # what claim() holds, until the setup of a newer version needs it
+HOME = Path(__file__).parents[2]
+TROUBLE = HOME / "engine" / "setup.code"  # ClipChaser.bat leaves the number of the error there
+REPAIRED = "CLIPCHASER_REPAIRED"  # set for the start after repair(): it is tried once, then the panel says what is wrong
 ALONE = 20  # seconds without a window before ClipChaser ends; the first window needs some of them to open
 
 
@@ -51,6 +56,44 @@ def unclaim() -> None:
 
     while claims:
         ctypes.WinDLL("kernel32").CloseHandle(ctypes.c_void_p(claims.pop()))
+
+
+def wait_for_setup() -> bool:
+    """Opened while clipchaser.iss replaces the program: that takes seconds. True when it did, and this process is outdated."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.OpenMutexW.restype = ctypes.c_void_p
+    waited = False
+    for _ in range(1200):  # at most ten minutes
+        held = kernel.OpenMutexW(0x100000, False, "ClipChaser setup")  # SYNCHRONIZE
+        if not held:
+            break
+        kernel.CloseHandle(ctypes.c_void_p(held))
+        waited = True
+        time.sleep(0.5)
+    return waited
+
+
+def repair() -> None:
+    """Lets ClipChaser.bat install what the setup could not, without its console. It cannot replace files that we use, so we
+    end, and it opens ClipChaser again."""
+    log = config.BASE / "clipchaser.log"
+    print(f"what the setup could not install is tried once more: {TROUBLE}", file=sys.stderr)
+    command = f'"{os.environ.get("COMSPEC", "cmd.exe")}" /d /s /c ""{HOME / "ClipChaser.bat"}" --repair"'
+    with log.open("a", encoding="utf-8") as out:
+        subprocess.Popen(command, env={**os.environ, REPAIRED: "1"}, stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+                         creationflags=0x08000000)  # CREATE_NO_WINDOW
+
+
+def broken() -> bool:
+    """The setup did not get everything we need. 405: only the files for the NVIDIA card, without which ClipChaser works."""
+    try:
+        return sys.platform == "win32" and TROUBLE.read_text("utf-8").strip() != "405"
+    except OSError:
+        return False
 
 
 def browser() -> str | None:
@@ -97,6 +140,8 @@ def end_alone(server, in_use) -> None:
     alone = 0
     while alone < ALONE:  # counted, not timed: a computer that wakes up finds its window again first
         time.sleep(1)
+        if server.should_exit:  # it ends for another reason, and the data is being closed
+            return
         alone = 0 if in_use() else alone + 1
     server.should_exit = True
 
@@ -135,6 +180,11 @@ def start() -> None:
     logging.getLogger("faster_whisper").setLevel(logging.WARNING)
     logging.getLogger("httpx").setLevel(logging.WARNING)
     url = f"http://localhost:{args.port}"
+    if wait_for_setup():
+        subprocess.Popen([sys.executable, "-m", "clipchaser", *sys.argv[1:]])
+        return
+    if broken() and not os.environ.get(REPAIRED):
+        return repair()
     if not config.DATA.is_dir() and config.DATA != config.BASE:  # an empty new one would look as if all clips were gone
         sys.exit(f"Kliplerinin klasörü bulunamadı: {config.DATA}\nDisk takılı mı? Takıp yeniden aç. Klasör artık yoksa ve "
                  f"baştan başlamak istersen şu dosyayı sil: {config.BASE / config.LOCATION}\n\n"
@@ -166,9 +216,13 @@ def start() -> None:
     def end(what=None) -> None:
         then.append(what)
         server.should_exit = True
+        app.state.close_panels()
 
-    app.state.end = app.state.move.hand_over = end
-    app.state.updates.hand_over = lambda setup: end(lambda: updates.run_setup(setup))
+    news = app.state.updates
+    app.state.end = lambda: end(lambda: None)  # the setup asks for this: it needs no other setup
+    app.state.move.hand_over = end
+    news.repair = lambda: end(repair)
+    news.hand_over = lambda setup, reopen: end(lambda: updates.run_setup(setup, reopen))
     if not quiet:
         threading.Thread(target=when_up, args=(server, url, args.app), daemon=True).start()
     no_icon = lambda: None  # noqa: E731
@@ -178,6 +232,13 @@ def start() -> None:
             no_icon = tray.start(lambda: show(url, True), end)
     server.run()
     no_icon()
+    # closed, so nobody waits for it now; with a scan in the middle this process may still need its files for a while
+    if not any(then) and news.ready and config.load_profile().auto_update and not app.state.worker.busy():
+        try:
+            setup = news.begin()
+            then = [lambda: updates.run_setup(setup, "")]
+        except (OSError, updates.UpdateError):
+            logging.exception("the update was not installed")
     if then and then[0]:
         app.state.store.close()  # the next ClipChaser may have to delete it
         unclaim()

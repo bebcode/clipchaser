@@ -1,8 +1,7 @@
+import { toastError } from "@/components/error-note"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { toast } from "sonner"
 
 import { api, queryClient, type ClipDetail, type Edit } from "@/lib/api"
-import { errorText } from "@/lib/i18n"
 
 type Draft = {
   edit?: Partial<Edit>
@@ -55,7 +54,7 @@ export function useDraft(clip: ClipDetail) {
       return true
     } catch (e) {
       setState("failed")
-      toast.error(errorText(e))
+      toastError(e)
       return false
     }
   }, [key])

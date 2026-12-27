@@ -3,6 +3,7 @@ import { Bell, EyeOff, Globe, LoaderCircle, Power } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Row, SwitchRow } from "@/components/row"
 import { switchStartup } from "@/components/startup"
 import {
@@ -14,14 +15,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { get, saveProfile, type Health, type Profile } from "@/lib/api"
-import {
-  errorText,
-  localeKnown,
-  setLocale,
-  t,
-  useLocale,
-  type Locale,
-} from "@/lib/i18n"
+import { localeKnown, setLocale, t, useLocale, type Locale } from "@/lib/i18n"
 import { shake } from "@/lib/nudge"
 import { cn } from "@/lib/utils"
 
@@ -55,7 +49,7 @@ export function Welcome() {
       setAsked(false)
       toast.success(t("allSet"), { description: t("allSetHint") })
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   return (
     // no way around it: Escape asks to close, and nobody listens

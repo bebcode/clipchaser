@@ -9,7 +9,9 @@ import {
   type AroundNavHandler,
 } from "wouter"
 
+import { Crash } from "@/components/crash"
 import { NewVersion } from "@/components/new-version"
+import { ReportDialog } from "@/components/report"
 import { SiteHeader } from "@/components/site-header"
 import { Welcome } from "@/components/welcome"
 import { WindowBar } from "@/components/window-bar"
@@ -88,25 +90,28 @@ function Shell() {
       </Appear>
       {!editing && <NewVersion />}
       <main>
-        <Switch>
-          <Route path="/" component={Home} />
-          <Route path="/yayinlar" component={StreamsPage} />
-          <Route path="/yayin/:id">
-            {({ id }) => <StreamPage key={id} id={id} />}
-          </Route>
-          <Route path="/videolar" component={VideosPage} />
-          <Route path="/klip/:id">{({ id }) => <EditorPage id={id} />}</Route>
-          <Route path="/ayarlar/:section?">
-            {({ section }) => <SettingsPage section={section} />}
-          </Route>
-          <Route>
-            <p className="px-4 py-16 text-center text-muted-foreground">
-              {t("notFoundPage")}
-            </p>
-          </Route>
-        </Switch>
+        <Crash path={path}>
+          <Switch>
+            <Route path="/" component={Home} />
+            <Route path="/yayinlar" component={StreamsPage} />
+            <Route path="/yayin/:id">
+              {({ id }) => <StreamPage key={id} id={id} />}
+            </Route>
+            <Route path="/videolar" component={VideosPage} />
+            <Route path="/klip/:id">{({ id }) => <EditorPage id={id} />}</Route>
+            <Route path="/ayarlar/:section?">
+              {({ section }) => <SettingsPage section={section} />}
+            </Route>
+            <Route>
+              <p className="px-4 py-16 text-center text-muted-foreground">
+                {t("notFoundPage")}
+              </p>
+            </Route>
+          </Switch>
+        </Crash>
       </main>
       <Welcome />
+      <ReportDialog />
       <WindowBar />
       <Toaster position="bottom-center" offset={{ top: 72, bottom: 24 }} />
     </>

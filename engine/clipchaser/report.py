@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import __version__, config, speech
+from . import __version__, config, speech, updates
 from .store import Store
 
 LINES, SIZE = 80, 60_000
@@ -40,6 +40,8 @@ def text(store: Store) -> str:
              f"{speech.device() or 'no graphics card'} · {'window' if '--app' in sys.argv else 'browser'}"]
     if failed:
         parts += ["", *(f"{t['kind']}: {t['error']}" for t in failed)]
+    if missing := updates.missing_parts():
+        parts += ["", f"setup: {missing}", updates._read(updates.SETUP_LOG)[-4000:]]
     if log := _log():
         parts += ["", log]
     return private("\n".join(parts))

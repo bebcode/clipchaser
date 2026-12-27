@@ -11,3 +11,5 @@ engine/clipchaser/web/
 data/
 *.egg-info/
 .uv/
+engine/setup.*
+engine/update*.txt

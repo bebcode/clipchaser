@@ -1,4 +1,6 @@
 ﻿; ClipChaser-Setup.exe. Build it with: iscc /DVersion=x.y.z /DSource=<the unzipped release folder> /DUv=<uv.exe> clipchaser.iss
+; With /DUpdate it becomes update.exe, which goes into the zip: the same setup without the files. updates.py unzips a new
+; version, tries it out and starts update.exe in that folder. It takes the files from there, so nothing is downloaded twice.
 ; It carries the program and uv. Python and the libraries are downloaded at the end of the setup (ClipChaser.bat --setup).
 
 #define Start "{app}\engine\.venv\Scripts\pythonw.exe"
@@ -27,7 +29,11 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 OutputDir=..\dist
+#ifdef Update
+OutputBaseFilename=update
+#else
 OutputBaseFilename=ClipChaser-Setup
+#endif
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -38,8 +44,19 @@ en.Downloading=Downloading the rest. This takes a few minutes, longer with an NV
 tr.Downloading=Kalan parçalar iniyor. Birkaç dakika sürer, NVIDIA kartı varsa daha uzun.
 en.DeleteData=Delete your streams, clips and settings too? (%1)%n%n They stay for a new installation if you say no. Videos you saved to other folders stay in any case.
 tr.DeleteData=Yayınların, kliplerin ve ayarların da silinsin mi? (%1)%n%n Hayır dersen yeniden kurduğunda yerinde olurlar. Başka klasörlere kaydettiğin videolar her durumda kalır.
-en.NotReady=The rest could not be downloaded. Check your internet connection and run this setup again.
-tr.NotReady=Kalan parçalar inmedi. İnternet bağlantını kontrol edip bu kurulumu yeniden çalıştır.
+; the numbers: web/src/lib/errors.ts and docs/hata-kodlari.md
+en.Error401=The rest could not be downloaded. Check your internet connection and try again.%n%nError code: CC-401
+tr.Error401=Kalan parçalar indirilemedi. İnternet bağlantını kontrol edip yeniden dene.%n%nHata kodu: CC-401
+en.Error402=There is not enough free space on the disk. Free about 4 GB and try again.%n%nError code: CC-402
+tr.Error402=Diskte yeterli boş yer yok. Yaklaşık 4 GB yer açıp yeniden dene.%n%nHata kodu: CC-402
+en.Error403=Windows did not let a file be written. Another program, often the antivirus, may be using it. Wait a moment and try again.%n%nError code: CC-403
+tr.Error403=Windows bir dosyanın yazılmasına izin vermedi. Dosyayı başka bir program, çoğu zaman antivirüs kullanıyor olabilir. Biraz bekleyip yeniden dene.%n%nHata kodu: CC-403
+en.Error404=The setup could not be completed. Try again. If it happens again, write to info@bebcode.com and attach this file:%n%1%n%nError code: CC-404
+tr.Error404=Kurulum tamamlanamadı. Yeniden dene. Yine olursa info@bebcode.com adresine yaz ve şu dosyayı ekle:%n%1%n%nHata kodu: CC-404
+en.NotFinished=ClipChaser is not ready yet (CC-%1). Run this setup again to complete it. What has been downloaded is kept.
+tr.NotFinished=ClipChaser henüz hazır değil (CC-%1). Tamamlamak için bu kurulumu yeniden çalıştır. İnen parçalar yerinde kalır.
+en.OnlyUpdate=This file belongs to the updates of ClipChaser. To install it, download ClipChaser-Setup.exe from clipchaser.app.
+tr.OnlyUpdate=Bu dosya ClipChaser güncellemelerinin parçasıdır. Kurmak için clipchaser.app adresinden ClipChaser-Setup.exe'yi indir.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
@@ -48,8 +65,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 Type: filesandordirs; Name: "{app}\engine\clipchaser"
 
 [Files]
+#ifdef Update
+Source: "{src}\*"; DestDir: "{app}"; Excludes: "start.sh,update.exe,.venv,*.egg-info,__pycache__,setup.*"; Flags: external ignoreversion recursesubdirs
+#else
 Source: "{#Source}\*"; DestDir: "{app}"; Excludes: "start.sh"; Flags: ignoreversion recursesubdirs
 Source: "{#Uv}"; DestDir: "{app}\.uv"; Flags: ignoreversion
+#endif
 Source: "..\engine\clipchaser\assets\clipchaser.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
@@ -75,12 +96,22 @@ Type: filesandordirs; Name: "{app}\engine"
 Type: dirifempty; Name: "{app}"
 
 [Code]
+function CreateMutexW(Security: LongWord; Owner: Boolean; Name: String): LongWord;
+external 'CreateMutexW@kernel32.dll stdcall';
+
 var
   Done: Boolean;
+  Trouble: Integer;  // of ClipChaser.bat, or 0
 
 function Ready: Boolean;
 begin
   Result := Done;
+end;
+
+// Without this a setup that failed would end with 0, as if everything were in place.
+function GetCustomSetupExitCode: Integer;
+begin
+  if Done then Result := 0 else Result := Trouble;
 end;
 
 // Open without a window there is nothing that the user could close. api.py refuses while a panel is open or something is being made.
@@ -107,6 +138,13 @@ end;
 
 function InitializeSetup: Boolean;
 begin
+#ifdef Update
+  Result := ExpandConstant('{param:HOME|}') <> '';
+  if not Result then begin
+    MsgBox(CustomMessage('OnlyUpdate'), mbInformation, MB_OK);
+    exit;
+  end;
+#endif
   QuitBackground;
   Result := True;
 end;
@@ -134,18 +172,54 @@ begin
   end;
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
-var
-  Code: Integer;
+function Reason: String;
 begin
+  case Trouble of
+    401, 402, 403: Result := CustomMessage('Error' + IntToStr(Trouble));
+  else
+    Result := FmtMessage(CustomMessage('Error404'), [ExpandConstant('{app}\engine\setup.log')]);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssInstall) and WizardSilent then
+    CreateMutexW(0, False, 'ClipChaser setup');  // __main__.py: opened now, ClipChaser waits until we have ended
   if CurStep <> ssPostInstall then exit;
   WizardForm.StatusLabel.Caption := CustomMessage('Downloading');
   WizardForm.FilenameLabel.Caption := '';
   WizardForm.ProgressGauge.Style := npbstMarquee;
-  Done := Exec(ExpandConstant('{app}\ClipChaser.bat'), '--setup', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+  repeat
+    if not Exec(ExpandConstant('{app}\ClipChaser.bat'), '--setup', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Trouble) then
+      Trouble := 404;
+    Done := (Trouble = 0) or (Trouble = 405);  // 405: only the files for the NVIDIA card are missing, ClipChaser offers them
+  until Done or (SuppressibleMsgBox(Reason, mbError, MB_RETRYCANCEL, IDCANCEL) <> IDRETRY);
   WizardForm.ProgressGauge.Style := npbstNormal;
-  if not Done then
-    SuppressibleMsgBox(CustomMessage('NotReady'), mbError, MB_OK, IDOK)
-  else if ExpandConstant('{param:REOPEN|0}') = '1' then  // updates.py: ClipChaser closed itself for this
-    Exec(ExpandConstant('{#Start}'), '-m clipchaser --app', ExpandConstant('{app}'), SW_SHOWNORMAL, ewNoWait, Code);
+  if Done then  // updates.py looks for these
+    RenameFile(ExpandConstant('{app}\engine\update.txt'), ExpandConstant('{app}\engine\updated.txt'));
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpFinished) and not Done then
+    WizardForm.FinishedLabel.Caption := FmtMessage(CustomMessage('NotFinished'), [IntToStr(Trouble)]);
+end;
+
+// ClipChaser closed itself for the update: it comes back in any case, and says what went wrong. 1.2.1 to 1.2.4 send only REOPEN=1.
+procedure DeinitializeSetup;
+var
+  Reopen, Home, Options: String;
+  Code: Integer;
+begin
+  Reopen := ExpandConstant('{param:REOPEN|0}');
+  if Reopen = '0' then exit;
+  try
+    Home := ExpandConstant('{app}');
+  except  // it ended before the folder was known
+    Home := ExpandConstant('{param:HOME|}');
+  end;
+  if Home = '' then exit;
+  Options := '-m clipchaser --app';
+  if Reopen = 'background' then Options := Options + ' --background';
+  Exec(Home + '\engine\.venv\Scripts\pythonw.exe', Options, Home, SW_SHOWNORMAL, ewNoWait, Code);
 end;

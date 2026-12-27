@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { LoaderCircle } from "lucide-react"
 import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Choice } from "@/components/choice"
 import { InstallButton, LookButton, useVersion } from "@/components/new-version"
 import { ReportButton } from "@/components/report"
@@ -9,7 +10,7 @@ import { Card, Row, SwitchRow } from "@/components/row"
 import { useStartup } from "@/components/startup"
 import { Button } from "@/components/ui/button"
 import { api, get, saveProfile, type Health, type Profile } from "@/lib/api"
-import { errorText, setLocale, t, useLocale, type Locale } from "@/lib/i18n"
+import { setLocale, t, useLocale, type Locale } from "@/lib/i18n"
 
 const LANGUAGES: Record<Locale, string> = { tr: "Türkçe", en: "English" }
 
@@ -21,13 +22,17 @@ export function AppSettings() {
   const notify = useMutation({
     mutationFn: (on: boolean) =>
       saveProfile(() => ({ notify: on ? locale : "" })),
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
+  })
+  const autoUpdate = useMutation({
+    mutationFn: (on: boolean) => saveProfile(() => ({ auto_update: on })),
+    onError: toastError,
   })
   const startup = useStartup()
   const update = useMutation({
     mutationFn: () => api("/update", { method: "POST" }),
     onSuccess: () => toast.success(t("updated")),
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   return (
     <>
@@ -67,7 +72,9 @@ export function AppSettings() {
             label={t("programVersion")}
             hint={
               version.newest
-                ? version.current
+                ? version.progress !== null && !version.wanted
+                  ? `${version.current} · ${t("fetching", { v: version.newest })}`
+                  : version.current
                 : `${version.current} · ${t("newest")}`
             }
           >
@@ -77,6 +84,16 @@ export function AppSettings() {
               <LookButton />
             )}
           </Row>
+        )}
+        {version?.own && profile && (
+          <SwitchRow
+            id="auto-update"
+            label={t("autoUpdate")}
+            hint={t("autoUpdateHint")}
+            checked={profile.auto_update}
+            disabled={autoUpdate.isPending}
+            onChange={(on) => autoUpdate.mutate(on)}
+          />
         )}
         <Row label={t("downloader")} hint={t("downloaderHint")}>
           <Button

@@ -3,6 +3,7 @@ import { ArrowRight, Plus, WandSparkles, X } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -12,7 +13,7 @@ import {
   type Fix,
   type Profile,
 } from "@/lib/api"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 import { nudge } from "@/lib/nudge"
 
 const key = (f: Fix) => `${f.heard}>${f.write}`
@@ -30,14 +31,14 @@ export function Dictionary({ fixes }: { fixes: Fix[] }) {
       setWrite("")
       setHeard("")
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const remove = useMutation({
     mutationFn: (fix: Fix) =>
       saveProfile((now) => ({
         dictionary: now.dictionary.filter((f) => key(f) !== key(fix)),
       })),
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const apply = useMutation({
     mutationFn: () =>
@@ -48,7 +49,7 @@ export function Dictionary({ fixes }: { fixes: Fix[] }) {
           ? t("dictionaryApplied", { n: changed })
           : t("dictionaryNothing")
       ),
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const submit = () => {
     if (write.trim()) add.mutate({ write: write.trim(), heard: heard.trim() })

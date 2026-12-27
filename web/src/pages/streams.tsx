@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
 import { Link } from "wouter"
 
+import { ErrorNote } from "@/components/error-note"
 import { Following } from "@/components/follow"
 import { Page, PageHeader } from "@/components/page"
 import { SampleButton } from "@/components/sample-button"
@@ -10,7 +11,7 @@ import { StreamRow } from "@/components/stream-row"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { get, type Stream } from "@/lib/api"
-import { errorText, t, useLocale } from "@/lib/i18n"
+import { t, useLocale } from "@/lib/i18n"
 
 export function StreamsPage() {
   useLocale()
@@ -40,7 +41,9 @@ export function StreamsPage() {
         </div>
       )}
       {error && (
-        <p className="mt-6 text-sm text-destructive">{errorText(error)}</p>
+        <p className="mt-6 text-sm text-destructive">
+          <ErrorNote error={error} />
+        </p>
       )}
       {data?.length === 0 && (
         <div className="mt-6 grid justify-items-center gap-4 rounded-xl bg-card px-4 py-14">

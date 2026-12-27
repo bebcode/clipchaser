@@ -116,6 +116,7 @@ class Profile(BaseModel):
     dictionary: list[Fix] = Field(default_factory=list, max_length=300)
     startup_asked: bool = False  # whether to open with the computer; the answer itself is in Windows (startup.py)
     listen: bool = True  # also look for moments in what is said; needs a graphics card
+    auto_update: bool = True  # fetch new versions by itself, and install them when ClipChaser is closed (updates.py)
     auto: bool = False  # clips in which the check finds nothing are prepared without asking
     clip_count: int | None = Field(None, ge=1, le=20)  # None: by the length of the stream
     agreed: bool = False  # to use only their own streams, or ones they have permission for

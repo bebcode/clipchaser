@@ -1,11 +1,11 @@
 import { useMutation } from "@tanstack/react-query"
 import { LoaderCircle, Play } from "lucide-react"
-import { toast } from "sonner"
 import { useLocation } from "wouter"
 
+import { toastError } from "@/components/error-note"
 import { Button } from "@/components/ui/button"
 import { api, queryClient, type Stream } from "@/lib/api"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 
 /** The stream that comes with ClipChaser. Only offered while there is no other. */
 export function SampleButton({
@@ -20,7 +20,7 @@ export function SampleButton({
       queryClient.invalidateQueries({ queryKey: ["/streams"] })
       go(`/yayin/${stream.id}`)
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   return (
     <Button

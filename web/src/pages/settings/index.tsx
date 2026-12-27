@@ -11,10 +11,11 @@ import {
 import type { ComponentType } from "react"
 import { Link } from "wouter"
 
+import { ErrorNote } from "@/components/error-note"
 import { Page, PageHeader } from "@/components/page"
 import { Skeleton } from "@/components/ui/skeleton"
 import { get, type Profile } from "@/lib/api"
-import { errorText, t, useLocale, type Key } from "@/lib/i18n"
+import { t, useLocale, type Key } from "@/lib/i18n"
 import { useProfileForm, type ProfileFields } from "@/lib/profile-form"
 import { AppSettings } from "@/pages/settings/app"
 import { CaptionSettings } from "@/pages/settings/captions"
@@ -70,7 +71,9 @@ export function SettingsPage({ section }: { section?: string }) {
           ) : form ? (
             <open.fields form={form} set={set} />
           ) : error ? (
-            <p className="text-destructive">{errorText(error)}</p>
+            <p className="text-destructive">
+              <ErrorNote error={error} />
+            </p>
           ) : (
             <Skeleton className="h-64 rounded-xl" />
           )}

@@ -1,13 +1,13 @@
 import { useMutation } from "@tanstack/react-query"
 import { useRef } from "react"
-import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Card, Row } from "@/components/row"
 import { Button } from "@/components/ui/button"
 import { Colour } from "@/components/ui/colour"
 import { Input } from "@/components/ui/input"
 import { api, type Profile } from "@/lib/api"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 import { putProfile, type ProfileFields } from "@/lib/profile-form"
 
 export function ChannelSettings({ form, set }: ProfileFields) {
@@ -55,7 +55,7 @@ function Avatar({ version }: { version: number | null }) {
         file ? { method: "PUT", body: file } : { method: "DELETE" }
       ),
     onSuccess: putProfile,
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   return (
     <div className="flex items-center gap-2">

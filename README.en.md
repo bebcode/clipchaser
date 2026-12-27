@@ -93,6 +93,8 @@ The setup downloads the required components (on macOS and Linux the first start 
 
 - **Is a graphics card required?** No. An NVIDIA card makes captions about 13 times faster: 3 seconds instead of 44 for a one minute clip.
 - **A stream does not open.** Kick or Twitch may have changed their site. Update the video downloader in Settings. Subscriber-only streams are not supported.
+- **How does it update?** By itself: a new version is downloaded in the background and installed without a setup window when you close ClipChaser. You can turn this off in Settings. (Windows)
+- **I see an error code.** The [list of codes](docs/hata-kodlari.md) is in Turkish; **Report a problem** next to the message prepares a report with the code.
 - **Which streams can I use?** Only your own, or streams you have permission to use. ClipChaser is not affiliated with Kick or Twitch.
 
 <details>
@@ -100,7 +102,7 @@ The setup downloads the required components (on macOS and Linux the first start 
 
 - No account, no ads, no usage tracking. Your videos, chat logs and settings stay on your computer. Nothing is sent to us.
 - The panel opens only from your own computer. Other websites cannot read it or show it inside themselves.
-- It connects to the internet for the stream and its chat (Kick, Twitch), the speech and picture models (Hugging Face), its own parts (Astral, PyPI, GitHub) and to see whether there is a new version (GitHub). Those sites see your IP address, as when you visit them.
+- It connects to the internet for the stream and its chat (Kick, Twitch), the speech and picture models (Hugging Face), its own parts (Astral, PyPI, GitHub) and to look for and download a new version (GitHub). Those sites see your IP address, as when you visit them.
 - It reads chat messages without the names of the viewers. When a scan is done, their account numbers are replaced by a counter. The text of the messages stays until you delete the stream.
 - Deleting a stream deletes its video, chat and clips. A file that is in use is deleted at the next start.
 - To remove everything, uninstall ClipChaser in Windows Settings (or delete its folder if you used the zip), then delete the data folder shown under **Settings > Storage** in ClipChaser. Your clips are in there, so uninstalling does not touch it. Delete speech models in Settings first; the one in use stays in `.cache/huggingface/hub`.

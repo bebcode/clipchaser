@@ -1,3 +1,4 @@
+import { ErrorNote } from "@/components/error-note"
 import { useQuery } from "@tanstack/react-query"
 import { Check, Download, SlidersHorizontal, X } from "lucide-react"
 import { useRef, useState } from "react"
@@ -16,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { get, type ClipDetail, type Profile, type Video } from "@/lib/api"
 import { keptParts, sourceTime } from "@/lib/cuts"
 import { clock } from "@/lib/format"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 import { useDraft } from "@/lib/use-draft"
 import { cn } from "@/lib/utils"
 
@@ -115,7 +116,12 @@ type Player = React.RefObject<HTMLVideoElement | null>
 function Details({ id, player }: { id: string; player: Player }) {
   const { data: clip, error } = useQuery(get<ClipDetail>(`/clips/${id}`))
   const { data: profile } = useQuery(get<Profile>("/profile"))
-  if (error) return <p className="text-destructive">{errorText(error)}</p>
+  if (error)
+    return (
+      <p className="text-destructive">
+        <ErrorNote error={error} />
+      </p>
+    )
   if (!clip || !profile) return <Skeleton className="h-64 rounded-xl" />
   return <Texts clip={clip} profile={profile} player={player} />
 }

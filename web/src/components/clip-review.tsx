@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 import { Link, useLocation } from "wouter"
 
+import { toastError } from "@/components/error-note"
 import { ClipPlayer } from "@/components/clip-player"
 import { FetchAgain, TaskStatus } from "@/components/task-status"
 import { Appear } from "@/components/ui/appear"
@@ -34,7 +35,8 @@ import {
   type Task,
 } from "@/lib/api"
 import { clock } from "@/lib/format"
-import { errorText, t } from "@/lib/i18n"
+import { describe } from "@/lib/errors"
+import { t } from "@/lib/i18n"
 import { problemTexts } from "@/lib/problems"
 import { maybeRights } from "@/lib/rights"
 import { cn } from "@/lib/utils"
@@ -103,7 +105,7 @@ function useMark(stream: string) {
       )
     },
     onError: (e) => {
-      toast.error(errorText(e))
+      toastError(e)
       queryClient.invalidateQueries({ queryKey: key })
     },
   })
@@ -473,7 +475,9 @@ function Moment({
           ) : clip.state === "rejected" && clip.reason ? (
             t(`reason_${clip.reason}`)
           ) : task ? (
-            <span className="text-destructive">{errorText(task.error)}</span>
+            <span className="text-destructive">
+              {describe(task.error).code} · {describe(task.error).text}
+            </span>
           ) : (
             <Reasons clip={clip} rights={rights} />
           )}

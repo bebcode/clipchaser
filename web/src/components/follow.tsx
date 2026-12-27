@@ -2,9 +2,10 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { Bell, BellRing, LoaderCircle, X } from "lucide-react"
 import { toast } from "sonner"
 
+import { toastError } from "@/components/error-note"
 import { Button } from "@/components/ui/button"
 import { api, get, queryClient, type Follow } from "@/lib/api"
-import { errorText, t } from "@/lib/i18n"
+import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 const query = get<Follow>("/follow")
@@ -20,7 +21,7 @@ const useFollow = () =>
       queryClient.setQueryData(query.queryKey, now ?? null)
       if (now) toast.success(t("followOn"))
     },
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
 
 export function FollowButton({ url }: { url: string }) {

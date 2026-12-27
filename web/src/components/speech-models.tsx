@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { Check, Download, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 
+import { ErrorNote, toastError } from "@/components/error-note"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +16,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { api, get, queryClient, saveProfile, type Model } from "@/lib/api"
-import { errorText, t, useLocale, type Key } from "@/lib/i18n"
+import { t, useLocale, type Key } from "@/lib/i18n"
 
 const NAMES: Record<string, string> = {
   small: "Small",
@@ -37,12 +38,12 @@ export function SpeechModels({ chosen }: { chosen: string }) {
     mutationFn: ({ id, method }: { id: string; method: "POST" | "DELETE" }) =>
       api(`/models/${id}`, { method }),
     onSettled: refresh,
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   const use = useMutation({
     mutationFn: (model: string) => saveProfile(() => ({ model })),
     onSuccess: () => toast.success(t("modelChosen")),
-    onError: (e) => toast.error(errorText(e)),
+    onError: toastError,
   })
   return (
     <ul className="w-full space-y-2">
@@ -65,7 +66,9 @@ export function SpeechModels({ chosen }: { chosen: string }) {
                 {t(`model_${m.id}` as Key)}
               </p>
               {m.failed && (
-                <p className="text-sm text-destructive">{t("modelFailed")}</p>
+                <p className="text-sm text-destructive">
+                  <ErrorNote error="model_failed" />
+                </p>
               )}
             </div>
             {m.progress !== null ? (
