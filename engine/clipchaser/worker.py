@@ -15,7 +15,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from . import config, cover, moments, notify, review, sources
-from .camera import alike, cam_by_size, find_cam, overlap, sample, usual_frame
+from .camera import alike, cam_by_size, find_cam, holds, sample, usual_frame
 from .captions import HEATED
 from .footage import look
 from .media import Cancelled, Context, MediaError, codecs, duration_of, ffmpeg, from_zero, hls_input, part_of
@@ -445,21 +445,28 @@ class Worker:
 
     def _agree_on_frame(self, stream_id: str, clip_id: str, cam: tuple) -> None:
         """A webcam keeps its size. Look for the frame the stream's clips agree on in the clips that came without one,
-        and in those that measured another: the edge of the game or of a window next to it can pass for a side."""
+        and in those that measured another: the edge of the game or of a window next to it can pass for a side. When three
+        clips agree, a frame of quite another width that does not hold theirs is people or a wall in the game."""
         clips = [c for c in self.store.list("clips", stream_id) if c["ready"]]
         usual, votes = usual_frame([tuple(c["cam"]) for c in clips if c.get("framed")])
-        news = alike(cam, usual) and votes <= 2  # the first frame, or the second that confirms one
+        news = alike(cam, usual)
         for clip in clips:
             other = clip.get("framed") and not alike(clip["cam"], usual)
-            if (news and not clip.get("framed")) or (other and votes >= 2 and (news or clip["id"] == clip_id)):
+            # without a frame: looked at once, and again when a second clip confirms it
+            if (news and votes <= 2 and not clip.get("framed")) or (other and votes >= 2 and (news or clip["id"] == clip_id)):
                 src = self.folder(stream_id, clip["id"]) / "src.mp4"
                 box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [usual] * votes)
-                if box and other and not overlap(box, clip["cam"]):
-                    continue
+                if box and other and not holds(box, clip["cam"]):
+                    box = None
+                fake = not box and other and votes >= 3 and abs(clip["cam"][2] - usual[2]) > 0.15 * usual[2]
                 with self.store.lock:
                     now = self.store.get("clips", clip["id"])
-                    if box and now and not now["revision"] and not now["output"]:  # never over the streamer's own edit
+                    if not now or now["revision"] or now["output"]:  # never over the streamer's own edit
+                        continue
+                    if box:
                         self._clip(clip["id"], cam=box, framed=True, edit={**now["edit"], "layout": "cam", "cam": box})
+                    elif fake:
+                        self._clip(clip["id"], framed=False, edit={**now["edit"], "layout": "blur"})
 
     def _words(self, clip: dict, ctx: Context) -> dict:
         src = self.folder(clip["stream_id"], clip["id"]) / "src.mp4"

@@ -266,6 +266,9 @@ def test_a_wrong_webcam_frame_is_put_right_by_the_other_clips(tmp_path, monkeypa
     late = measured((0, 200, 600, 350))
     cams = {id: tuple(store.get("clips", id)["cam"]) for id in (wrong, edited, none, elsewhere, late)}
     assert cams == {wrong: right, none: right, late: right, edited: (0, 286, 540, 330), elsewhere: (1400, 700, 300, 170)}
+    assert store.get("clips", elsewhere)["framed"]
+    measured(right)  # three agree: people in the game are no webcam
+    assert not store.get("clips", elsewhere)["framed"] and store.get("clips", elsewhere)["edit"]["layout"] == "blur"
     store.close()
 
 

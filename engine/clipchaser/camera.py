@@ -78,7 +78,11 @@ def find_cam(path: Path, start: float = 0, end: float | None = None, known: list
     face_box, framed = cam_by_face(grays)
     if framed:
         return face_box, True
-    if box := cam_by_size(grays, known):
+    box = cam_by_size(grays, known)
+    if box and face_box and not holds(box, face_box):  # a faint frame somewhere else than the face
+        each = [k for i, k in enumerate(known) if not any(alike(k, other) for other in known[:i])]
+        box = cam_by_size(grays, each)
+    if box:
         return box, True
     half = len(grays) // 2  # a webcam that is switched on or off during the clip
     for part in (grays[half:], grays[:half + 1]):
@@ -99,8 +103,9 @@ def usual_frame(cams: list[Box]) -> tuple[Box, int]:
     return cams[votes.index(max(votes))], max(votes)
 
 
-def overlap(a: Box, b: Box) -> bool:
-    return all(a[i] < b[i] + b[i + 2] and b[i] < a[i] + a[i + 2] for i in (0, 1))
+def holds(a: Box, b: Box) -> bool:
+    """The middle of b is in a: both were measured around the same face."""
+    return all(a[i] < b[i] + b[i + 2] / 2 < a[i] + a[i + 2] for i in (0, 1))
 
 
 def stable_edges(grays, x0: int = 0, y0: int = 0, x1: int = 1920, y1: int = 1080):
