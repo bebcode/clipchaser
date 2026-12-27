@@ -239,7 +239,8 @@ def transcribe(path: Path, language: str, ctx: Context) -> list[dict]:
     if not len(audio):
         return []
     words = _written(model, audio, language, ctx)
-    if stuck := len(words) - len(unlooped(words)):  # or really said that often: then the second try has it too
+    stuck = len(words) - len(unlooped(words))
+    if stuck >= 6:  # or really said that often: then the second try has it too. "yok yok yok yok" is no loop
         again = _written(model, audio, language, ctx, condition_on_previous_text=False)
         if again and len(again) - len(unlooped(again)) < stuck / 2:
             words = again
