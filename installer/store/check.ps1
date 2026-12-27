@@ -58,15 +58,14 @@ $made = Wait-For 'the finished video' 240 { (Invoke-RestMethod "$url/clips/$clip
 "finished video: $([math]::Round($made.size / 1MB, 1)) MB"
 if (-not (Test-Path "$data\clipchaser.db")) { Fail 'the data is not where others can find it' }
 
-# the speech model is loaded inside the package; the smallest one is enough for that
+# speech inside the package, with the smallest model
 Set-Content "$env:TEMP\hear.py" @"
 import pathlib, sys, traceback
 out = pathlib.Path(sys.argv[1])
 try:
-    from clipchaser import config, pick, tray
-    from faster_whisper import WhisperModel
-    model = WhisperModel('tiny', device='cpu', compute_type='int8')
-    words = ' '.join(s.text for s in model.transcribe(str(config.ASSETS / 'sample' / 'video.mp4'))[0])
+    from clipchaser import config, media, pick, speech, tray
+    config.load_profile = lambda: config.Profile(model='small')
+    words = ' '.join(w['text'] for w in speech.transcribe(config.ASSETS / 'sample' / 'video.mp4', 'en', media.Context()))
     from huggingface_hub.constants import HF_HUB_CACHE
     out.write_text(f'ok {HF_HUB_CACHE} | {words}', 'utf-8')
 except BaseException:
@@ -74,7 +73,7 @@ except BaseException:
 "@
 Invoke-CommandInDesktopPackage -PackageFamilyName $app.PackageFamilyName -AppId ClipChaser -Command "$($app.InstallLocation)\python\python.exe" `
   -Args "`"$env:TEMP\hear.py`" `"$env:TEMP\heard.txt`""
-$heard = Wait-For 'the speech model' 180 { Get-Content "$env:TEMP\heard.txt" -Raw }
+$heard = Wait-For 'the speech model' 400 { Get-Content "$env:TEMP\heard.txt" -Raw }
 "speech: $heard"
 if ($heard -notlike "ok $data*") { Fail 'the speech model does not work in the package' }
 
