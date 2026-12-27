@@ -261,14 +261,15 @@ def test_a_wrong_webcam_frame_is_put_right_by_the_other_clips(tmp_path, monkeypa
     none, elsewhere = measured(None), measured((1400, 700, 300, 170))
     right = (0, 187, 491, 276)
     measured(right)
-    measured(right, measured=False)  # looked for with the size of the one before: no vote of its own
+    copied = measured(right, measured=False)  # looked for with the size of the one before: no vote of its own
     assert tuple(store.get("clips", wrong)["cam"]) == (0, 286, 559, 342)  # one against one
+    store.update("clips", copied, framed=False, revision=1)
     measured(right)
     late = measured((0, 200, 600, 350))
     cams = {id: tuple(store.get("clips", id)["cam"]) for id in (wrong, edited, none, elsewhere, late)}
     assert cams == {wrong: right, none: right, late: right, edited: (0, 286, 540, 330), elsewhere: (1400, 700, 300, 170)}
     assert store.get("clips", elsewhere)["framed"]
-    measured(right)  # three agree: people in the game are no webcam
+    measured(right, measured=False)  # three agree, two of them on their own: people in the game are no webcam
     assert not store.get("clips", elsewhere)["framed"] and store.get("clips", elsewhere)["edit"]["layout"] == "blur"
     store.close()
 

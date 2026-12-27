@@ -45,6 +45,12 @@ def _measured(clips: list[dict]) -> list[tuple]:
     return [tuple(c["cam"]) for c in clips if c.get("framed") and c.get("measured", True)]
 
 
+def _sure(clips: list[dict]) -> list[tuple]:
+    """Those that two clips agree on: a wall or a window in the game is taken for a webcam now and then."""
+    cams = _measured(clips)
+    return [a for a in cams if sum(alike(a, b) for b in cams) >= 2]
+
+
 class Worker:
     def __init__(self, store: Store, publish: Callable[[dict], None]):
         self.store = store
@@ -432,7 +438,7 @@ class Worker:
         ctx.progress(0.85, "camera")
         start, end = max(0, round(clip["start"] - first, 2)), min(clip["end"] - first, length)
         known = ([SAMPLE_CAM] if stream.get("sample") else
-                 _measured(self.store.list("clips", stream["id"])))
+                 _sure(self.store.list("clips", stream["id"])))
         cam, framed, measured = find_cam(src, start, end, known)
         ffmpeg(["-ss", (start + end) / 2, "-i", src, "-frames:v", 1, "-vf", "scale=640:-2", "-q:v", 4, folder / "poster.jpg"],
                ctx)
@@ -457,15 +463,16 @@ class Worker:
         if not votes:
             return
         news = alike(cam, usual)
+        agree = sum(bool(c.get("framed")) and alike(c["cam"], usual) for c in clips)
         for clip in clips:
+            # without a frame: looked at when a second clip confirms it
             other = clip.get("framed") and not alike(clip["cam"], usual)
-            # without a frame: looked at once, and again when a second clip confirms it
-            if (news and votes <= 2 and not clip.get("framed")) or (other and votes >= 2 and (news or clip["id"] == clip_id)):
+            if (news and votes == 2 and not clip.get("framed")) or (other and votes >= 2 and (news or clip["id"] == clip_id)):
                 src = self.folder(stream_id, clip["id"]) / "src.mp4"
                 box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [usual] * votes)
                 if box and other and not holds(box, clip["cam"]):
                     box = None
-                fake = not box and other and votes >= 3 and abs(clip["cam"][2] - usual[2]) > 0.15 * usual[2]
+                fake = not box and other and agree >= 3 and abs(clip["cam"][2] - usual[2]) > 0.15 * usual[2]
                 with self.store.lock:
                     now = self.store.get("clips", clip["id"])
                     if not now or now["revision"] or now["output"]:  # never over the streamer's own edit
@@ -540,10 +547,9 @@ class Worker:
         return []
 
     def _with_webcam(self, clips: list[dict]) -> list[tuple[Path, dict]]:
-        """Only with a frame that two clips agree on: a wall or a window in the game is taken for a webcam now and then."""
-        usual, votes = usual_frame(_measured([c for c in clips if c["ready"]]))
+        sure = _sure(clips)
         return [(src, c["edit"]) for c in clips
-                if votes >= 2 and c["ready"] and c.get("framed") and c["edit"]["cam"] and alike(c["cam"], usual)
+                if c["ready"] and c.get("framed") and c["edit"]["cam"] and any(alike(c["cam"], cam) for cam in sure)
                 and (src := self.folder(c["stream_id"], c["id"]) / "src.mp4").exists()]
 
     def make_cover(self, clip_id: str, ctx: Context, again: bool = True) -> None:
@@ -558,7 +564,10 @@ class Worker:
             turn = sum(c["start"] < clip["start"] and c["state"] != "rejected" for c in clips)
             others = tuple(self._with_webcam([c for c in clips if c["id"] != clip_id])
                            or self._faces_of_other_days(clip["stream_id"]))
-            cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx, turn, others)
+            mine = clip["edit"]["cam"]
+            # a frame the streamer chose is right; one that no other clip has may be a part of the game
+            sure = bool(mine) and (mine != clip["cam"] or not clip["framed"] or any(alike(mine, cam) for cam in _sure(clips)))
+            cover.make(folder / "src.mp4", folder / "cover.jpg", clip, config.load_profile(), ctx, turn, others, sure)
             self._clip(clip_id, cover_at=time.time(), cover_revision=clip["revision"])
 
     def _render(self, task: dict, ctx: Context) -> None:

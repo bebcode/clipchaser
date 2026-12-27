@@ -239,9 +239,9 @@ def transcribe(path: Path, language: str, ctx: Context) -> list[dict]:
     if not len(audio):
         return []
     words = _written(model, audio, language, ctx)
-    if len(unlooped(words)) < len(words):  # stuck, or really said that often: then the second try has it too
+    if stuck := len(words) - len(unlooped(words)):  # or really said that often: then the second try has it too
         again = _written(model, audio, language, ctx, condition_on_previous_text=False)
-        if again and len(unlooped(again)) == len(again):
+        if again and len(again) - len(unlooped(again)) < stuck / 2:
             words = again
     return on_voice(unstuck(words), audio)
 

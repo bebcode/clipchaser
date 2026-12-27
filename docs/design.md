@@ -49,10 +49,11 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 - Kamera düzeni yalnızca yüzün çevresinde gerçek bir çerçeve ölçülürse kendiliğinden seçilir; oyun karakterlerinin yüzü
   kamera sanılıyordu. Çerçevesiz yüz, editörde öneri olarak kalır.
 - Bir klibin çerçevesi başka klipten kopyalanınca (`cam_by_size`) oy sayılmaz, yalnızca yüzün çevresinde ölçülen (`measured`) sayılır.
-  3 Aralık yayınında kamera hiç yoktu, ama tek yanlış ölçüm kopyalanarak üç oy oluyordu (27 Aralık 2026). Kapaktaki yüz de yalnızca
-  iki bağımsız ölçümün anlaştığı çerçeveden gelir; yoksa kanalın başka bir gününden alınır.
+  3 Aralık yayınında kamera hiç yoktu, ama tek yanlış ölçüm kopyalanarak üç oy oluyordu (27 Aralık 2026). Çerçeve başka kliplerde
+  ancak iki bağımsız ölçüm anlaşınca aranır. Kapaktaki yüz de önce böyle bir çerçeveden, yoksa kanalın başka gününden, o da yoksa
+  klibin kendi kutusundan gelir. Tek klipte görülen yanlış kutu videoda hâlâ kalabilir: genişliği gerçek kameraya çok yakın.
 - Whisper bazen takılıp aynı kelimeyi yazar ("Hüseyin" 18 kez). Dört ve üzeri tekrarda klip önceki metin kapalı olarak bir kez daha
-  dinlenir; tekrar orada da varsa gerçekten söylenmiştir. Kelime olasılıkları ve sıkışma oranı bunu ele vermedi.
+  dinlenir; tekrar orada yarıya inmediyse gerçekten söylenmiştir. Kelime olasılıkları ve sıkışma oranı bunu ele vermedi.
 - Az yazanı olan yayında eşik önce 5, yer kalırsa 3 kişiye iner. 37 kişinin yazdığı seyreltilmiş sohbette 1 yerine 5 an çıktı,
   beşi de tam sohbetin listesiyle örtüştü. Kalabalık yayınların listesi değişmedi.
 - Kalabalık sohbet komik an demek değil: çekiliş, selam ve veda da kalabalık. Elle seçilmiş 46 klip (11 Kick yayını, tek kanal)
