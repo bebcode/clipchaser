@@ -128,7 +128,9 @@ class Updates:
 
     def look(self, now: bool = False) -> dict:
         with self.lock:
-            if now or time.monotonic() >= self.next:
+            if config.STORE:  # the Store keeps it up to date
+                self.reached = True
+            elif now or time.monotonic() >= self.next:
                 self.next = time.monotonic() + RETRY
                 try:
                     try:
@@ -145,7 +147,7 @@ class Updates:
         if self.reached and not new and self.progress is None and NEXT.exists():
             shutil.rmtree(NEXT, ignore_errors=True)  # of the last update
         return {"current": __version__, "newest": version if new else None, "page": PAGE,
-                "own": bool(self.hand_over and installed()),
+                "store": bool(config.STORE), "own": bool(self.hand_over and installed()),
                 "one_click": bool(new and f"ClipChaser-{version}.zip" in files and self.hand_over and installed()),
                 "progress": self.progress, "ready": bool(new and self.ready == version), "wanted": self.wanted,
                 "error": self.error or None, "parts": missing_parts(), "fixing": self.fixing}

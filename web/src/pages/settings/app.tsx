@@ -81,7 +81,7 @@ export function AppSettings() {
             {version.newest ? (
               <InstallButton version={version} />
             ) : (
-              <LookButton />
+              !version.store && <LookButton />
             )}
           </Row>
         )}
@@ -95,17 +95,19 @@ export function AppSettings() {
             onChange={(on) => autoUpdate.mutate(on)}
           />
         )}
-        <Row label={t("downloader")} hint={t("downloaderHint")}>
-          <Button
-            variant="secondary"
-            title={data?.ytdlp}
-            disabled={update.isPending}
-            onClick={() => update.mutate()}
-          >
-            {update.isPending && <LoaderCircle className="animate-spin" />}
-            {t("update")}
-          </Button>
-        </Row>
+        {version && !version.store && (
+          <Row label={t("downloader")} hint={t("downloaderHint")}>
+            <Button
+              variant="secondary"
+              title={data?.ytdlp}
+              disabled={update.isPending}
+              onClick={() => update.mutate()}
+            >
+              {update.isPending && <LoaderCircle className="animate-spin" />}
+              {t("update")}
+            </Button>
+          </Row>
+        )}
         <Row label={t("problem")} hint={t("problemHint")}>
           <ReportButton />
         </Row>

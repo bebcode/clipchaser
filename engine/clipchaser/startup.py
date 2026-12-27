@@ -3,13 +3,15 @@
 import sys
 from pathlib import Path
 
+from . import config
+
 RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 SWITCH = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"  # the one in the Task Manager
 NAME = "ClipChaser"
 
 
 def possible() -> bool:
-    return sys.platform == "win32"
+    return sys.platform == "win32" and not config.STORE  # Windows ignores what a package writes to the registry
 
 
 def on() -> bool:
