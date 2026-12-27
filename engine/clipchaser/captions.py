@@ -33,8 +33,8 @@ TEXT = {
 SWEARS = {
     "tr": ("hassiktir* hasiktir* assiktir* asiktir* hassıktır* hasıktır* orospu* amına* amina* ammına* ammina* amuna* amcık* amk "
            "aq sik* yarrak* yarrağ* yarak* göt götü götün göte götten götüne götünü götünden götünüz piç* oç pezevenk* kahpe* "
-           "gavat* akoyim* akoyum* akoyayım* amanakoy* amanagoy* götüm götümü götüme götümüz götümüze götümüzü döl dölü dölün döle "
-           "ibne* avrad*").split(),
+           "gavat* akoyim* akoyum* akoyayım* amanakoy* amanagoy* abonakoy* götüm götümü götüme götümüz götümüze "
+           "götümüzü döl dölü dölün döle ibne* avrad* amı oroslu*").split(),
     "en": ("fuck* motherfuck* shit* bitch* cunt* nigg* fagg* asshole* dick dicks dickhead pussy pussies").split(),
 }
 # people swear when something happens: in 8 streams this found moments that chat missed (docs/design.md)
@@ -42,7 +42,7 @@ HEATED = {"tr": ["lan", "ulan"], "en": ["damn*", "wtf", "omg", "holy", "hell"]}
 # what Whisper writes for the first half of a swear that is said fast: "uspı çocukları", "namına koyayım". Only before the
 # second half, the first may be a word of its own. (first half, how the second begins, the swear word it stands for)
 SLURRED = {"tr": [(re.compile(r"\w{0,4}sp[uıiü]"), ("çocu",), "orospu*"),
-                  (re.compile(r"namına|yamuna|amara"), ("koy", "kod"), "amına*")]}
+                  (re.compile(r"namına|yamuna|amara|amana"), ("koy", "kod"), "amına*")]}
 INNOCENT = {"tr": ("sikke", "siklet", "siklon", "piçin")}  # begin like a swear word but are not
 
 Word = dict  # {"text", "start", "end"}
