@@ -97,6 +97,8 @@ The setup downloads the required components (on macOS and Linux the first start 
 - **I see an error code.** The [list of codes](docs/hata-kodlari.md) is in Turkish; **Report a problem** next to the message prepares a report with the code.
 - **Which streams can I use?** Only your own, or streams you have permission to use. ClipChaser is not affiliated with Kick or Twitch.
 
+How the files are built and signed, who approves them and what goes online: [code signing policy](docs/code-signing-policy.md).
+
 <details>
 <summary><b>Privacy in detail</b></summary>
 

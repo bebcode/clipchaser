@@ -97,6 +97,8 @@ Gerekli bileşenler kurulum sırasında, macOS ve Linux'ta ilk açılışta indi
 - **Bir hata kodu gördüm.** Anlamı [hata kodları](docs/hata-kodlari.md) listesinde. Mesajdaki **Sorun bildir** raporu kodla birlikte hazırlar.
 - **Hangi yayınlar kullanılabilir?** Yalnızca kendi yayınların ya da izin aldığın yayınlar. ClipChaser'ın Kick ya da Twitch ile bağlantısı yoktur.
 
+Dosyaların nasıl derlendiği, imzalanması ve kimin onayladığı: [kod imzalama politikası](docs/code-signing-policy.md) (İngilizce).
+
 <details>
 <summary><b>Gizlilik ayrıntıları</b></summary>
 
