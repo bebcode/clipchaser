@@ -62,7 +62,9 @@ def test_a_frame_two_clips_agree_on_is_found_with_one_faint_side():
         grays.append(g)
     known = (0, 204, 491, 276)
     assert cam_by_size(grays, [known]) is None
-    box = cam_by_size(grays, [known, known])
+    assert cam_by_size(grays, [known, known]) is None  # nobody seen in it: it may be a part of the game
+    assert cam_by_size(grays, [known, known], (900, 100, 400, 225)) is None
+    box = cam_by_size(grays, [known, known], (20, 660, 400, 225))
     assert box and abs(box[1] - 657) <= 4
 
 

@@ -37,6 +37,7 @@ def test_a_slurred_swear_is_bleeped_only_before_its_second_half():
     assert not censor(words("uspı çocuklarını"), Profile(language="en"))[1]
     assert [w["text"] for w in censor(words("senin namına koyayım."), Profile())[1]] == ["namına"]
     assert not censor(words("onun namına konuştum"), Profile())[1]
+    assert [w["text"] for w in censor(words("abona koyayım Ros bu çocuğu"), Profile())[1]] == ["abona", "Ros"]
     assert [w["text"] for w in censor(words("amana koyayım Oroslu çocuğu"), Profile())[1]] == ["amana", "Oroslu"]
     assert not censor(words("adamı amana davet etti, amir geldi"), Profile())[1]
     assert not censor(words("namına koyayım"), Profile(censor_allowed=["amına*"]))[1]

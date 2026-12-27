@@ -475,7 +475,8 @@ class Worker:
             other = clip.get("framed") and not alike(clip["cam"], usual)
             if (news and votes == 2 and not clip.get("framed")) or (other and votes >= 2 and (news or clip["id"] == clip_id)):
                 src = self.folder(stream_id, clip["id"]) / "src.mp4"
-                box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [usual] * votes)
+                box = cam_by_size(sample(src, clip["edit"]["start"], clip["edit"]["end"]), [usual] * votes,
+                                  clip["cam"])
                 if box and other and not holds(box, clip["cam"]):
                     box = None
                 fake = not box and other and agree >= 3 and abs(clip["cam"][2] - usual[2]) > 0.15 * usual[2]

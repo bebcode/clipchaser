@@ -79,7 +79,7 @@ def find_cam(path: Path, start: float = 0, end: float | None = None, known: list
     face_box, framed = cam_by_face(grays)
     if framed:
         return face_box, True, True
-    box = cam_by_size(grays, known)
+    box = cam_by_size(grays, known, face_box)
     if box and face_box and not holds(box, face_box):  # a faint frame somewhere else than the face
         each = [k for i, k in enumerate(known) if not any(alike(k, other) for other in known[:i])]
         box = cam_by_size(grays, each)
@@ -122,8 +122,9 @@ def stable_edges(grays, x0: int = 0, y0: int = 0, x1: int = 1920, y1: int = 1080
     return stable | np.roll(stable, 1, 0) | np.roll(stable, 1, 1)  # forgive 1 px wobble
 
 
-def cam_by_size(grays, known: list[Box]) -> Box | None:
-    """Look for a frame of a known size and column at any height: streamers slide the webcam up and down."""
+def cam_by_size(grays, known: list[Box], face: Box | None = None) -> Box | None:
+    """Look for a frame of a known size and column at any height: streamers slide the webcam up and down.
+    `face`: a webcam guessed around a face. Only a frame that holds it may be faint: a game has lines everywhere."""
     import numpy as np
 
     if not grays or not known:
@@ -142,7 +143,8 @@ def cam_by_size(grays, known: list[Box]) -> Box | None:
             if score > best_score:
                 best, best_score = (x, y, w, h), score
             if sure and upright and lines and min(upright) >= BORDER_MIN and max(lines) >= LINE_MIN:
-                faint.append((max(lines) + min(upright), (x, y, w, h)))
+                if face and holds((x, y, w, h), face):
+                    faint.append((max(lines) + min(upright), (x, y, w, h)))
     return best or max(faint, default=(0, None))[1]
 
 

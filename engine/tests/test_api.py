@@ -247,7 +247,7 @@ def test_a_wrong_webcam_frame_is_put_right_by_the_other_clips(tmp_path, monkeypa
     app = api.create_app(start_worker=False)
     store, w = app.state.store, app.state.worker
     monkeypatch.setattr(worker, "sample", lambda *a: [])
-    monkeypatch.setattr(worker, "cam_by_size", lambda grays, known: (0, 187, *known[0][2:]))
+    monkeypatch.setattr(worker, "cam_by_size", lambda grays, known, face: (0, 187, *known[0][2:]))
     stream = store.add("streams", {"platform": "kick", "url": "x", "duration": 5000})
 
     def measured(cam, **more):
