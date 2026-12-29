@@ -79,6 +79,14 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   Ölçümde olmayan 1 Aralık yayınında 11 klipte eskisi 2 iyi / 6 orta / 3 kötü, yenisi 3 / 7 / 1. Benzetimde 68 klipte 20 iyi / 32 orta / 16 kötüden 21 / 37 / 10'a. Tek kanalda 28 ayar denendi: kötünün azalması güvenilir, iyinin
   artması değil. Havuzu 3 kattan büyütmek fayda vermedi. Sohbet yoksa adayların yarısı konuşmadan gelir. 6 sa 53 dk'lık yayında 14 adayla, elle seçilen 7 klipten bulunan 1'den 5'e çıktı.
   Döküm kaba zamanlıdır, altyazı için kullanılmaz.
+- Az sohbet (29 Aralık 2026, `moments.thin`, `voice.py`): en kalabalık anların yarısından azında 8 kişi yazmışsa, ya da hiç an yoksa, anlar
+  sohbetten ve küfürden değil yayındaki kahkahadan gelir. İki gerçek yayında (9 ve 16 kişi yazmış) eski yöntemin 8 klibinin 8'i zayıftı:
+  sohbet kendi arasında gülüyordu. Kahkaha 0,40 eşiğiyle birinde 2 an buldu (biri iyi, biri orta; iyisini sohbet kaçırmıştı), belgesel
+  izlenen ötekinde hiç bulmadı. 0,30 altındakiler zayıftı, bağırma hiçbir şey vermedi. Puanlar metinden verildi, klipler izlenmedi.
+  An yoksa zayıf klip konmaz. Ses ya da model yoksa eski yol sürer. Kalabalık yayınlarda ve dosyalarda kahkaha aranmaz.
+  Model AudioSet zipformer (Apache-2.0, 26 MB, işlemcide); özellikleri numpy ile çıkarılır, sherpa-onnx ile farkı ortalama 0,001.
+  Bu klipler `quiet` işareti alabilir ve o zaman kendiliğinden hazırlanmaz. İşareti tek gülenle kaldırmak denendi, zayıf klipleri de
+  geçirdiği için geri alındı.
 - Dinleme en küçük yayın sürümünden yapılır ve sohbet okunurken sürer. NVIDIA kartı yoksa atlanır: CPU'da saatler sürer.
   6 sa 53 dk'lık yayın RTX 3050 Ti'de 7,5 dakikada döküldü (4 GB kart, 4'lü yığın).
 - Yüz bulunamazsa aynı yayının başka klibinde ölçülen çerçeve, aynı sütunda her yükseklikte aranır. Yüzü dönük klibi buldu,

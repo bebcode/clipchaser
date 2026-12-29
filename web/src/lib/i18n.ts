@@ -351,7 +351,7 @@ const tr = {
   problem_once: "Konuşması iki kez dinlenemedi",
   listen: "Konuşmada da ara",
   listenHint: "Sohbetin kaçırdığı anları bulur. NVIDIA ekran kartı ister.",
-  heard: "Konuşmadan bulundu",
+  heard: "Yayının sesinden bulundu",
   err_bad_font: "Bu dosya font olarak açılamadı. TTF ya da OTF seç.",
   err_model_in_use: "Bu model kullanılıyor. Önce başka bir model seç.",
   err_bad_sound: "Bu dosya ses olarak açılamadı. MP3 ya da WAV seç.",
@@ -913,7 +913,7 @@ const en: Record<Key, string> = {
   problem_once: "Speech could not be heard twice",
   listen: "Search the speech too",
   listenHint: "Finds moments chat missed. Needs an NVIDIA graphics card.",
-  heard: "Found in the speech",
+  heard: "Found in the sound of the stream",
   err_bad_font: "This file could not be opened as a font. Choose TTF or OTF.",
   err_model_in_use: "This model is in use. Choose another one first.",
   err_bad_sound:

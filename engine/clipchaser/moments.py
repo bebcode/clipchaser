@@ -217,6 +217,16 @@ def _writing(messages: list[Message], start: float, end: float) -> dict[str, boo
     return people
 
 
+def writers(messages: list[Message], start: float, end: float) -> int:
+    return len(_writing(messages, start, end))
+
+
+def thin(counts: list[float], messages: list[Message], n: int) -> bool:
+    """Even its busiest moments have too few people for their laughing to say something about the stream."""
+    busy = find_moments(counts, pool(n))
+    return sum(writers(messages, a, b) >= AUDIENCE for a, b, _ in busy) * 2 < len(busy) or not busy
+
+
 def laughter(messages: list[Message], start: float, end: float) -> float:
     """The share of the people writing in this moment who laughed."""
     people = _writing(messages, start, end)
@@ -225,7 +235,7 @@ def laughter(messages: list[Message], start: float, end: float) -> float:
 
 def ignored(messages: list[Message], start: float, end: float) -> bool:
     """Chat was there and did not laugh."""
-    return len(_writing(messages, start, end)) >= AUDIENCE and laughter(messages, start, end) < LAUGHS
+    return writers(messages, start, end) >= AUDIENCE and laughter(messages, start, end) < LAUGHS
 
 
 def funniest(found: list[tuple[int, int, float]], messages: list[Message], n: int) -> list[tuple[int, int, float]]:
