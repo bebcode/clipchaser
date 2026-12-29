@@ -11,7 +11,7 @@ from pathlib import Path
 
 from .captions import fold, kept_parts, matcher
 from .config import Profile
-from .moments import AUDIENCE, LAUGHS
+from .moments import LAUGHS
 from .speech import PART, unlooped
 
 AGREE = 0.7  # captions less like the second hearing than this are not to be trusted
@@ -151,10 +151,7 @@ def problems(clip: dict, profile: Profile, chat: bool) -> list[dict]:
                 add("unsure")
     if edit["captions"] and strange(words, language) and not any(p["kind"] == "unsure" for p in out):
         add("unsure")
-    laughter = clip.get("laughter", 0)
-    # where few people write one laugh is enough. A clip of an older version has no count and is judged as in a full chat
-    amused = laughter >= LAUGHS or (laughter > 0 and clip.get("writers", AUDIENCE) < AUDIENCE)
-    if chat and (clip["score"] is not None or clip.get("heard")) and not amused:
+    if chat and (clip["score"] is not None or clip.get("heard")) and clip.get("laughter", 0) < LAUGHS:
         add("quiet")  # a clip the streamer added is not judged
     out += [{"kind": kind, "at": []} for kind in ("foreign", "page", "dark") if clip.get(kind)]
     return out

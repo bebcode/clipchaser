@@ -100,13 +100,3 @@ def test_a_part_that_was_not_heard(tmp_path, last, whole):
 
 def test_a_clip_heard_once_only_waits_when_clips_are_prepared_without_asking():
     assert kinds(said(TALK), None) == [] and kinds(said(TALK), None, profile=Profile(auto=True)) == ["once"]
-
-
-def test_one_laugh_is_enough_where_few_people_write():
-    def quiet(**fields):
-        return "quiet" in kinds(said(TALK), said(TALK, 1.5), **fields)
-
-    assert not quiet(laughter=0.12, writers=3)
-    assert quiet(laughter=0, writers=3) and quiet(laughter=0, writers=0)
-    assert quiet(laughter=0.12, writers=20)
-    assert quiet(laughter=0.12)  # found by an older version, which did not count them
