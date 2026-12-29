@@ -174,16 +174,6 @@ def test_heated_talk_is_a_moment():
     assert len(find_talk(words, 5, "tr", messages=silent[:5])) == 1  # too few to tell
 
 
-def test_in_a_thin_chat_the_few_who_laugh_choose_the_talk():
-    hot, funny = said("lan ulan lan ulan lan", 2000), said("lan ulan lan", 3000)
-    few = [(3005.0, "a", "ahahaha"), (2005.0, "b", "haksız"), (2006.0, "a", "aynen")]
-    assert find_talk(hot + funny, 1, "tr")[0][0] < 2003
-    assert find_talk(hot + funny, 1, "tr", messages=few)[0][0] > 2900
-    # a full chat has its say in `ignored`; there the most heated words go first, as before
-    crowd = [(at + i, f"p{i}", "KEKW" if i < laughing else "oha") for at, laughing in ((2001, 5), (3001, 10)) for i in range(10)]
-    assert find_talk(hot + funny, 1, "tr", messages=crowd)[0][0] < 2003
-
-
 def test_a_clip_ends_after_the_sentence():
     joke = said("bu cümle klibin bittiği yerde sürüyor ve sonunda espri var.", 38)
     words = said("önce bir şey oldu", 8) + joke + said("sonra", 50)

@@ -405,6 +405,26 @@ def test_clips_are_there_while_chat_is_still_being_read(client, monkeypatch):
     assert around(items()) == list(spikes)
 
 
+@pytest.mark.parametrize("laughs, found", [([(2500, 0.7)], [(2470, 2515)]), ([], []), (None, None)])
+def test_with_few_people_in_chat_the_laughs_of_the_stream_decide(client, monkeypatch, laughs, found):
+    chat = [(at + i, f"s{i}", "KEKW") for at in (2000, 5000) for i in range(4)]
+    vod = Vod("twitch", "https://www.twitch.tv/videos/1", "yayın", "kanal", "1", 0, 7200, "")
+    monkeypatch.setattr(worker.sources, "resolve", lambda url: vod)
+    monkeypatch.setitem(moments.PAGES, "twitch",
+                        lambda vod, at, ctx: ([m for m in chat if at <= m[0] < at + 15], at, at + 15))
+    monkeypatch.setattr(worker.Worker, "_fetch", lambda *a: None)
+    monkeypatch.setattr(worker.voice, "laughing", lambda *a: laughs)
+    monkeypatch.setattr(worker, "load", lambda: None)
+    client.put("/api/profile", json={"clip_count": 4, "listen": False})
+    id = client.post("/api/streams", json={"url": vod.url}).json()["id"]
+    wait(lambda: client.get(f"/api/streams/{id}").json()["scan"]["state"] == "done")
+    items = client.get(f"/api/streams/{id}").json()["items"]
+    if found is None:  # no sound or no model: chat has to do, as before
+        assert [c["start"] < 2000 < c["end"] or c["start"] < 5000 < c["end"] for c in items] == [True, True]
+    else:
+        assert [(c["start"], c["end"]) for c in items] == found and all(c["heard"] for c in items)
+
+
 def test_the_description_can_be_empty_or_left_to_the_panel(client):
     clip = client.app.state.worker.add_clip({"id": "s"}, 0, 40, None, [])
     url = f"/api/clips/{clip['id']}"

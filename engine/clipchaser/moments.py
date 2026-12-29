@@ -151,9 +151,7 @@ def find_moments(counts: list[float], n: int, taken: list[tuple[int, int]] = ())
 def find_talk(words: list[dict], n: int, language: str, taken: list[tuple[int, int]] = (),
               messages: list[Message] = ()) -> list[tuple[int, int]]:
     """(start, end) of the stretches with the most heated words, sorted by time. `words`: what is said in the stream.
-    `messages`: its chat. Where enough people write and hardly any of them laughs, the words were only an argument.
-    Where few people write, heated words alone say little: more stretches are looked at and the ones somebody laughed at
-    come first."""
+    `messages`: its chat. Where enough people write and hardly any of them laughs, the words were only an argument."""
     heated = matcher(Profile(language=language, censor_words=HEATED.get(language, [])))
     times = sorted(w["start"] for w in words if heated(w["text"]))
     scored = []
@@ -164,16 +162,12 @@ def find_talk(words: list[dict], n: int, language: str, taken: list[tuple[int, i
     picked: list[int] = []
     boring: list[int] = []  # not tried again a few seconds further on
     for _, start in sorted(scored):
-        if len(picked) >= pool(n):
+        if len(picked) >= n:
             break
         if (all(abs(start - p) >= GAP for p in picked) and all(abs(start - p) >= TALK_LEN for p in boring)
                 and not any(start < b and a < start + TALK_LEN for a, b in taken)):
             (boring if ignored(messages, start, start + TALK_LEN) else picked).append(start)
-    crowded = sum(writers(messages, p, p + TALK_LEN) >= AUDIENCE for p in picked)
-    if crowded < len(picked) / 2:
-        said = reactions(messages)
-        picked.sort(key=lambda p: laughter(said, p, p + TALK_LEN), reverse=True)  # equal ones stay in order of heat
-    return [(p, p + TALK_LEN) for p in sorted(picked[:n])]
+    return [(p, p + TALK_LEN) for p in sorted(picked)]
 
 
 def settle(start: float, end: float, words: list[dict], length: float) -> tuple[float, float]:
@@ -225,6 +219,12 @@ def _writing(messages: list[Message], start: float, end: float) -> dict[str, boo
 
 def writers(messages: list[Message], start: float, end: float) -> int:
     return len(_writing(messages, start, end))
+
+
+def thin(counts: list[float], messages: list[Message], n: int) -> bool:
+    """Even its busiest moments have too few people for their laughing to say something about the stream."""
+    busy = find_moments(counts, pool(n))
+    return sum(writers(messages, a, b) >= AUDIENCE for a, b, _ in busy) * 2 < len(busy) or not busy
 
 
 def laughter(messages: list[Message], start: float, end: float) -> float:

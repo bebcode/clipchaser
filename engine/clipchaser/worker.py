@@ -14,7 +14,7 @@ from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
-from . import config, cover, moments, notify, review, sources
+from . import config, cover, moments, notify, review, sources, voice
 from .camera import alike, cam_by_size, find_cam, holds, sample, usual_frame
 from .captions import HEATED
 from .footage import look
@@ -346,6 +346,8 @@ class Worker:
         def show_early(counts: list[float], until: int, read: float) -> None:
             """The best of the part that is read, so there is something to watch while the rest is still coming in."""
             n = int(from_chat * read)
+            if moments.thin(counts, chat.messages(), n or 1):
+                return
             taken = there()
             found = [m for m in busiest(counts, n, [m for m in taken if m not in early])
                      if m[1] <= until and not _overlaps(m, taken)][:max(0, n - len(early))]
@@ -374,6 +376,14 @@ class Worker:
             counts = moments.scan_chat(vod, chat, max(from_chat, (wanted + 1) // 2), ctx, lambda: self._stream(
                 stream["id"], hype=chat.curve(vod.duration)), show_early)
         self._stream(stream["id"], hype=moments.buckets(counts))
+        if stream["platform"] != "file" and moments.thin(counts, chat.messages(), wanted):
+            sound = self._vod(stream)  # reading chat can outlast the address
+            laughs = voice.laughing([*hls_input(), "-i", sound.sound or sound.media], stream["duration"], ctx)
+            if laughs is not None:  # few people in chat, or none: what they write says little, better a few clips than dull ones
+                add(voice.moments(laughs, count - len(early), stream["duration"], there()), heard=True)
+                if speech:
+                    self._heard(speech, hearing, ctx)  # kept for the check of the captions
+                count = from_chat = 0
         # chosen as if nothing was shown early: a guess that did not last is an extra clip, it takes no better one's place
         taken = there()
         best = busiest(counts, from_chat, [m for m in taken if m not in early])
