@@ -270,10 +270,10 @@ class Worker:
 
     # ---------- tasks ----------
     def add_clip(self, stream: dict, start: int, end: int, score: float | None, chat: list[str],
-                 laughter: float = 0, heard: bool = False) -> dict:
+                 laughter: float = 0, heard: bool = False, writers: int = 0) -> dict:
         clip = self.store.add("clips", {
             "stream_id": stream["id"], "start": start, "end": end, "score": score, "chat": chat,
-            "laughter": laughter, "heard": heard, "state": "new", "title": "", "description": None,
+            "laughter": laughter, "writers": writers, "heard": heard, "state": "new", "title": "", "description": None,
             "ready": False, "transcribed": False, "cam": None, "framed": False, "measured": False, "cover": None,
             "edit": new_edit(0, end - start), "revision": 0, "output": None})
         self.publish({"type": "clip", "id": clip["id"], "stream_id": stream["id"]})
@@ -335,7 +335,8 @@ class Worker:
             messages = chat.messages() if chat else []
             for start, end, *score in found:
                 self.add_clip(stream, start, end, score[0] if score else None, moments.top_words(messages, start, end),
-                              round(moments.laughter(messages, start, end), 2), heard)
+                              round(moments.laughter(messages, start, end), 2), heard,
+                              moments.writers(messages, start, end))
             return len(found)
 
         def busiest(counts: list[float], n: int, taken: list[tuple]) -> list[tuple]:

@@ -79,6 +79,10 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
   Ölçümde olmayan 1 Aralık yayınında 11 klipte eskisi 2 iyi / 6 orta / 3 kötü, yenisi 3 / 7 / 1. Benzetimde 68 klipte 20 iyi / 32 orta / 16 kötüden 21 / 37 / 10'a. Tek kanalda 28 ayar denendi: kötünün azalması güvenilir, iyinin
   artması değil. Havuzu 3 kattan büyütmek fayda vermedi. Sohbet yoksa adayların yarısı konuşmadan gelir. 6 sa 53 dk'lık yayında 14 adayla, elle seçilen 7 klipten bulunan 1'den 5'e çıktı.
   Döküm kaba zamanlıdır, altyazı için kullanılmaz.
+- Az sohbet (29 Aralık 2026): konuşma adaylarının yarısından azında 8 kişi yazmışsa 3 kat aday alınır, gülen olan öne geçer; eşitlikte
+  hararetli olan. Dört kayıtlı yayında yazanların %1'i bırakılıp tam sohbetin gülme payına bakıldı: rastgele an 0,39, konuşma 0,44,
+  gülenle sıralı konuşma 0,49. Bu bir benzetim, tek kanal. Eşit gülünen sohbet anlarını puana göre sıralamak fayda vermedi, eklenmedi.
+  Sohbet tamamen boşsa seçim değişmez ve konuşmadan gelir; NVIDIA kartı da yoksa klip çıkmaz.
 - Dinleme en küçük yayın sürümünden yapılır ve sohbet okunurken sürer. NVIDIA kartı yoksa atlanır: CPU'da saatler sürer.
   6 sa 53 dk'lık yayın RTX 3050 Ti'de 7,5 dakikada döküldü (4 GB kart, 4'lü yığın).
 - Yüz bulunamazsa aynı yayının başka klibinde ölçülen çerçeve, aynı sütunda her yükseklikte aranır. Yüzü dönük klibi buldu,
@@ -116,7 +120,7 @@ Uygulama kapanırsa yarım işler açılışta kuyruğa döner; sohbet taraması
 - Klip kontrolü (`review.py`, 26 Aralık 2026): kullanıcı klipleri tek tek izlemek istemiyor. Yayın iki kez dinlenir: an ararken bütün olarak
   (`speech.jsonl`), altyazı için klip klip. İkisi kelime kelime yan yana konur; ayrıştıkları yerde biri yanlıştır. Bulunanlar `clip.problems`
   içindedir: `swear` (küfrü yalnızca ikinci dinleme duydu), `gap` (altyazısız söz), `unsure` (benzerlik 0,70 altı ya da başka alfabe),
-  `quiet` (gülen payı 0,30 altı), `page` ve `dark` (`footage.py`), `foreign`, `once` (ikinci dinleme yok).
+  `quiet` (gülen payı 0,30 altı; 8 kişiden az yazmışsa hiç gülen yok), `page` ve `dark` (`footage.py`), `foreign`, `once` (ikinci dinleme yok).
   İkinci dinlemenin küfür dediği yere benzer bir altyazı düşüyorsa o kelime kendiliğinden biplenir ("götürüş" / "götünü"); iki dinleme de cümle
   içinde büyük harfle yazdıysa isimdir ("Patrick Pich"), dokunulmaz. Sözlükteki isim, büyük harfle yazılınca biplenmez.
   Ölçüm: tek kanalın üç yayınından 40 klip, düzenlenmemiş altyazılarla. Elenen 16 klibin 15'i, seçilen 14 klibin 1'i, kararsız kalınan 10 klibin
